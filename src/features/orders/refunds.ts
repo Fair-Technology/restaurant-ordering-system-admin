@@ -41,6 +41,20 @@ export function canRefund(
   );
 }
 
+const CANCELLABLE_STATES = ['ACCEPTED', 'READY', 'OUT_FOR_DELIVERY'];
+
+export function canCancelOrder(
+  o: { state: string; paymentStatus: string; subtotalCents: number; totalCents?: number; refundedCents: number },
+  permissions: readonly string[],
+): boolean {
+  return (
+    permissions.includes('refund_orders') &&
+    CANCELLABLE_STATES.includes(o.state) &&
+    REFUNDABLE_PAYMENT_STATUSES.includes(o.paymentStatus) &&
+    refundableCents(o) > 0
+  );
+}
+
 /**
  * True when the latest refund attempt was reversed (Stripe failed or cancelled it) and the order is not
  * fully refunded, i.e. the money is still with the shop. Mirrors `lastRefundFailed` in the backend.

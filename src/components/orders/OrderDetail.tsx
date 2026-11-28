@@ -6,7 +6,7 @@ import { type IntakeOrder, type RejectReason } from '../../services/ordersApi';
 import { REJECT_REASONS, formatCountdown, prepChoices, scheduledReadyMs, type SlotLoad } from '../../features/orders/intake';
 import { orderTiming, overdueLabel } from '../../features/orders/orderView';
 import { nextActionLabelKey } from '../../features/orders/useOrderActions';
-import { canRefund, chargedCents } from '../../features/orders/refunds';
+import { canCancelOrder, canRefund, chargedCents } from '../../features/orders/refunds';
 import { downloadBase64File } from '../../features/files/downloadBase64';
 import { useToast } from '../../contexts/ToastContext';
 import { formatCents } from '../../utils/money';
@@ -14,6 +14,7 @@ import { PendingButton } from '../ui/PendingButton';
 import { ModeBadge, StateBadge } from './OrderBadges';
 import { hasAgeRestrictedItem } from '../../features/orders/ageRestricted';
 import { RefundPanel } from './RefundPanel';
+import { CancelOrderPanel } from './CancelOrderPanel';
 import { isPlausiblePhone } from '../../utils/validatePhone';
 
 export type DetailKind = 'live' | 'upcoming' | 'history';
@@ -329,6 +330,7 @@ export function OrderDetail({
         )}
         {order.loyaltyVoucherSent && <p className="text-[13px] text-muted">{t('orders.loyaltyVoucherSent')}</p>}
         {canRefund(order, permissions) && <RefundPanel shopId={shopId} order={order} />}
+        {canCancelOrder(order, permissions) && <CancelOrderPanel shopId={shopId} order={order} />}
       </div>
 
       {/* The buttons that move it on */}
