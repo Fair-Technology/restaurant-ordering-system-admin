@@ -26,6 +26,13 @@ interface Actions {
   isWorking: (orderId: string) => boolean;
 }
 
+export interface UndoableAdvance {
+  isPending: (id: string) => boolean;
+  secondsLeft: (id: string, nowMs: number) => number;
+  start: (order: IntakeOrder) => void;
+  undo: (id: string) => void;
+}
+
 interface Props {
   shopId: string;
   order: IntakeOrder;
@@ -42,6 +49,10 @@ interface Props {
   outsideHours?: boolean;
   /** Small screens show the detail over the list; this closes it */
   onClose?: () => void;
+  /** Called after a successful Accept, so the panel can close */
+  onAccepted?: () => void;
+  /** Delays the next step by a few seconds so a mis-tap can be undone; without it the step runs at once */
+  undoableAdvance?: UndoableAdvance;
 }
 
 function paymentKey(order: IntakeOrder): string {
@@ -104,6 +115,8 @@ export function OrderDetail({
   slotLoad,
   outsideHours,
   onClose,
+  onAccepted,
+  undoableAdvance,
 }: Props) {
   const { t, i18n } = useTranslation();
   const toast = useToast();
@@ -122,6 +135,9 @@ export function OrderDetail({
   const timing = live ? orderTiming(order, nowMs) : null;
   const lateLabel = timing?.kind === 'due' && timing.minutes < 0 ? overdueLabel(-timing.minutes) : null;
   const working = actions?.isWorking(order.id) ?? false;
+  const accept = async (prepMinutes: number) => {
+    if (actions && (await actions.accept(order, prepMinutes))) onAccepted?.();
+  };
   const nextKey = live ? nextActionLabelKey(order) : null;
   const canReject =
     !!actions &&
@@ -340,7 +356,7 @@ export function OrderDetail({
             {order.scheduledFor ? (
               <PendingButton
                 isPending={working}
-                onClick={() => void actions.accept(order, defaultPrepMinutes)}
+                onClick={() => void accept(defaultPrepMinutes)}
                 className="h-12 rounded-full bg-ink text-[15px] font-bold text-white disabled:opacity-50"
               >
                 {t('orders.acceptScheduled', {
@@ -371,7 +387,7 @@ export function OrderDetail({
               {!order.scheduledFor && (
                 <PendingButton
                   isPending={working}
-                  onClick={() => void actions.accept(order, prep)}
+                  onClick={() => void accept(prep)}
                   className="h-12 flex-1 rounded-full bg-ink text-[15px] font-bold text-white disabled:opacity-50"
                 >
                   {t('orders.live.acceptReadyIn', { minutes: prep })}
@@ -428,13 +444,26 @@ export function OrderDetail({
 
         {pendingAccept && <p className="text-[13px] text-muted">{t('orders.acceptPending')}</p>}
         {nextKey && actions && (
-          <PendingButton
-            isPending={working || pendingAccept}
-            onClick={() => void actions.advance(order)}
-            className="h-12 rounded-full bg-ink text-[15px] font-bold text-white disabled:opacity-50"
-          >
-            {t(nextKey)}
-          </PendingButton>
+          undoableAdvance?.isPending(order.id) ? (
+            <button
+              type="button"
+              onClick={() => undoableAdvance.undo(order.id)}
+              className="flex h-12 items-center justify-center gap-2 rounded-full border border-[#e3d9ce] bg-white text-[15px] font-bold text-[#b42318]"
+            >
+              {t('orders.undo')}
+              <span aria-hidden="true" className="text-[13px] tabular-nums">
+                {undoableAdvance.secondsLeft(order.id, nowMs)}
+              </span>
+            </button>
+          ) : (
+            <PendingButton
+              isPending={working || pendingAccept}
+              onClick={() => (undoableAdvance ? undoableAdvance.start(order) : void actions.advance(order))}
+              className="h-12 rounded-full bg-ink text-[15px] font-bold text-white disabled:opacity-50"
+            >
+              {t(nextKey)}
+            </PendingButton>
+          )
         )}
 
         {(order.documents.length > 0 || (order.customerPhone && isPlausiblePhone(order.customerPhone))) && (
