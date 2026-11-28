@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { ToastContext } from '../../contexts/ToastContext';
 import type { IntakeOrder } from '../../services/ordersApi';
-import { OrderDetail, type DetailKind } from './OrderDetail';
+import { OrderDetail, type DetailKind, type UndoableAdvance } from './OrderDetail';
 
 // Resolve keys against the real bundles so the test also proves the i18n keys exist in both languages.
 const bundles = {
@@ -49,7 +49,12 @@ const baseOrder = {
   scheduledFor: null,
 } as unknown as IntakeOrder;
 
-function setup(kind: DetailKind, order: Partial<IntakeOrder> = {}, permissions: string[] = []) {
+function setup(
+  kind: DetailKind,
+  order: Partial<IntakeOrder> = {},
+  permissions: string[] = [],
+  extra: { onAccepted?: () => void; undoableAdvance?: UndoableAdvance } = {},
+) {
   const actions = {
     accept: vi.fn().mockResolvedValue(true),
     reject: vi.fn().mockResolvedValue(true),
@@ -69,6 +74,7 @@ function setup(kind: DetailKind, order: Partial<IntakeOrder> = {}, permissions: 
         permissions={permissions}
         actions={actions}
         onClose={() => {}}
+        {...extra}
       />
     </ToastContext.Provider>,
   );
@@ -148,5 +154,64 @@ describe('OrderDetail cancel-order panel gating', () => {
     cleanup();
     setup('live', { ...accepted, state: 'PLACED' }, ['refund_orders']);
     expect(screen.queryByTestId('cancel-order-panel')).toBeNull();
+  });
+});
+
+describe('OrderDetail accept closes the panel', () => {
+  it('calls onAccepted after a successful accept', async () => {
+    lang = 'en';
+    const onAccepted = vi.fn();
+    const { actions } = setup('live', {}, [], { onAccepted });
+    fireEvent.click(screen.getByRole('button', { name: /^Accept/ }));
+    await waitFor(() => expect(onAccepted).toHaveBeenCalledTimes(1));
+    expect(actions.accept).toHaveBeenCalled();
+  });
+
+  it('does not call onAccepted when accept fails', async () => {
+    lang = 'en';
+    const onAccepted = vi.fn();
+    const { actions } = setup('live', {}, [], { onAccepted });
+    actions.accept.mockResolvedValue(false);
+    fireEvent.click(screen.getByRole('button', { name: /^Accept/ }));
+    await waitFor(() => expect(actions.accept).toHaveBeenCalled());
+    await Promise.resolve();
+    expect(onAccepted).not.toHaveBeenCalled();
+  });
+});
+
+describe('OrderDetail next step with undo', () => {
+  const accepted = { state: 'ACCEPTED' } as Partial<IntakeOrder>;
+  const undoable = (pending: boolean) => ({
+    isPending: vi.fn().mockReturnValue(pending),
+    secondsLeft: vi.fn().mockReturnValue(4),
+    start: vi.fn(),
+    undo: vi.fn(),
+  });
+
+  it('starts the undo window instead of advancing', () => {
+    lang = 'en';
+    const u = undoable(false);
+    const { actions, order } = setup('live', accepted, [], { undoableAdvance: u });
+    fireEvent.click(screen.getByRole('button', { name: 'Ready' }));
+    expect(u.start).toHaveBeenCalledWith(order);
+    expect(actions.advance).not.toHaveBeenCalled();
+  });
+
+  it('shows Undo while pending and undoes on click', () => {
+    lang = 'en';
+    const u = undoable(true);
+    const { actions, order } = setup('live', accepted, [], { undoableAdvance: u });
+    expect(screen.queryByRole('button', { name: 'Ready' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(u.undo).toHaveBeenCalledWith(order.id);
+    expect(u.start).not.toHaveBeenCalled();
+    expect(actions.advance).not.toHaveBeenCalled();
+  });
+
+  it('advances directly without undoableAdvance', () => {
+    lang = 'en';
+    const { actions, order } = setup('live', accepted);
+    fireEvent.click(screen.getByRole('button', { name: 'Ready' }));
+    expect(actions.advance).toHaveBeenCalledWith(order);
   });
 });

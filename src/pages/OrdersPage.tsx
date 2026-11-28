@@ -27,6 +27,7 @@ import { dayRange, clampDayRange, parseDaySearch, MAX_RANGE_MONTHS, type DaySele
 import { useMediaQuery } from '../features/orders/mediaQuery';
 import { useLiveQueue } from '../features/orders/useLiveQueue';
 import { nextActionLabelKey, useOrderActions } from '../features/orders/useOrderActions';
+import { useUndoableAction } from '../features/orders/useUndoableAction';
 import { chargedCents } from '../features/orders/refunds';
 import { formatCents } from '../utils/money';
 import { Drawer } from '../components/ui/Drawer';
@@ -527,6 +528,8 @@ export function OrdersPage() {
     };
   };
 
+  const undoableAdvance = useUndoableAction<IntakeOrder>(actions.advance, orders);
+
   const rowAction = (order: IntakeOrder) => {
     const working = actions.isWorking(order.id) || queue.isPendingAccept(order);
     const stop = (fn: () => void) => (e: React.MouseEvent) => {
@@ -542,8 +545,22 @@ export function OrdersPage() {
     }
     const key = nextActionLabelKey(order);
     if (!key) return null;
+    if (undoableAdvance.isPending(order.id)) {
+      return (
+        <button
+          type="button"
+          className={`${pill(false)} inline-flex items-center gap-1.5 !text-[#b42318]`}
+          onClick={stop(() => undoableAdvance.undo(order.id))}
+        >
+          {t('orders.undo')}
+          <span aria-hidden="true" className="tabular-nums">
+            {undoableAdvance.secondsLeft(order.id, nowMs)}
+          </span>
+        </button>
+      );
+    }
     return (
-      <PendingButton isPending={working} className={pill(false)} onClick={stop(() => void actions.advance(order))}>
+      <PendingButton isPending={working} className={pill(false)} onClick={stop(() => undoableAdvance.start(order))}>
         {t(key)}
       </PendingButton>
     );
@@ -574,6 +591,8 @@ export function OrdersPage() {
       slotLoad={selectedUpcoming ? slotLoadOf(data?.capacity, selectedUpcoming.scheduledFor) : null}
       outsideHours={selectedUpcoming?.outsideHours}
       onClose={() => update({ order: null })}
+      onAccepted={() => update({ order: null })}
+      undoableAdvance={undoableAdvance}
     />
   ) : null;
 
