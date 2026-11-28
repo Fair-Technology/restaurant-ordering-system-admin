@@ -29,6 +29,7 @@ vi.mock('../../services/api', async (importOriginal) => ({
   useLazyGetOrderDocumentQuery: () => [vi.fn()],
 }));
 vi.mock('./RefundPanel', () => ({ RefundPanel: () => null }));
+vi.mock('./CancelOrderPanel', () => ({ CancelOrderPanel: () => <div data-testid="cancel-order-panel" /> }));
 
 afterEach(cleanup);
 
@@ -48,7 +49,7 @@ const baseOrder = {
   scheduledFor: null,
 } as unknown as IntakeOrder;
 
-function setup(kind: DetailKind, order: Partial<IntakeOrder> = {}) {
+function setup(kind: DetailKind, order: Partial<IntakeOrder> = {}, permissions: string[] = []) {
   const actions = {
     accept: vi.fn().mockResolvedValue(true),
     reject: vi.fn().mockResolvedValue(true),
@@ -65,7 +66,7 @@ function setup(kind: DetailKind, order: Partial<IntakeOrder> = {}) {
         nowMs={Date.parse('2026-11-28T10:05:00.000Z')}
         timeZone="UTC"
         defaultPrepMinutes={15}
-        permissions={[]}
+        permissions={permissions}
         actions={actions}
         onClose={() => {}}
       />
@@ -128,5 +129,24 @@ describe.each(['en', 'de'] as const)('OrderDetail decline flow (%s)', (language)
     fireEvent.click(screen.getByRole('button', { name: text('orders.cancel') }));
     expect(why()).toBeNull();
     expect(decline()).not.toBeNull();
+  });
+});
+
+describe('OrderDetail cancel-order panel gating', () => {
+  const accepted = { state: 'ACCEPTED', paymentStatus: 'paid' } as Partial<IntakeOrder>;
+
+  it('renders for an ACCEPTED paid order when the user can refund', () => {
+    lang = 'en';
+    setup('live', accepted, ['refund_orders']);
+    expect(screen.queryByTestId('cancel-order-panel')).not.toBeNull();
+  });
+
+  it('is hidden without refund_orders or on a PLACED order', () => {
+    lang = 'en';
+    setup('live', accepted);
+    expect(screen.queryByTestId('cancel-order-panel')).toBeNull();
+    cleanup();
+    setup('live', { ...accepted, state: 'PLACED' }, ['refund_orders']);
+    expect(screen.queryByTestId('cancel-order-panel')).toBeNull();
   });
 });

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  canCancelOrder,
   canRefund,
   chargedCents,
   comboLineGroup,
@@ -158,5 +159,26 @@ describe('lastRefundFailed', () => {
 
   it('is false when a later entry follows the reversal', () => {
     expect(lastRefundFailed({ paymentStatus: 'paid', refunds: [{ reversal: true }, { reversal: false }] })).toBe(false);
+  });
+});
+
+describe('canCancelOrder', () => {
+  const base = { state: 'ACCEPTED', paymentStatus: 'paid', subtotalCents: 1000, refundedCents: 0 };
+  const perms = ['refund_orders'];
+
+  it.each(['ACCEPTED', 'READY', 'OUT_FOR_DELIVERY'])('is true in %s when paid and permitted', (state) => {
+    expect(canCancelOrder({ ...base, state }, perms)).toBe(true);
+  });
+
+  it.each(['PLACED', 'COMPLETED', 'REFUNDED', 'REJECTED', 'CANCELLED'])('is false in %s', (state) => {
+    expect(canCancelOrder({ ...base, state }, perms)).toBe(false);
+  });
+
+  it('is false without the refund_orders permission', () => {
+    expect(canCancelOrder(base, [])).toBe(false);
+  });
+
+  it('is false when nothing is left to refund', () => {
+    expect(canCancelOrder({ ...base, paymentStatus: 'partially_refunded', refundedCents: 1000 }, perms)).toBe(false);
   });
 });

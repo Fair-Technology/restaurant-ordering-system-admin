@@ -158,6 +158,8 @@ export type UpdateOrderSettingsBody = Partial<Omit<OrderSettingsDto, 'prepMinute
   prepMinutes?: Partial<Record<FulfilmentMode, number>>;
 };
 
+export type CancelOrderReason = 'too_busy' | 'item_unavailable' | 'closing_soon' | 'other';
+
 interface OrderActionArg {
   shopId: string;
   orderId: string;
@@ -206,6 +208,18 @@ export const ordersApi = api.injectEndpoints({
         url: `/shops/${shopId}/orders/${orderId}/reject`,
         method: 'POST',
         body: { reason, note },
+      }),
+      invalidatesTags: (_r, _e, { shopId }) => [
+        { type: 'Orders' as const, id: `QUEUE-${shopId}` },
+        { type: 'Orders' as const, id: `LIST-${shopId}` },
+      ],
+      onQueryStarted: applyActionToQueue,
+    }),
+    cancelOrder: build.mutation<IntakeOrder, OrderActionArg & { reason: CancelOrderReason }>({
+      query: ({ shopId, orderId, reason }) => ({
+        url: `/shops/${shopId}/orders/${orderId}/cancel`,
+        method: 'POST',
+        body: { reason },
       }),
       invalidatesTags: (_r, _e, { shopId }) => [
         { type: 'Orders' as const, id: `QUEUE-${shopId}` },
@@ -301,6 +315,7 @@ export const {
   useGetOrdersByShopQuery,
   useAcceptOrderMutation,
   useRejectOrderMutation,
+  useCancelOrderMutation,
   useMarkOrderReadyMutation,
   useDispatchOrderMutation,
   useCompleteOrderMutation,
