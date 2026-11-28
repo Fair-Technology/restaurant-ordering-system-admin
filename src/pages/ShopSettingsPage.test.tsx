@@ -150,6 +150,40 @@ describe('ShopSettingsPage sections', () => {
     expect(screen.getByRole('dialog', { name: en.shops.coverLibraryTitle })).toBeTruthy();
   });
 
+  describe('cover preview', () => {
+    const lookImg = () => screen.queryByRole('img', { name: en.shops.coverImage }) as HTMLImageElement | null;
+    const branding = (over: Record<string, unknown>) => ({
+      logoUrl: null,
+      heroImageUrl: null,
+      accentColor: null,
+      defaultHeroImageUrl: 'https://cdn/default.jpg',
+      defaultHeroCardImageUrl: 'https://cdn/default-card.jpg',
+      ...over,
+    });
+
+    it('shows the platform default and a note when the shop has no own cover', () => {
+      h.shop = { ...shop, branding: branding({}) };
+      renderAt('/shops/s1/settings?section=look');
+      expect(lookImg()?.src).toBe('https://cdn/default.jpg');
+      expect(screen.getByText(en.shops.coverDefaultNote)).toBeTruthy();
+    });
+
+    it('keeps the empty placeholder, with no note, when there is no default either', () => {
+      h.shop = { ...shop, branding: null };
+      renderAt('/shops/s1/settings?section=look');
+      expect(lookImg()).toBeNull();
+      expect(screen.getByText(en.shops.coverImagePlaceholder)).toBeTruthy();
+      expect(screen.queryByText(en.shops.coverDefaultNote)).toBeNull();
+    });
+
+    it('shows the own cover and no note even when a default exists', () => {
+      h.shop = { ...shop, branding: branding({ heroImageUrl: 'https://cdn/own.jpg' }) };
+      renderAt('/shops/s1/settings?section=look');
+      expect(lookImg()?.src).toBe('https://cdn/own.jpg');
+      expect(screen.queryByText(en.shops.coverDefaultNote)).toBeNull();
+    });
+  });
+
   it('delete confirm in the danger zone needs the exact shop name', () => {
     renderAt('/shops/s1/settings?section=danger');
     fireEvent.click(screen.getByRole('button', { name: en.shops.deleteShop.open }));

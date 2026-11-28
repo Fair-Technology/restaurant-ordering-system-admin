@@ -249,6 +249,7 @@
     "coverPreviewPhone": "Phone banner (2:1)",
     "coverLibraryChoose": "Choose from our images",
     "coverLibraryTitle": "Choose a cover image",
+    "coverDefaultNote": "This is the platform's default cover. It will show on your storefront until you set your own.",
     "coverLibraryHint": "Pick one of our ready-made banner photos.",
     "coverLibraryLoadFailed": "Could not load our images.",
     "coverLibraryRetry": "Try again",
