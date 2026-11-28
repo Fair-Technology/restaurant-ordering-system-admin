@@ -125,10 +125,13 @@ export function enteredStateAt(order: Pick<IntakeOrder, 'state' | 'history'>): s
   return null;
 }
 
-/** True once the order has ever reached COMPLETED (handed over), even if its current
- *  displayState later changed (e.g. a post-handover refund shows as REFUNDED). */
-export function wasHandedOver(order: Pick<IntakeOrder, 'history'>): boolean {
-  return (order.history ?? []).some((h) => h.to === 'COMPLETED');
+/** The 4 states a finished order can be in; `order.state` reaching one of these is terminal. */
+const FINISHED_STATES = new Set(['COMPLETED', 'REJECTED', 'CANCELLED', 'REFUNDED']);
+
+/** True once an order has reached a terminal state (handed over, rejected/declined, cancelled, or
+ *  refunded) — the set shown in the Today screen's "Finished today" section. */
+export function isFinishedOrder(order: Pick<IntakeOrder, 'state'>): boolean {
+  return FINISHED_STATES.has(order.state);
 }
 
 export type OrderTiming =
@@ -218,10 +221,10 @@ export function orderTiming(order: IntakeOrder, nowMs: number): OrderTiming {
 
 /**
  * Whether an empty live column/group should show the "no results for this search"
- * text. False when the search already found a match among today's handed-over
- * orders — that result is visible in the separate Handed-over section, so repeating
+ * text. False when the search already found a match among today's finished
+ * orders — that result is visible in the separate Finished-today section, so repeating
  * "no order matches" next to it would be misleading.
  */
-export function showsNoSearchMatch(query: string, handedOverMatchCount: number): boolean {
-  return query.trim() !== '' && handedOverMatchCount === 0;
+export function showsNoSearchMatch(query: string, finishedMatchCount: number): boolean {
+  return query.trim() !== '' && finishedMatchCount === 0;
 }

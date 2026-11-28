@@ -899,6 +899,56 @@
         }
       }
     },
+    "/platform/config/audit-log-retention-preview": {
+      "get": {
+        "operationId": "previewAuditLogRetention",
+        "tags": [
+          "Platform"
+        ],
+        "security": [],
+        "parameters": [
+          {
+            "name": "days",
+            "in": "query",
+            "required": true,
+            "description": "Candidate retention: the literal \"unlimited\" (or -1), or an integer >= 90.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreviewAuditLogRetentionResultDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
     "/platform/content-reports": {
       "get": {
         "summary": "List content reports (platform staff)",
@@ -4766,6 +4816,71 @@
         }
       }
     },
+    "/shops/{shopId}/loyalty-vouchers": {
+      "get": {
+        "operationId": "getLoyaltyVouchers",
+        "tags": [
+          "Promotions"
+        ],
+        "security": [],
+        "parameters": [
+          {
+            "name": "shopId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetLoyaltyVouchersResultDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
     "/shops/{shopId}/missed-orders-pause": {
       "put": {
         "summary": "Set how many unanswered orders in a row pause the shop automatically (superadmin only)",
@@ -5724,6 +5839,24 @@
               "type": "string"
             },
             "description": "Exclusive upper bound on the order's createdAt, an ISO-8601 UTC instant (e.g. 2026-11-17T00:00:00.000Z). `total` is scoped by the same filter."
+          },
+          {
+            "name": "finishedFrom",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Inclusive lower bound on when the order reached its current terminal state (COMPLETED, REJECTED, CANCELLED or REFUNDED), i.e. the `at` of the history entry that moved it there, an ISO-8601 UTC instant. Cannot be combined with from/to (400 INVALID_INPUT). Results are sorted newest-finished-first; `total` and `stateCounts` use the same filter."
+          },
+          {
+            "name": "finishedTo",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Exclusive upper bound on the same finished-at instant, an ISO-8601 UTC instant. Cannot be combined with from/to."
           }
         ],
         "responses": {
@@ -5796,6 +5929,75 @@
         "responses": {
           "200": {
             "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/shops/{shopId}/orders/{orderId}/cancel": {
+      "post": {
+        "summary": "Cancel an accepted order with a full refund",
+        "description": "Cancels a card order that is still in play (accepted, in preparation, ready or out for delivery) by refunding everything still unrefunded, and ends it as refunded exactly like any full refund. The body is {reason}: one of too_busy, item_unavailable, closing_soon, other. Unlike an ordinary refund's internal reason, this one is shown to the guest, translated (de/en), in the refund email and on their order page. The activity log records it as order.cancel. Needs the refund_orders permission.",
+        "operationId": "cancelOrder",
+        "tags": [
+          "Orders"
+        ],
+        "security": [],
+        "parameters": [
+          {
+            "name": "shopId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "orderId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancelOrderBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Order cancelled and refunded; returns the updated order",
             "content": {
               "application/json": {
                 "schema": {
@@ -9985,9 +10187,9 @@
         "additionalProperties": false
       },
       "ExportOrder": {
-        "$ref": "#/components/schemas/Pick_Order_Exclude_id_shopId_orderRef_st_dd9f5955"
+        "$ref": "#/components/schemas/Pick_Order_Exclude_id_shopId_orderRef_st_b9122fc5"
       },
-      "Pick_Order_Exclude_id_shopId_orderRef_st_dd9f5955": {
+      "Pick_Order_Exclude_id_shopId_orderRef_st_b9122fc5": {
         "type": "object",
         "properties": {
           "id": {
@@ -10075,6 +10277,13 @@
           },
           "queuedAt": {
             "type": "string"
+          },
+          "acceptanceMode": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "manual"
+            ]
           },
           "refunds": {
             "type": "array",
@@ -10459,6 +10668,9 @@
           "reason": {
             "type": "string"
           },
+          "reasonCode": {
+            "$ref": "#/components/schemas/StaffRejectReason"
+          },
           "at": {
             "type": "string"
           },
@@ -10496,6 +10708,15 @@
           "stripeRefundId"
         ],
         "additionalProperties": false
+      },
+      "StaffRejectReason": {
+        "type": "string",
+        "enum": [
+          "too_busy",
+          "item_unavailable",
+          "closing_soon",
+          "other"
+        ]
       },
       "OrderActor": {
         "anyOf": [
@@ -11528,6 +11749,14 @@
                 "reason": {
                   "type": "string"
                 },
+                "reasonCode": {
+                  "nullable": true,
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/StaffRejectReason"
+                    }
+                  ]
+                },
                 "at": {
                   "type": "string"
                 },
@@ -11560,6 +11789,7 @@
               "required": [
                 "amountCents",
                 "reason",
+                "reasonCode",
                 "at",
                 "lines",
                 "reversal",
@@ -11810,6 +12040,14 @@
                 "reason": {
                   "type": "string"
                 },
+                "reasonCode": {
+                  "nullable": true,
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/StaffRejectReason"
+                    }
+                  ]
+                },
                 "at": {
                   "type": "string"
                 },
@@ -11842,6 +12080,7 @@
               "required": [
                 "amountCents",
                 "reason",
+                "reasonCode",
                 "at",
                 "lines",
                 "reversal",
@@ -11975,15 +12214,6 @@
         ],
         "additionalProperties": false
       },
-      "StaffRejectReason": {
-        "type": "string",
-        "enum": [
-          "too_busy",
-          "item_unavailable",
-          "closing_soon",
-          "other"
-        ]
-      },
       "RejectReason": {
         "anyOf": [
           {
@@ -12006,6 +12236,22 @@
             "const": "shop_unavailable"
           }
         ]
+      },
+      "RefundItemRequest": {
+        "type": "object",
+        "properties": {
+          "lineIndex": {
+            "type": "number"
+          },
+          "quantity": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "lineIndex",
+          "quantity"
+        ],
+        "additionalProperties": false
       },
       "CardCheckoutResultDto": {
         "type": "object",
@@ -12232,22 +12478,6 @@
           "minimum",
           "too_small"
         ]
-      },
-      "RefundItemRequest": {
-        "type": "object",
-        "properties": {
-          "lineIndex": {
-            "type": "number"
-          },
-          "quantity": {
-            "type": "number"
-          }
-        },
-        "required": [
-          "lineIndex",
-          "quantity"
-        ],
-        "additionalProperties": false
       },
       "Plan": {
         "type": "object",
@@ -12669,6 +12899,39 @@
           "rewardCents",
           "validDays",
           "since"
+        ],
+        "additionalProperties": false
+      },
+      "LoyaltyVoucherDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "amountCents": {
+            "type": "number"
+          },
+          "issuedAt": {
+            "type": "string"
+          },
+          "expiresOn": {
+            "type": "string"
+          },
+          "used": {
+            "type": "boolean"
+          },
+          "orderRef": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "code",
+          "amountCents",
+          "issuedAt",
+          "expiresOn",
+          "used",
+          "orderRef"
         ],
         "additionalProperties": false
       },
@@ -13642,6 +13905,32 @@
             },
             "additionalProperties": false
           },
+          "closures": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "start": {
+                  "type": "string"
+                },
+                "end": {
+                  "type": "string"
+                },
+                "reason": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "start",
+                "end"
+              ],
+              "additionalProperties": false
+            }
+          },
           "timezone": {
             "type": "string"
           },
@@ -13656,6 +13945,7 @@
           "address",
           "branding",
           "openingHours",
+          "closures",
           "timezone",
           "ordersPaused"
         ],
@@ -16303,6 +16593,12 @@
           },
           "to": {
             "type": "string"
+          },
+          "finishedFrom": {
+            "type": "string"
+          },
+          "finishedTo": {
+            "type": "string"
           }
         },
         "required": [
@@ -16597,6 +16893,14 @@
                 "$ref": "#/components/schemas/RejectReason"
               }
             ]
+          },
+          "cancellationReason": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/StaffRejectReason"
+              }
+            ]
           }
         },
         "required": [
@@ -16628,7 +16932,41 @@
           "createdAt",
           "canCancel",
           "paymentHeld",
-          "rejectionReason"
+          "rejectionReason",
+          "cancellationReason"
+        ],
+        "additionalProperties": false
+      },
+      "CancelOrderBody": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "$ref": "#/components/schemas/StaffRejectReason"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "additionalProperties": false
+      },
+      "RefundOrderBody": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RefundItemRequest"
+            }
+          },
+          "amountCents": {
+            "type": "number"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
         ],
         "additionalProperties": false
       },
@@ -17130,27 +17468,6 @@
         "required": [
           "url",
           "accessToken"
-        ],
-        "additionalProperties": false
-      },
-      "RefundOrderBody": {
-        "type": "object",
-        "properties": {
-          "items": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/RefundItemRequest"
-            }
-          },
-          "amountCents": {
-            "type": "number"
-          },
-          "reason": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "reason"
         ],
         "additionalProperties": false
       },
@@ -18416,6 +18733,51 @@
         "required": [
           "codes",
           "loyalty"
+        ],
+        "additionalProperties": false
+      },
+      "GetLoyaltyVouchersResultDto": {
+        "type": "object",
+        "properties": {
+          "vouchers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LoyaltyVoucherDto"
+            }
+          },
+          "total": {
+            "type": "number"
+          },
+          "page": {
+            "type": "number"
+          },
+          "pageSize": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "vouchers",
+          "total",
+          "page",
+          "pageSize"
+        ],
+        "additionalProperties": false
+      },
+      "GetLoyaltyVouchersRequestDto": {
+        "type": "object",
+        "properties": {
+          "shopId": {
+            "type": "string"
+          },
+          "page": {
+            "type": "number"
+          },
+          "pageSize": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "shopId"
         ],
         "additionalProperties": false
       },
@@ -21070,6 +21432,9 @@
           "scheduleHorizonDays": {
             "type": "number"
           },
+          "auditLogRetentionDays": {
+            "type": "number"
+          },
           "emailTransportConfigured": {
             "type": "boolean"
           }
@@ -21078,7 +21443,20 @@
           "maxShopsDefault",
           "emailEnabled",
           "scheduleHorizonDays",
+          "auditLogRetentionDays",
           "emailTransportConfigured"
+        ],
+        "additionalProperties": false
+      },
+      "PreviewAuditLogRetentionResultDto": {
+        "type": "object",
+        "properties": {
+          "wouldDeleteCount": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "wouldDeleteCount"
         ],
         "additionalProperties": false
       },
@@ -21115,12 +21493,16 @@
           },
           "scheduleHorizonDays": {
             "type": "number"
+          },
+          "auditLogRetentionDays": {
+            "type": "number"
           }
         },
         "required": [
           "maxShopsDefault",
           "emailEnabled",
-          "scheduleHorizonDays"
+          "scheduleHorizonDays",
+          "auditLogRetentionDays"
         ],
         "additionalProperties": false
       },
@@ -21134,6 +21516,9 @@
             "type": "boolean"
           },
           "scheduleHorizonDays": {
+            "type": "number"
+          },
+          "auditLogRetentionDays": {
             "type": "number"
           }
         },
