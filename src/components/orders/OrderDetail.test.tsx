@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { ToastContext } from '../../contexts/ToastContext';
 import type { IntakeOrder } from '../../services/ordersApi';
 import { OrderDetail, type DetailKind, type UndoableAdvance } from './OrderDetail';
@@ -198,10 +198,14 @@ describe('OrderDetail next step with undo', () => {
   });
 
   it('shows Undo while pending and undoes on click', () => {
+    vi.useFakeTimers();
     lang = 'en';
     const u = undoable(true);
     const { actions, order } = setup('live', accepted, [], { undoableAdvance: u });
     expect(screen.queryByRole('button', { name: 'Ready' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(u.undo).not.toHaveBeenCalled(); // double-tap guard: first 600ms are swallowed
+    act(() => void vi.advanceTimersByTime(600));
     fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
     expect(u.undo).toHaveBeenCalledWith(order.id);
     expect(u.start).not.toHaveBeenCalled();

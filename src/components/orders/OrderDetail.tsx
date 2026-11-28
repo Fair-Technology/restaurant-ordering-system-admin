@@ -10,6 +10,7 @@ import { canCancelOrder, canRefund, chargedCents } from '../../features/orders/r
 import { downloadBase64File } from '../../features/files/downloadBase64';
 import { useToast } from '../../contexts/ToastContext';
 import { formatCents } from '../../utils/money';
+import { OrderAdvanceButton } from '../ui/OrderAdvanceButton';
 import { PendingButton } from '../ui/PendingButton';
 import { ModeBadge, StateBadge } from './OrderBadges';
 import { hasAgeRestrictedItem } from '../../features/orders/ageRestricted';
@@ -444,26 +445,16 @@ export function OrderDetail({
 
         {pendingAccept && <p className="text-[13px] text-muted">{t('orders.acceptPending')}</p>}
         {nextKey && actions && (
-          undoableAdvance?.isPending(order.id) ? (
-            <button
-              type="button"
-              onClick={() => undoableAdvance.undo(order.id)}
-              className="flex h-12 items-center justify-center gap-2 rounded-full border border-[#e3d9ce] bg-white text-[15px] font-bold text-[#b42318]"
-            >
-              {t('orders.undo')}
-              <span aria-hidden="true" className="text-[13px] tabular-nums">
-                {undoableAdvance.secondsLeft(order.id, nowMs)}
-              </span>
-            </button>
-          ) : (
-            <PendingButton
-              isPending={working || pendingAccept}
-              onClick={() => (undoableAdvance ? undoableAdvance.start(order) : void actions.advance(order))}
-              className="h-12 rounded-full bg-ink text-[15px] font-bold text-white disabled:opacity-50"
-            >
-              {t(nextKey)}
-            </PendingButton>
-          )
+          <OrderAdvanceButton
+            pending={undoableAdvance?.isPending(order.id) ?? false}
+            working={working || pendingAccept}
+            nextLabel={t(nextKey)}
+            undoLabel={t('orders.undo')}
+            onStart={() => (undoableAdvance ? undoableAdvance.start(order) : void actions.advance(order))}
+            onUndo={() => undoableAdvance?.undo(order.id)}
+            idleClassName="h-12 rounded-full bg-ink text-[15px] font-bold text-white disabled:opacity-50"
+            shapeClassName="h-12 rounded-full text-[15px] font-bold"
+          />
         )}
 
         {(order.documents.length > 0 || (order.customerPhone && isPlausiblePhone(order.customerPhone))) && (
