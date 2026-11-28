@@ -481,6 +481,7 @@ export function ShopSettingsPage() {
 
   const currentLogoUrl = shop.branding?.logoUrl;
   const currentCoverUrl = shop.branding?.heroImageUrl || null;
+  const defaultCoverUrl = currentCoverUrl ? null : shop.branding?.defaultHeroImageUrl || null;
   const bannerShown = bannerShownOf(shop.branding);
 
   const openDays = ALL_DAYS.filter((d) => currentHours[d].length > 0).length;
@@ -777,9 +778,9 @@ export function ShopSettingsPage() {
               />
             </div>
             <div className="relative mt-4">
-              {currentCoverUrl ? (
+              {currentCoverUrl || defaultCoverUrl ? (
                 <img
-                  src={currentCoverUrl}
+                  src={currentCoverUrl || defaultCoverUrl || undefined}
                   alt={t('shops.coverImage')}
                   className={`aspect-[3/1] w-full rounded-xl border border-line object-cover ${bannerShown ? '' : 'opacity-40 grayscale'}`}
                 />
@@ -796,6 +797,7 @@ export function ShopSettingsPage() {
                 </span>
               )}
             </div>
+            {defaultCoverUrl && <p className="mt-2 text-[13px] text-muted">{t('shops.coverDefaultNote')}</p>}
             {coverError && <p className={`mt-3 ${ERROR_CLASS}`}>{coverError}</p>}
             <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <input

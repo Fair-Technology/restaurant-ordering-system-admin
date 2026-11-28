@@ -45,7 +45,7 @@ import { TakeShopOfflineModal } from '../shop/GoLiveModal';
 import { PendingButton } from '../ui/PendingButton';
 
 /** Round shop logo, or its first letter when no logo is uploaded. */
-function ShopBadge({ shop, size = 36 }: { shop: Pick<GetShopResultDto, 'name' | 'branding'> | undefined; size?: number }) {
+function ShopBadge({ shop, size = 36 }: { shop: { name: string; branding?: { logoUrl: string | null } | null } | undefined; size?: number }) {
   const logo = shop?.branding?.logoUrl;
   return (
     <span

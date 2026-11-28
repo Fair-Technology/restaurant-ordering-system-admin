@@ -258,6 +258,16 @@ const injectedRtkApi = api
         }),
         invalidatesTags: ["Cover Image Library"],
       }),
+      executeSetDefaultCoverLibraryImage: build.mutation<
+        ExecuteSetDefaultCoverLibraryImageApiResponse,
+        ExecuteSetDefaultCoverLibraryImageApiArg
+      >({
+        query: (queryArg) => ({
+          url: `/platform/cover-images/${queryArg.imageId}/default`,
+          method: "POST",
+        }),
+        invalidatesTags: ["Cover Image Library"],
+      }),
       executeGenerateCoverLibraryUploadUrl: build.mutation<
         ExecuteGenerateCoverLibraryUploadUrlApiResponse,
         ExecuteGenerateCoverLibraryUploadUrlApiArg
@@ -1527,6 +1537,11 @@ export type ExecuteRenameCoverLibraryImageApiArg = {
   body: {
     name: string;
   };
+};
+export type ExecuteSetDefaultCoverLibraryImageApiResponse =
+  /** status 200 Default cover image set successfully */ SetDefaultCoverLibraryImageResultDto;
+export type ExecuteSetDefaultCoverLibraryImageApiArg = {
+  imageId: string;
 };
 export type ExecuteGenerateCoverLibraryUploadUrlApiResponse =
   /** status 200 Upload URL generated successfully */ GenerateCoverLibraryUploadUrlResultDto;
@@ -2895,6 +2910,7 @@ export type CoverLibraryImage = {
 };
 export type ListCoverImageLibraryResultDto = {
   images: CoverLibraryImage[];
+  defaultImageId: string | null;
 };
 export type RegisterCoverLibraryImageRequestDto = {
   imageId: string;
@@ -2904,6 +2920,9 @@ export type RegisterCoverLibraryImageRequestDto = {
 export type DeleteCoverLibraryImageResultDto = {
   id: string;
   deleted: true;
+};
+export type SetDefaultCoverLibraryImageResultDto = {
+  defaultImageId: string;
 };
 export type GenerateCoverLibraryUploadUrlResultDto = {
   imageId: string;
@@ -3501,7 +3520,14 @@ export type GetShopResultDto = {
   callerPermissions: ShopPermission[];
   countryCode: string;
   menuLanguages: MenuLanguage[];
-  branding: ShopBranding | null;
+  branding: {
+    defaultHeroImageUrl: string | null;
+    defaultHeroCardImageUrl: string | null;
+    logoUrl: string | null;
+    heroImageUrl: string | null;
+    accentColor: string | null;
+    showHero?: boolean;
+  } | null;
   pendingNameChange: {
     requestedName: string;
     requestedSlug: string;
@@ -4772,6 +4798,8 @@ export type GetMyShopsResultDto = {
   total: number;
 };
 export type PublicShopBrandingDto = {
+  defaultHeroImageUrl: string | null;
+  defaultHeroCardImageUrl: string | null;
   logoUrl: string | null;
   heroImageUrl: string | null;
   accentColor: string | null;
@@ -4887,7 +4915,14 @@ export type GetShopBySlugResultDto = {
     end: string;
     reason?: string;
   }[];
-  branding: ShopBranding | null;
+  branding: {
+    defaultHeroImageUrl: string | null;
+    defaultHeroCardImageUrl: string | null;
+    logoUrl: string | null;
+    heroImageUrl: string | null;
+    accentColor: string | null;
+    showHero?: boolean;
+  } | null;
   countryCode: string;
   fulfilment: {
     modes: FulfilmentMode[];
@@ -5043,6 +5078,7 @@ export const {
   useExecuteRegisterCoverLibraryImageMutation,
   useExecuteDeleteCoverLibraryImageMutation,
   useExecuteRenameCoverLibraryImageMutation,
+  useExecuteSetDefaultCoverLibraryImageMutation,
   useExecuteGenerateCoverLibraryUploadUrlMutation,
   useGetPlatformLegalIdentityQuery,
   useLazyGetPlatformLegalIdentityQuery,

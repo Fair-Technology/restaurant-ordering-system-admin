@@ -1,11 +1,9 @@
-import type { GetShopResultDto } from '../../services/api';
-
 /** Round shop logo, or its first letter when no logo is uploaded (same look as the sidebar). */
 export function ShopLogoBadge({
   shop,
   size = 40,
 }: {
-  shop: { name: string; branding?: GetShopResultDto['branding'] } | undefined;
+  shop: { name: string; branding?: { logoUrl: string | null } | null } | undefined;
   size?: number;
 }) {
   const logo = shop?.branding?.logoUrl;
