@@ -1208,6 +1208,8 @@
       },
       "groupNew": "Neu",
       "groupNewHint": "bitte annehmen",
+      "undoHint": "Aktion ausstehend — zum Rückgängigmachen tippen",
+      "actionSent": "Gesendet",
       "groupWork": "In Arbeit",
       "groupWorkHint": "nach Fälligkeit sortiert",
       "groupReady": "Fertig & unterwegs",

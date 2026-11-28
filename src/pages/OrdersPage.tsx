@@ -32,6 +32,7 @@ import { chargedCents } from '../features/orders/refunds';
 import { formatCents } from '../utils/money';
 import { Drawer } from '../components/ui/Drawer';
 import { MySpinner } from '../components/ui/MySpinner';
+import { OrderAdvanceButton } from '../components/ui/OrderAdvanceButton';
 import { PendingButton } from '../components/ui/PendingButton';
 import { AgeRestrictedBadge, ModeBadge, StateBadge } from '../components/orders/OrderBadges';
 import { OrderBoard } from '../components/orders/OrderBoard';
@@ -545,24 +546,17 @@ export function OrdersPage() {
     }
     const key = nextActionLabelKey(order);
     if (!key) return null;
-    if (undoableAdvance.isPending(order.id)) {
-      return (
-        <button
-          type="button"
-          className={`${pill(false)} inline-flex items-center gap-1.5 !text-[#b42318]`}
-          onClick={stop(() => undoableAdvance.undo(order.id))}
-        >
-          {t('orders.undo')}
-          <span aria-hidden="true" className="tabular-nums">
-            {undoableAdvance.secondsLeft(order.id, nowMs)}
-          </span>
-        </button>
-      );
-    }
     return (
-      <PendingButton isPending={working} className={pill(false)} onClick={stop(() => undoableAdvance.start(order))}>
-        {t(key)}
-      </PendingButton>
+      <OrderAdvanceButton
+        pending={undoableAdvance.isPending(order.id)}
+        working={working}
+        nextLabel={t(key)}
+        undoLabel={t('orders.undo')}
+        onStart={() => undoableAdvance.start(order)}
+        onUndo={() => undoableAdvance.undo(order.id)}
+        idleClassName={pill(false)}
+        shapeClassName="h-[34px] rounded-full px-3.5 text-[13px] font-bold whitespace-nowrap"
+      />
     );
   };
 

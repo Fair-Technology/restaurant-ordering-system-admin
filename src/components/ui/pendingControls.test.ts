@@ -21,7 +21,8 @@ function stripComments(source: string): string {
  */
 function countIn(file: string): number {
   const source = stripComments(read(file));
-  const elements = (source.match(/<_?PendingButton\b/g) ?? []).length;
+  // OrderAdvanceButton wraps PendingButton for its idle state and owns the undo window itself.
+  const elements = (source.match(/<_?(?:PendingButton|OrderAdvanceButton)\b/g) ?? []).length;
   let props = 0;
   for (const match of source.matchAll(/\bisPending=/g)) {
     const openers = [...source.slice(0, match.index).matchAll(/<([A-Z]\w*)/g)];

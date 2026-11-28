@@ -65,3 +65,23 @@ body {
   to   { transform: translateX(0); }
 }
 .animate-drawer-in-right { animation: drawer-in-right 0.22s ease-out; }
+
+/* Order advance button: the undo window fills the button left-to-right. The overlay (fill + a white
+   copy of the label) is revealed with clip-path so the text is never stretched or shifted. */
+@keyframes order-undo-fill {
+  from { clip-path: inset(0 100% 0 0); }
+  to   { clip-path: inset(0 0 0 0); }
+}
+
+@keyframes order-undo-pulse {
+  0%, 100% { background-color: #8f1c13; }
+  50%      { background-color: #6b140d; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .order-undo-fill { animation: order-undo-fill 5000ms linear forwards; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .order-undo-fill { clip-path: inset(0 65% 0 0); animation: order-undo-pulse 1.6s ease-in-out infinite; }
+}

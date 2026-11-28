@@ -1208,6 +1208,8 @@
       },
       "groupNew": "New",
       "groupNewHint": "please accept",
+      "undoHint": "Action pending — tap to undo",
+      "actionSent": "Sent",
       "groupWork": "In progress",
       "groupWorkHint": "sorted by due time",
       "groupReady": "Ready & on the way",
