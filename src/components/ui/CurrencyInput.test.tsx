@@ -4,9 +4,13 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { CurrencyInput } from './CurrencyInput';
 
-vi.mock('react-i18next', () => ({ useTranslation: () => ({ i18n: { language: 'en' } }) }));
+const lang = vi.hoisted(() => ({ current: 'en' }));
+vi.mock('react-i18next', () => ({ useTranslation: () => ({ i18n: { language: lang.current } }) }));
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  lang.current = 'en';
+});
 
 function setup(start = 0) {
   const onChange = vi.fn();
@@ -17,7 +21,9 @@ function setup(start = 0) {
   render(<Harness />);
   const input = screen.getByLabelText('price') as HTMLInputElement;
   const press = (...keys: string[]) => keys.forEach((key) => fireEvent.keyDown(input, { key }));
-  return { onChange, press, input, last: () => onChange.mock.calls.at(-1)?.[0] };
+  const paste = (text: string) =>
+    fireEvent.paste(input, { clipboardData: { getData: () => text } });
+  return { onChange, press, paste, input, last: () => onChange.mock.calls.at(-1)?.[0] };
 }
 
 describe('CurrencyInput', () => {
@@ -54,5 +60,70 @@ describe('CurrencyInput', () => {
     const { press, last } = setup();
     press('-', '7', 'Backspace', '4');
     expect(last()).toBe(4);
+  });
+
+  describe('paste', () => {
+    it("parses '9,50' (comma decimal) as 950", () => {
+      const { paste, last } = setup();
+      paste('9,50');
+      expect(last()).toBe(950);
+    });
+
+    it.each(['de', 'en'])("parses '9.50' (dot decimal) as 950 with UI language %s", (language) => {
+      lang.current = language;
+      const { paste, last } = setup();
+      paste('9.50');
+      expect(last()).toBe(950);
+    });
+
+    it.each(['de', 'en'])("parses '9,50' as 950 with UI language %s", (language) => {
+      lang.current = language;
+      const { paste, last } = setup();
+      paste('9,50');
+      expect(last()).toBe(950);
+    });
+
+    it('parses whole numbers, single decimals and surrounding whitespace', () => {
+      const { paste, last } = setup();
+      paste('9');
+      expect(last()).toBe(900);
+      paste(' 12.5 ');
+      expect(last()).toBe(1250);
+      paste('0,00');
+      expect(last()).toBe(0);
+    });
+
+    it('pasting a negative price keeps the minus sign', () => {
+      const { paste, last, input } = setup();
+      paste('-4,20');
+      expect(last()).toBe(-420);
+      expect(input.value).toContain('-');
+    });
+
+    it('pasting -0 on a zero field preserves the sign for following digits', () => {
+      const { paste, press, last } = setup();
+      paste('-0,00');
+      press('5');
+      expect(last()).toBe(-5);
+    });
+
+    it.each(['abc', '9.5.0', '9,500', '--5', '', '$9.50'])('rejects %j and leaves the value unchanged', (text) => {
+      const { paste, onChange, input } = setup(100);
+      paste(text);
+      expect(onChange).not.toHaveBeenCalled();
+      expect(input.value).toBe('1.00');
+    });
+
+    it('caps the magnitude like typing does', () => {
+      const { paste, last } = setup();
+      paste('9999999999');
+      expect(last()).toBe(99_999_999);
+    });
+
+    it('overwrites an existing value instead of appending', () => {
+      const { paste, last } = setup(100);
+      paste('9,50');
+      expect(last()).toBe(950);
+    });
   });
 });

@@ -49,6 +49,16 @@ export function CurrencyInput({ label, ariaLabel, valueCents, onChange, classNam
     }
   };
 
+  const handlePaste = (e: React.ClipboardEvent<HTMLInputElement>) => {
+    e.preventDefault();
+    const match = /^(-?)(\d+)(?:[.,](\d{1,2}))?$/.exec(e.clipboardData.getData('text').trim());
+    if (!match) return;
+    const [, sign, whole, frac = ''] = match;
+    const magnitude = Math.min(parseInt(whole, 10) * 100 + parseInt(frac.padEnd(2, '0'), 10), 99_999_999);
+    if (magnitude === 0) setNegativeZero(sign === '-');
+    onChange(sign === '-' ? -magnitude : magnitude);
+  };
+
   return (
     <div className="flex flex-col gap-1.5">
       {label && (
@@ -62,6 +72,7 @@ export function CurrencyInput({ label, ariaLabel, valueCents, onChange, classNam
         value={formatted}
         onChange={() => {}}
         onKeyDown={handleKeyDown}
+        onPaste={handlePaste}
         className={`${BASE} ${className}`}
       />
     </div>
