@@ -177,11 +177,12 @@ export const ordersApi = api.injectEndpoints({
       query: ({ shopId }) => ({ url: `/shops/${shopId}/order-queue` }),
       providesTags: (_r, _e, { shopId }) => [{ type: 'Orders' as const, id: `QUEUE-${shopId}` }],
     }),
-    // Overrides the generated endpoint to also forward the optional [from, to) day range.
-    getOrdersByShop: build.query<GetOrdersByShopResultDto, { shopId: string; page?: number; pageSize?: number; from?: string; to?: string }>({
-      query: ({ shopId, page, pageSize, from, to }) => ({
+    // Overrides the generated endpoint to also forward the optional [from, to) day range and the
+    // mutually exclusive [finishedFrom, finishedTo) finished-at range.
+    getOrdersByShop: build.query<GetOrdersByShopResultDto, { shopId: string; page?: number; pageSize?: number; from?: string; to?: string; finishedFrom?: string; finishedTo?: string }>({
+      query: ({ shopId, page, pageSize, from, to, finishedFrom, finishedTo }) => ({
         url: `/shops/${shopId}/orders`,
-        params: { page, pageSize, from, to },
+        params: { page, pageSize, from, to, finishedFrom, finishedTo },
       }),
       providesTags: (_r, _e, { shopId }) => ['Orders' as const, { type: 'Orders' as const, id: `LIST-${shopId}` }],
     }),

@@ -182,6 +182,18 @@ const injectedRtkApi = api
         }),
         invalidatesTags: ["Platform"],
       }),
+      previewAuditLogRetention: build.query<
+        PreviewAuditLogRetentionApiResponse,
+        PreviewAuditLogRetentionApiArg
+      >({
+        query: (queryArg) => ({
+          url: `/platform/config/audit-log-retention-preview`,
+          params: {
+            days: queryArg.days,
+          },
+        }),
+        providesTags: ["Platform"],
+      }),
       listContentReports: build.query<
         ListContentReportsApiResponse,
         ListContentReportsApiArg
@@ -757,6 +769,19 @@ const injectedRtkApi = api
         }),
         invalidatesTags: ["Shops"],
       }),
+      getLoyaltyVouchers: build.query<
+        GetLoyaltyVouchersApiResponse,
+        GetLoyaltyVouchersApiArg
+      >({
+        query: (queryArg) => ({
+          url: `/shops/${queryArg.shopId}/loyalty-vouchers`,
+          params: {
+            page: queryArg.page,
+            pageSize: queryArg.pageSize,
+          },
+        }),
+        providesTags: ["Promotions"],
+      }),
       setMissedOrdersPauseLimit: build.mutation<
         SetMissedOrdersPauseLimitApiResponse,
         SetMissedOrdersPauseLimitApiArg
@@ -898,6 +923,8 @@ const injectedRtkApi = api
             pageSize: queryArg.pageSize,
             from: queryArg["from"],
             to: queryArg.to,
+            finishedFrom: queryArg.finishedFrom,
+            finishedTo: queryArg.finishedTo,
           },
         }),
         providesTags: ["Orders"],
@@ -907,6 +934,14 @@ const injectedRtkApi = api
           url: `/shops/${queryArg.shopId}/orders/${queryArg.orderId}/accept`,
           method: "POST",
           body: queryArg.acceptOrderBody,
+        }),
+        invalidatesTags: ["Orders"],
+      }),
+      cancelOrder: build.mutation<CancelOrderApiResponse, CancelOrderApiArg>({
+        query: (queryArg) => ({
+          url: `/shops/${queryArg.shopId}/orders/${queryArg.orderId}/cancel`,
+          method: "POST",
+          body: queryArg.cancelOrderBody,
         }),
         invalidatesTags: ["Orders"],
       }),
@@ -1453,6 +1488,12 @@ export type UpdateSystemConfigApiResponse =
 export type UpdateSystemConfigApiArg = {
   updateSystemConfigRequestDto: UpdateSystemConfigRequestDto;
 };
+export type PreviewAuditLogRetentionApiResponse =
+  /** status 200 Success */ PreviewAuditLogRetentionResultDto;
+export type PreviewAuditLogRetentionApiArg = {
+  /** Candidate retention: the literal "unlimited" (or -1), or an integer >= 90. */
+  days: string;
+};
 export type ListContentReportsApiResponse =
   /** status 200 Content reports */ ContentReport[];
 export type ListContentReportsApiArg = {
@@ -1922,6 +1963,13 @@ export type UpdateLoyaltyApiArg = {
     [key: string]: any;
   };
 };
+export type GetLoyaltyVouchersApiResponse =
+  /** status 200 Success */ GetLoyaltyVouchersResultDto;
+export type GetLoyaltyVouchersApiArg = {
+  shopId: string;
+  page?: number;
+  pageSize?: number;
+};
 export type SetMissedOrdersPauseLimitApiResponse = /** status 200 Updated */ {
   missedOrdersPauseLimit: number;
 };
@@ -2048,12 +2096,23 @@ export type GetOrdersByShopApiArg = {
   from?: string;
   /** Exclusive upper bound on the order's createdAt, an ISO-8601 UTC instant (e.g. 2026-11-17T00:00:00.000Z). `total` is scoped by the same filter. */
   to?: string;
+  /** Inclusive lower bound on when the order reached its current terminal state (COMPLETED, REJECTED, CANCELLED or REFUNDED), i.e. the `at` of the history entry that moved it there, an ISO-8601 UTC instant. Cannot be combined with from/to (400 INVALID_INPUT). Results are sorted newest-finished-first; `total` and `stateCounts` use the same filter. */
+  finishedFrom?: string;
+  /** Exclusive upper bound on the same finished-at instant, an ISO-8601 UTC instant. Cannot be combined with from/to. */
+  finishedTo?: string;
 };
 export type AcceptOrderApiResponse = /** status 200 Success */ OrderDto;
 export type AcceptOrderApiArg = {
   shopId: string;
   orderId: string;
   acceptOrderBody: AcceptOrderBody;
+};
+export type CancelOrderApiResponse =
+  /** status 200 Order cancelled and refunded; returns the updated order */ OrderDto;
+export type CancelOrderApiArg = {
+  shopId: string;
+  orderId: string;
+  cancelOrderBody: CancelOrderBody;
 };
 export type CompleteOrderApiResponse = /** status 200 Success */ OrderDto;
 export type CompleteOrderApiArg = {
@@ -2448,6 +2507,7 @@ export type CustomerOrderDto = {
   canCancel: boolean;
   paymentHeld: boolean;
   rejectionReason: RejectReason | null;
+  cancellationReason: StaffRejectReason | null;
 };
 export type ErrorResponse = {
   ok: boolean;
@@ -2773,17 +2833,23 @@ export type GetSystemConfigResultDto = {
   maxShopsDefault: number;
   emailEnabled: boolean;
   scheduleHorizonDays: number;
+  auditLogRetentionDays: number;
   emailTransportConfigured: boolean;
 };
 export type UpdateSystemConfigResultDto = {
   maxShopsDefault: number;
   emailEnabled: boolean;
   scheduleHorizonDays: number;
+  auditLogRetentionDays: number;
 };
 export type UpdateSystemConfigRequestDto = {
   maxShopsDefault?: number;
   emailEnabled?: boolean;
   scheduleHorizonDays?: number;
+  auditLogRetentionDays?: number;
+};
+export type PreviewAuditLogRetentionResultDto = {
+  wouldDeleteCount: number;
 };
 export type ContentReportCategory =
   | "illegal_goods"
@@ -3873,6 +3939,7 @@ export type OrderRefund = {
   id: string;
   amountCents: number;
   reason: string;
+  reasonCode?: StaffRejectReason;
   at: string;
   actor: OrderActor;
   stripeRefundId: string;
@@ -3899,7 +3966,7 @@ export type OrderHistoryEntry = {
   actor: OrderActor;
   reason?: string;
 };
-export type PickOrderExcludeIdShopIdOrderRefStDd9F5955 = {
+export type PickOrderExcludeIdShopIdOrderRefStB9122Fc5 = {
   id: string;
   shopId: string;
   orderRef: string;
@@ -3925,6 +3992,7 @@ export type PickOrderExcludeIdShopIdOrderRefStDd9F5955 = {
   table?: OrderTable;
   scheduledFor?: string;
   queuedAt?: string;
+  acceptanceMode?: "auto" | "manual";
   refunds?: OrderRefund[];
   releaseFailure?: PaymentReleaseFailure;
   captureConfigFailure?: CaptureConfigFailure;
@@ -4078,7 +4146,7 @@ export type ShopDataExportDto = {
   };
   categories: Category[];
   products: Product[];
-  orders: PickOrderExcludeIdShopIdOrderRefStDd9F5955[];
+  orders: PickOrderExcludeIdShopIdOrderRefStB9122Fc5[];
   customers: ExportCustomer[];
   invoices: InvoiceDoc[];
 };
@@ -4195,6 +4263,20 @@ export type SetShopLogoResultDto = {
   createdAt: string;
   updatedAt: string;
   branding: ShopBranding | null;
+};
+export type LoyaltyVoucherDto = {
+  code: string;
+  amountCents: number;
+  issuedAt: string;
+  expiresOn: string;
+  used: boolean;
+  orderRef: string | null;
+};
+export type GetLoyaltyVouchersResultDto = {
+  vouchers: LoyaltyVoucherDto[];
+  total: number;
+  page: number;
+  pageSize: number;
 };
 export type RejectShopNameChangeResultDto = {
   id: string;
@@ -4325,6 +4407,7 @@ export type OrderDto = {
   refunds: {
     amountCents: number;
     reason: string;
+    reasonCode: StaffRejectReason | null;
     at: string;
     lines: {
       lineIndex: number;
@@ -4381,6 +4464,7 @@ export type UpcomingOrderDto = {
   refunds: {
     amountCents: number;
     reason: string;
+    reasonCode: StaffRejectReason | null;
     at: string;
     lines: {
       lineIndex: number;
@@ -4432,6 +4516,9 @@ export type GetOrdersByShopResultDto = {
 };
 export type AcceptOrderBody = {
   prepMinutes?: number;
+};
+export type CancelOrderBody = {
+  reason: StaffRejectReason;
 };
 export type InvoiceFileDto = {
   fileName: string;
@@ -4729,6 +4816,12 @@ export type PublicShopSummaryDto = {
       close: string;
     }[];
   };
+  closures: {
+    id: string;
+    start: string;
+    end: string;
+    reason?: string;
+  }[];
   timezone: string;
   ordersPaused: boolean;
 };
@@ -4940,6 +5033,8 @@ export const {
   useGetSystemConfigQuery,
   useLazyGetSystemConfigQuery,
   useUpdateSystemConfigMutation,
+  usePreviewAuditLogRetentionQuery,
+  useLazyPreviewAuditLogRetentionQuery,
   useListContentReportsQuery,
   useLazyListContentReportsQuery,
   useDecideContentReportMutation,
@@ -5019,6 +5114,8 @@ export const {
   useSetShopLogoMutation,
   useGenerateShopLogoUploadUrlMutation,
   useUpdateLoyaltyMutation,
+  useGetLoyaltyVouchersQuery,
+  useLazyGetLoyaltyVouchersQuery,
   useSetMissedOrdersPauseLimitMutation,
   useRejectShopNameChangeMutation,
   useRequestShopNameChangeMutation,
@@ -5039,6 +5136,7 @@ export const {
   useGetOrdersByShopQuery,
   useLazyGetOrdersByShopQuery,
   useAcceptOrderMutation,
+  useCancelOrderMutation,
   useCompleteOrderMutation,
   useDispatchOrderMutation,
   useGetOrderDocumentQuery,

@@ -18,7 +18,8 @@ import {
   overdueLabel,
   parseOrderFilter,
   showsNoSearchMatch,
-  wasHandedOver,
+  isFinishedOrder,
+  enteredStateAt,
   type LiveGroupKey,
   type OrderFilter,
 } from '../features/orders/orderView';
@@ -55,8 +56,8 @@ function Section({ dot, title, count, hint, children }: { dot: string; title: st
   );
 }
 
-/** Today's handed-over orders: collapsed by default, forced open while a search matches inside it. */
-function HandedOverSection({
+/** Today's finished orders (completed, rejected, cancelled, refunded): collapsed by default, forced open while a search matches inside it. */
+function FinishedTodaySection({
   total,
   orders,
   query,
@@ -73,14 +74,14 @@ function HandedOverSection({
   const open = manuallyOpen || forceOpen;
   return (
     <details
-      id="orders-handed-over"
+      id="orders-finished-today"
       open={open}
       onToggle={(e) => setManuallyOpen(e.currentTarget.open)}
       className="group mb-[18px] flex-shrink-0 overflow-hidden rounded-2xl border border-line bg-white"
     >
       <summary className="flex cursor-pointer list-none items-center gap-2.5 px-4 py-3 group-open:border-b group-open:border-line-soft [&::-webkit-details-marker]:hidden">
         <span className="h-[9px] w-[9px] rounded-full bg-[#8a7f77]" aria-hidden="true" />
-        <h2 className="text-[15px] font-bold">{t('orders.live.handedOverTitle', { count: total })}</h2>
+        <h2 className="text-[15px] font-bold">{t('orders.live.finishedTodayTitle', { count: total })}</h2>
         <ChevronDown className="ml-auto h-4 w-4 text-[#8a7f77] transition-transform group-open:rotate-180" aria-hidden="true" />
       </summary>
       <div className="max-h-[40vh] overflow-y-auto">
@@ -370,20 +371,20 @@ export function OrdersPage() {
 
   // What the detail column can show for the current chip
   const kind: DetailKind = !isToday ? 'history' : filter === 'upcoming' ? 'upcoming' : 'live';
-  // Handed-over-today orders leave the live queue; fetch today's window to list/search them.
-  // Capped at one page of 100 orders (any state) per day: a known v1 limitation.
+  // Orders finished today (by when they reached their terminal state, not createdAt) leave the live
+  // queue; fetch them to list/search. Capped at one page of 100: a known v1 limitation.
   const todayRange = dayRange('today', timeZone, new Date());
-  const handedOverQuery = useGetOrdersByShopQuery(
-    { shopId: shopId!, page: 1, pageSize: DAY_PAGE_SIZE, from: todayRange.fromIso, to: todayRange.toIso },
+  const finishedTodayQuery = useGetOrdersByShopQuery(
+    { shopId: shopId!, page: 1, pageSize: DAY_PAGE_SIZE, finishedFrom: todayRange.fromIso, finishedTo: todayRange.toIso },
     { skip: !(isToday && kind === 'live') },
   );
-  const handedOverToday = useMemo(
-    () => ((handedOverQuery.data?.orders ?? []) as IntakeOrder[]).filter(wasHandedOver),
-    [handedOverQuery.data],
+  const finishedToday = useMemo(
+    () => ((finishedTodayQuery.data?.orders ?? []) as IntakeOrder[]).filter(isFinishedOrder),
+    [finishedTodayQuery.data],
   );
-  const handedOverShown = useMemo(
-    () => (query.trim() ? handedOverToday.filter((o) => matchesOrderSearch(o, query)) : handedOverToday),
-    [handedOverToday, query],
+  const finishedTodayShown = useMemo(
+    () => (query.trim() ? finishedToday.filter((o) => matchesOrderSearch(o, query)) : finishedToday),
+    [finishedToday, query],
   );
   const showBoard = board && boardView === 'board' && isToday && kind === 'live';
   // On the board the columns ARE the stages, so the stage filter is ignored there: a stale
@@ -445,10 +446,10 @@ export function OrdersPage() {
         ? dayOrders
         : groups.flatMap((g) => g.orders);
   // Nothing is open until an order is clicked
-  const selected = [...listed, ...(isToday && kind === 'live' ? handedOverToday : [])].find((o) => o.id === selectedParam);
+  const selected = [...listed, ...(isToday && kind === 'live' ? finishedToday : [])].find((o) => o.id === selectedParam);
   // Opened from the handed-over section: behaves like history (invoice, refund), not live actions
-  const handedOverSelected = isToday && kind === 'live' && !!selected && handedOverToday.some((o) => o.id === selected.id);
-  const detailKind: DetailKind = handedOverSelected ? 'history' : kind;
+  const finishedTodaySelected = isToday && kind === 'live' && !!selected && finishedToday.some((o) => o.id === selected.id);
+  const detailKind: DetailKind = finishedTodaySelected ? 'history' : kind;
   const columns = boardColumns(shown);
 
   const update = (changes: Record<string, string | null>) => {
@@ -465,9 +466,8 @@ export function OrdersPage() {
   };
   const select = (order: IntakeOrder) => update({ order: order.id });
 
-  const handedOverAt = (o: IntakeOrder) => o.history.find((h) => h.to === 'COMPLETED')?.at;
-  const renderHandedOverRow = (order: IntakeOrder) => {
-    const at = handedOverAt(order);
+    const renderFinishedTodayRow = (order: IntakeOrder) => {
+    const at = enteredStateAt(order);
     return (
       <OrderRow
         key={order.id}
@@ -476,12 +476,13 @@ export function OrdersPage() {
         onSelect={() => select(order)}
         time={at ? clock(at) : ''}
         money={money}
+        action={<StateBadge order={order} />}
       />
     );
   };
-  const handedOverSection =
-    isToday && kind === 'live' && handedOverToday.length > 0 ? (
-      <HandedOverSection total={handedOverToday.length} orders={handedOverShown} query={query} renderRow={renderHandedOverRow} />
+  const finishedTodaySection =
+    isToday && kind === 'live' && finishedToday.length > 0 ? (
+      <FinishedTodaySection total={finishedToday.length} orders={finishedTodayShown} query={query} renderRow={renderFinishedTodayRow} />
     ) : null;
 
   const toggleBusy = async () => {
@@ -712,7 +713,7 @@ export function OrdersPage() {
               <p className="text-sm text-[#b42318]">{t('orders.queueLoadError')}</p>
             ) : (
               <OrderBoard
-                columns={columns.map((c) => ({ ...c, title: groupText[c.key].title, empty: !query.trim() ? groupText[c.key].empty : showsNoSearchMatch(query, handedOverShown.length) ? t('orders.live.noMatch') : '' }))}
+                columns={columns.map((c) => ({ ...c, title: groupText[c.key].title, empty: !query.trim() ? groupText[c.key].empty : showsNoSearchMatch(query, finishedTodayShown.length) ? t('orders.live.noMatch') : '' }))}
                 selectedId={selected?.id}
                 onSelect={select}
                 timeOf={liveTime}
@@ -721,7 +722,7 @@ export function OrdersPage() {
               />
             )}
             </div>
-            {handedOverSection && <div className="mt-3 flex-shrink-0">{handedOverSection}</div>}
+            {finishedTodaySection && <div className="mt-3 flex-shrink-0">{finishedTodaySection}</div>}
           </div>
         ) : (
         <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-7 sm:px-7">
@@ -801,7 +802,7 @@ export function OrdersPage() {
                   {group.orders.length === 0 ? (
                     !query.trim() ? (
                       <p className="p-4 text-sm text-[#8a7f77]">{groupText[group.key].empty}</p>
-                    ) : showsNoSearchMatch(query, handedOverShown.length) ? (
+                    ) : showsNoSearchMatch(query, finishedTodayShown.length) ? (
                       <p className="p-4 text-sm text-[#8a7f77]">{t('orders.live.noMatch')}</p>
                     ) : null
                   ) : (
@@ -825,7 +826,7 @@ export function OrdersPage() {
                 </Section>
               ))
             ))}
-          {handedOverSection}
+          {finishedTodaySection}
 
           {isToday &&
             kind === 'upcoming' &&
