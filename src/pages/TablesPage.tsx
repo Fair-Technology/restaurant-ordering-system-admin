@@ -130,7 +130,7 @@ export function TablesPage() {
             const url = tableUrl(base, slug, label);
             return (
               <Row key={label} className="flex-wrap">
-                <div className="max-w-full min-w-14 font-display text-[26px] leading-none font-semibold break-words">{label}</div>
+                <div className="w-28 flex-shrink-0 font-display text-[26px] leading-none font-semibold break-words">{label}</div>
                 <div className="flex-shrink-0 rounded-lg border border-line-soft bg-white p-1.5">
                   <QRCodeSVG value={url} size={72} />
                 </div>
