@@ -152,8 +152,8 @@ describe('PromotionsPage', () => {
     renderPage();
     const heads = screen.getAllByRole('columnheader').map((h) => h.textContent);
     expect(heads).toEqual(['Code', 'Discount', 'Min. order', 'Valid', 'Uses', 'Per customer', 'Status', 'On']);
-    expect(screen.getByRole('switch', { name: 'Switch off SUMMER10' })).toBeTruthy();
-    expect(screen.getByRole('switch', { name: 'Switch on WINTER5' })).toBeTruthy();
+    expect(within(screen.getByTestId('discount-codes-table')).getByRole('switch', { name: 'Switch off SUMMER10' })).toBeTruthy();
+    expect(within(screen.getByTestId('discount-codes-table')).getByRole('switch', { name: 'Switch on WINTER5' })).toBeTruthy();
   });
 
   it('opens the drawer from the page header and closes it without asking when nothing was typed', () => {
@@ -215,7 +215,7 @@ describe('PromotionsPage', () => {
 
   it('the switch calls setDiscountCodeActive', async () => {
     renderPage();
-    fireEvent.click(screen.getByRole('switch', { name: 'Switch off SUMMER10' }));
+    fireEvent.click(within(screen.getByTestId('discount-codes-table')).getByRole('switch', { name: 'Switch off SUMMER10' }));
     await waitFor(() => expect(m.setActive).toHaveBeenCalledTimes(1));
     expect(m.setActive.mock.calls[0][0]).toEqual({ shopId: 's1', codeId: 'k1', active: false });
   });
@@ -223,9 +223,9 @@ describe('PromotionsPage', () => {
   it('shows a pending switch for the code being saved', () => {
     m.switching.current = { isLoading: true, originalArgs: { shopId: 's1', codeId: 'k1', active: false } };
     renderPage();
-    const pending = screen.getByRole('switch', { name: 'Switch off SUMMER10' });
+    const pending = within(screen.getByTestId('discount-codes-table')).getByRole('switch', { name: 'Switch off SUMMER10' });
     expect(pending.getAttribute('data-pending')).toBe('true');
-    expect(screen.getByRole('switch', { name: 'Switch on WINTER5' }).getAttribute('data-pending')).toBeNull();
+    expect(within(screen.getByTestId('discount-codes-table')).getByRole('switch', { name: 'Switch on WINTER5' }).getAttribute('data-pending')).toBeNull();
   });
 
   it('at 50 codes disables New code and gives the honest reason', () => {

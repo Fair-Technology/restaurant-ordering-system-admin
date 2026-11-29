@@ -178,8 +178,9 @@ export function DiscountCodesCard({ shopId, shop, data, showForm, onOpenForm, on
           {visible.length === 0 ? (
             <p className="px-4 pb-4 text-sm text-[#8a7f77]">{t('promotions.noMatch')}</p>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[820px] border-collapse text-[13px]">
+            <>
+            <div className="hidden overflow-x-auto sm:block">
+              <table data-testid="discount-codes-table" className="w-full min-w-[820px] border-collapse text-[13px]">
                 <thead>
                   <tr className="border-b border-line-soft">
                     <th scope="col" className={th}>{t('promotions.column.code')}</th>
@@ -238,6 +239,68 @@ export function DiscountCodesCard({ shopId, shop, data, showForm, onOpenForm, on
                 </tbody>
               </table>
             </div>
+            <div data-testid="discount-codes-mobile" className="divide-y divide-line-soft border-t border-line-soft sm:hidden">
+              {visible.map((c) => {
+                const status = codeStatus(c, today);
+                const live = status === 'active' || status === 'scheduled';
+                const pct = c.totalLimit ? Math.min(100, Math.round((c.uses / c.totalLimit) * 100)) : 0;
+                const row = 'flex items-center justify-between gap-3 py-1 text-[13px]';
+                return (
+                  <div key={c.id} className={`px-4 py-3 ${live ? '' : dim}`}>
+                    <div className="flex items-center justify-between">
+                      <span className="font-mono text-[15px] font-bold">{c.code}</span>
+                      <PillSwitch
+                        checked={c.active}
+                        label={t(c.active ? 'promotions.switchOffNamed' : 'promotions.switchOnNamed', { code: c.code })}
+                        isPending={switching && switchingArgs?.codeId === c.id}
+                        disabled={switching}
+                        onChange={(on) => toggle(c.id, on)}
+                      />
+                    </div>
+                    <div className={row}>
+                      <span className="text-muted">{t('promotions.column.discount')}</span>
+                      <span className="font-semibold">{codeValueLabel(c, currency, i18n.language)}</span>
+                    </div>
+                    <div className={row}>
+                      <span className="text-muted">{t('promotions.column.minOrder')}</span>
+                      <span className={c.minSubtotalCents > 0 ? '' : dim}>
+                        {c.minSubtotalCents > 0 ? money(c.minSubtotalCents) : t('promotions.minOrderNone')}
+                      </span>
+                    </div>
+                    <div className={row}>
+                      <span className="text-muted">{t('promotions.column.valid')}</span>
+                      <span className={validLabel(c).kind === 'always' ? dim : ''}>{validText(c)}</span>
+                    </div>
+                    <div className={row}>
+                      <span className="text-muted">{t('promotions.column.uses')}</span>
+                      <span>
+                        {c.totalLimit !== null ? (
+                          <>
+                            <span className="block">{t('promotions.usesOfShort', { uses: c.uses, limit: c.totalLimit })}</span>
+                            <span className="mt-1 block h-1 w-full max-w-[100px] rounded-full bg-sand">
+                              <span className="block h-1 rounded-full bg-ink" style={{ width: `${pct}%` }} />
+                            </span>
+                          </>
+                        ) : (
+                          c.uses
+                        )}
+                      </span>
+                    </div>
+                    <div className={row}>
+                      <span className="text-muted">{t('promotions.column.perCustomer')}</span>
+                      <span className={c.perEmailLimit === null ? dim : ''}>
+                        {c.perEmailLimit === null ? t('promotions.perCustomerUnlimited') : c.perEmailLimit}
+                      </span>
+                    </div>
+                    <div className={row}>
+                      <span className="text-muted">{t('promotions.column.status')}</span>
+                      <span className={badgeClass[STATUS_TONE[status]]}>{t(`promotions.status.${status}`)}</span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+            </>
           )}
         </>
       )}
