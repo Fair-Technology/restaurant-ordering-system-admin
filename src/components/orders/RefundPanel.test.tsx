@@ -69,7 +69,7 @@ describe('RefundPanel reason field', () => {
 });
 
 describe('RefundPanel items exceeding the refundable max', () => {
-  it('explains why submit is disabled when ticked items exceed what is left', () => {
+  it('explains why submit is disabled when selected items exceed what is left', () => {
     // 9,50 item, 2,00 already refunded as a free amount => 7,50 left
     const partlyRefunded = {
       ...order,
@@ -84,7 +84,7 @@ describe('RefundPanel items exceeding the refundable max', () => {
     expect(screen.queryByText(/can still be refunded/)).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: '+' }));
     const message = screen.getByText(
-      'The ticked items total more than can still be refunded (€7.50 left). Use "Enter an amount" instead.',
+      'The selected items total more than can still be refunded (€7.50 left). Use "Enter an amount" instead.',
     );
     expect(message.className).toContain('text-red-600');
     const review = screen.getByRole('button', { name: /^Refund .*\.\.\.$/ }) as HTMLButtonElement;

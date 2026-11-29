@@ -1198,7 +1198,7 @@
     "refundLineItems": "Erstattete Artikel: {{items}}",
     "discountLine": "Rabatt {{code}}: −{{amount}}",
     "loyaltyVoucherSent": "Treuegutschein an den Gast gemailt.",
-    "refundDiscountHint": "Diese Bestellung hatte den Code {{code}}: angehakte Artikel werden zu dem Betrag erstattet, den der Gast nach Rabatt bezahlt hat.",
+    "refundDiscountHint": "Diese Bestellung hatte den Code {{code}}: ausgewählte Artikel werden zu dem Betrag erstattet, den der Gast nach Rabatt bezahlt hat.",
     "served": "Serviert",
     "live": {
       "viewLabel": "Ansicht",
