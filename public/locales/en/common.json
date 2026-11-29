@@ -727,7 +727,11 @@
       "bmf": "BMF 30 % drinks",
       "split": "Split by dish prices",
       "onMenu": "On the menu",
-      "off": "Switched off"
+      "off": "Switched off",
+      "requiredLeft_one": "{{count}} required left",
+      "requiredLeft_other": "{{count}} required left",
+      "offNoPhoto": "Off · add a photo to switch on",
+      "willSwitchOn": "Will switch on once created"
     },
     "editor": {
       "close": "Close combo editor",
@@ -752,7 +756,18 @@
     "chipsLabel": "Dishes in choice {{number}}",
     "allCurrent": "All current {{name}} dishes",
     "removeDish": "Remove {{name}}",
-    "addDishes": "Add dishes"
+    "addDishes": "Add dishes",
+    "add": {
+      "requiredLeft_one": "{{count}} required left",
+      "requiredLeft_other": "{{count}} required left",
+      "requiredBadge": "Required",
+      "errors": {
+        "name": "Enter a name.",
+        "price": "Enter a price above {{amount}}.",
+        "category": "Choose at least one category.",
+        "choices": "Add at least one dish to a choice."
+      }
+    }
   },
   "promotions": {
     "pageSubtitle": "Discount codes customers type at checkout, and loyalty vouchers for repeat orders.",

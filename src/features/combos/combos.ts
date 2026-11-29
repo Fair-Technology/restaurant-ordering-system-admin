@@ -79,22 +79,33 @@ export function isComboImageRequiredToEnableError(error: unknown): boolean {
   return (data as { code?: unknown }).code === COMBO_IMAGE_REQUIRED_TO_ENABLE_CODE;
 }
 
+/** The price in cents when it is a valid combo price (1 to 100000), else null. */
+export function validComboPriceCents(price: string): number | null {
+  const cents = parseAmountToCents(price);
+  return cents === null || cents < 1 || cents > 100000 ? null : cents;
+}
+
+export function comboNameValid(name: string): boolean {
+  const n = name.trim();
+  return n !== '' && n.length <= 120;
+}
+
+/** 1 to 5 choices, each with a name (up to 60 characters) and 1 to 50 dishes. */
+export function comboGroupsValid(groups: readonly ComboGroupForm[]): boolean {
+  return (
+    groups.length >= 1 &&
+    groups.length <= 5 &&
+    groups.every((g) => g.name.trim() !== '' && g.name.trim().length <= 60 && g.productIds.length >= 1 && g.productIds.length <= 50)
+  );
+}
+
 export function comboFormToBody(f: ComboForm): ComboBody | { error: ComboFormError } {
   const name = f.name.trim();
-  if (name === '' || name.length > 120) return { error: 'name' };
-  const priceCents = parseAmountToCents(f.price);
-  if (priceCents === null || priceCents < 1 || priceCents > 100000) return { error: 'price' };
+  if (!comboNameValid(f.name)) return { error: 'name' };
+  const priceCents = validComboPriceCents(f.price);
+  if (priceCents === null) return { error: 'price' };
   if (f.categoryId === '') return { error: 'category' };
-  if (
-    f.groups.length < 1 ||
-    f.groups.length > 5 ||
-    f.groups.some(
-      (g) =>
-        g.name.trim() === '' || g.name.trim().length > 60 || g.productIds.length < 1 || g.productIds.length > 50,
-    )
-  ) {
-    return { error: 'groups' };
-  }
+  if (!comboGroupsValid(f.groups)) return { error: 'groups' };
   const nameTranslations = cleanTranslations(f.nameTranslations, MAX_NAME_TRANSLATION);
   const descriptionTranslations = cleanTranslations(f.descriptionTranslations, MAX_DESCRIPTION_TRANSLATION);
   const groupTranslations = f.groups.map((g) => cleanTranslations(g.nameTranslations, MAX_GROUP_NAME_TRANSLATION));

@@ -3,6 +3,10 @@ import type { ProductDto } from '../../services/api';
 import type { ComboDto } from '../../services/combosApi';
 import { emptyComboForm, type ComboForm, type ComboGroupForm } from './combos';
 import {
+  addComboNavStatus,
+  addComboRequiredChecklist,
+  addComboRequiredLeftCount,
+  firstIncompleteAddComboSection,
   choiceChips,
   comboFormDirty,
   comboMatchesFilter,
@@ -97,5 +101,52 @@ describe('comboFormDirty / comboTranslationMissing / filters', () => {
     expect(comboMatchesFilter(withPhoto, 'photoMissing')).toBe(false);
     expect(comboMatchesFilter(without, 'photoMissing')).toBe(true);
     expect(comboMatchesFilter(without, 'all')).toBe(true);
+  });
+});
+
+describe('Add combo checklist', () => {
+  const complete = (): ComboForm => ({
+    ...emptyComboForm(),
+    name: 'Lunch',
+    price: '12.00',
+    categoryId: 'c1',
+    groups: [{ key: 'k', name: 'Main', nameTranslations: {}, productIds: ['d1'] }],
+  });
+  const opts = { photoMissing: true, isGermany: false };
+
+  it('an empty form lacks all four, first in basics', () => {
+    const items = addComboRequiredChecklist(emptyComboForm());
+    expect(items.map((i) => i.id)).toEqual(['name', 'price', 'category', 'choices']);
+    expect(addComboRequiredLeftCount(items)).toBe(4);
+    expect(firstIncompleteAddComboSection(items)).toBe('basics');
+  });
+
+  it('a complete form lacks nothing; choices alone point to the choices section', () => {
+    expect(addComboRequiredLeftCount(addComboRequiredChecklist(complete()))).toBe(0);
+    expect(firstIncompleteAddComboSection(addComboRequiredChecklist(complete()))).toBeNull();
+    const items = addComboRequiredChecklist({ ...complete(), groups: [{ key: 'k', name: 'Main', nameTranslations: {}, productIds: [] }] });
+    expect(firstIncompleteAddComboSection(items)).toBe('choices');
+  });
+
+  it('applies the same limits as the save validation', () => {
+    const done = (over: Partial<ComboForm>, id: string) => addComboRequiredChecklist({ ...complete(), ...over }).find((i) => i.id === id)!.done;
+    expect(done({ name: 'x'.repeat(121) }, 'name')).toBe(false);
+    expect(done({ price: '0' }, 'price')).toBe(false);
+    expect(done({ price: '1000.01' }, 'price')).toBe(false);
+  });
+
+  it('nav status: required left (muted until tried, then warn), complete, truthful availability', () => {
+    const empty = emptyComboForm();
+    const items = addComboRequiredChecklist(empty);
+    expect(addComboNavStatus('basics', empty, items, opts, false)).toEqual({ key: 'requiredLeft', tone: 'muted', count: 3 });
+    expect(addComboNavStatus('basics', empty, items, opts, true)).toEqual({ key: 'requiredLeft', tone: 'warn', count: 3 });
+    expect(addComboNavStatus('choices', empty, items, opts, true)).toEqual({ key: 'requiredLeft', tone: 'warn', count: 1 });
+    const full = complete();
+    const fullItems = addComboRequiredChecklist(full);
+    expect(addComboNavStatus('basics', full, fullItems, opts, true)).toEqual({ key: 'complete', tone: 'ok' });
+    expect(addComboNavStatus('choices', full, fullItems, opts, true)).toEqual({ key: 'complete', tone: 'ok' });
+    expect(addComboNavStatus('availability', { ...full, isAvailable: true }, fullItems, opts, false)).toEqual({ key: 'offNoPhoto', tone: 'muted' });
+    expect(addComboNavStatus('availability', full, fullItems, { ...opts, photoMissing: false }, false)).toEqual({ key: 'willSwitchOn', tone: 'ok' });
+    expect(addComboNavStatus('tax', { ...full, bmfDrinkShare: true }, fullItems, { ...opts, isGermany: true }, false).key).toBe('bmf');
   });
 });

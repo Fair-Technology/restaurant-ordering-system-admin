@@ -35,7 +35,10 @@ vi.mock('@dnd-kit/core', async () => {
 vi.mock('../features/layout/usePageTitle', () => ({ usePageTitle: () => {} }));
 vi.mock('../contexts/ToastContext', () => ({ useToast: () => ({ success: toastSuccess, error: vi.fn() }) }));
 vi.mock('../components/combos/ComboEditor', () => ({
-  ComboEditor: ({ combo }: { combo: { name: string } | null }) => <div data-testid="editor">{combo ? combo.name : 'new'}</div>,
+  ComboEditor: ({ combo }: { combo: { name: string } }) => <div data-testid="editor">{combo.name}</div>,
+}));
+vi.mock('../components/combos/AddComboPanel', () => ({
+  AddComboPanel: () => <div data-testid="add-combo-panel">new</div>,
 }));
 
 const m = vi.hoisted(() => ({
@@ -202,7 +205,8 @@ describe('CombosPage', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: /combos\.new/ }));
     const dialog = screen.getByRole('dialog');
-    expect(within(dialog).getByTestId('editor').textContent).toBe('new');
+    expect(within(dialog).getByTestId('add-combo-panel').textContent).toBe('new');
+    expect(within(dialog).queryByTestId('editor')).toBeNull();
   });
 
   it('clicking a row opens its editor; ?combo= opens it on load', () => {

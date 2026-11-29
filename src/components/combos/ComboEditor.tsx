@@ -1,21 +1,20 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useBlocker } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Trash2 } from 'lucide-react';
-import { useDeleteProductMutation, useUpdateProductAvailabilityMutation, useUpdateProductMutation } from '../../services/api';
+import { useDeleteProductMutation, useUpdateProductMutation } from '../../services/api';
 import type { CategoryDto, MenuLanguage, ProductDto, ProductImage, GetShopResultDto } from '../../services/api';
-import { useCreateComboMutation, useUpdateComboMutation, type ComboDto } from '../../services/combosApi';
+import { useUpdateComboMutation, type ComboDto } from '../../services/combosApi';
 import { useToast } from '../../contexts/ToastContext';
 import { formatCents } from '../../utils/money';
 import { isWrongSizeError } from '../../features/images/imageRules';
 import { useUploadProductImage } from '../../features/menu/useUploadProductImage';
-import { createDishWithPhoto, replaceDishPhoto } from '../../features/menu/productImage';
+import { replaceDishPhoto } from '../../features/menu/productImage';
 import { menuLanguagesOf, resolveActiveLanguage, withTranslation } from '../../features/menu/translations';
 import {
   comboFormToBody,
   comboPhotoMissing,
   comboPhotoUrl,
-  emptyComboForm,
   isComboImageRequiredToEnableError,
   formFromCombo,
   type ComboForm,
@@ -37,15 +36,16 @@ import { MyInput, MyTextarea } from '../ui/MyInput';
 import { DishPhotoField } from '../menu/DishPhotoField';
 import { selectClass } from '../../features/menu/useIsWide';
 import { ComboChoicesSection } from './ComboChoicesSection';
+import { ComboTaxSection, SectionTitle } from './ComboSectionParts';
 import { translateServerError } from '../../features/api/serverErrorMessage';
 
 interface ComboEditorProps {
   shop: GetShopResultDto;
   shopId: string;
-  combo: ComboDto | null;
+  combo: ComboDto;
   products: ProductDto[];
   categories: CategoryDto[];
-  /** The combo was saved (or created): close the editor. */
+  /** The combo was saved: close the editor. */
   onDone: () => void;
   /** Close without saving (the close button). */
   onClose?: () => void;
@@ -53,33 +53,25 @@ interface ComboEditorProps {
   onDeleted?: () => void;
 }
 
-function SectionTitle({ children }: { children: ReactNode }) {
-  return <h2 className="text-[22px] font-bold leading-7">{children}</h2>;
-}
-
 export function ComboEditor({ shop, shopId, combo, products, categories, onDone, onClose, onDeleted }: ComboEditorProps) {
   const { t, i18n } = useTranslation();
   const toast = useToast();
-  const [createCombo, { isLoading: creating }] = useCreateComboMutation();
   const [updateCombo, { isLoading: updating }] = useUpdateComboMutation();
   const [deleteProduct, { isLoading: deleting }] = useDeleteProductMutation();
   const dishIds = new Set(products.map((p) => p.id!));
   // The form the editor opened with: what "unsaved changes" and Discard compare against
-  const [saved] = useState<ComboForm>(() => (combo ? formFromCombo(combo, dishIds) : emptyComboForm()));
+  const [saved] = useState<ComboForm>(() => formFromCombo(combo, dishIds));
   const [form, setForm] = useState<ComboForm>(saved);
   const [section, setSection] = useState<ComboSection>('basics');
   const [formError, setFormError] = useState<ComboFormError | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [updateProduct] = useUpdateProductMutation();
-  const [updateProductAvailability, { isLoading: togglingAvailability }] = useUpdateProductAvailabilityMutation();
   const uploadProductImage = useUploadProductImage();
   const [imageFile, setImageFile] = useState<File | null>(null);
   // The owner tried to turn the combo on without a photo; shown only while the combo still has none.
   const [photoEnableBlocked, setPhotoEnableBlocked] = useState(false);
   const [uploading, setUploading] = useState(false);
-  // Set when the combo was created but its photo upload failed: the next save only retries the photo.
-  const [createdComboId, setCreatedComboId] = useState<string | null>(null);
-  const existingImageUrl = combo ? comboPhotoUrl(combo) : null;
+  const existingImageUrl = comboPhotoUrl(combo);
   const isGermany = shop.countryCode === 'DE';
 
   const languages = menuLanguagesOf(shop);
@@ -145,7 +137,6 @@ export function ComboEditor({ shop, shopId, combo, products, categories, onDone,
   };
 
   const remove = async () => {
-    if (!combo) return;
     try {
       await deleteProduct({ productId: combo.id, shopId }).unwrap();
       toast.success(t('combos.deleted'));
@@ -171,39 +162,6 @@ export function ComboEditor({ shop, shopId, combo, products, categories, onDone,
     // A combo can always be saved, but without a photo it stays off: turning it on needs one.
     const savedOffNoPhoto = form.isAvailable && photoMissing;
     const savedOffToast = () => t('combos.savedOffNoPhoto', { name: form.name.trim() || t('combos.name') });
-    if (!combo) {
-      try {
-        const result = await createDishWithPhoto({
-          existingProductId: createdComboId,
-          createDish: async () => (await createCombo({ shopId, body: { ...body, isAvailable: false } }).unwrap()).id,
-          uploadPhoto: async (comboId) => {
-            if (!imageFile) return;
-            setUploading(true);
-            try {
-              await uploadProductImage(shopId, comboId, imageFile);
-            } finally {
-              setUploading(false);
-            }
-          },
-        });
-        if (result.status === 'photo-failed') {
-          setCreatedComboId(result.productId);
-          toast.error(t(isWrongSizeError(result.error) ? 'products.productImageWrongSize' : 'combos.photoUploadFailed'));
-          return;
-        }
-        // The backend refuses a combo created ON (it has no photo yet): switch it on now that the photo is in place.
-        if (form.isAvailable && !photoMissing) {
-          // Keep the id first so a retry only retries the switch-on instead of creating a second combo
-          setCreatedComboId(result.productId);
-          await updateProductAvailability({ productId: result.productId, body: { shopId, isAvailable: true } }).unwrap();
-        }
-        toast.success(savedOffNoPhoto ? savedOffToast() : t('combos.saved'));
-        finish();
-      } catch (err) {
-        toast.error(isComboImageRequiredToEnableError(err) ? enableNeedsPhotoToast() : serverMessage(err));
-      }
-      return;
-    }
     let uploadStage = false;
     try {
       // The photo goes first and the combo save last: the save is what reloads the combo list, so the
@@ -238,12 +196,8 @@ export function ComboEditor({ shop, shopId, combo, products, categories, onDone,
     }
   };
 
-  const busy = creating || updating || uploading || togglingAvailability;
-  const saveLabel = uploading
-    ? t('products.uploadingImage')
-    : createdComboId
-      ? t('combos.retryPhotoUpload')
-      : t(combo ? 'combos.save' : 'combos.create');
+  const busy = updating || uploading;
+  const saveLabel = uploading ? t('products.uploadingImage') : t('combos.save');
 
   const navText = (st: ComboNavStatus) => (st.key === 'choices' ? t('combos.nav.choices', { count: st.count }) : t(`combos.nav.${st.key}`));
   const sections: EditorSection<ComboSection>[] = COMBO_SECTIONS.map((s) => {
@@ -253,7 +207,7 @@ export function ComboEditor({ shop, shopId, combo, products, categories, onDone,
 
   const categoryName = categories.find((c) => c.id === form.categoryId)?.name;
   const title = form.name.trim() || t('combos.new');
-  const subtitle = categoryName ?? (combo ? t('combos.categoryPick') : t('combos.new'));
+  const subtitle = categoryName ?? t('combos.categoryPick');
   const translationMissing = comboTranslationMissing(form, extraLanguage);
 
   const headerExtra = (
@@ -278,7 +232,7 @@ export function ComboEditor({ shop, shopId, combo, products, categories, onDone,
     </>
   );
 
-  const deleteControls = !combo ? null : confirmDelete ? (
+  const deleteControls = confirmDelete ? (
     <div className="flex flex-wrap items-center gap-3">
       <span className="text-sm text-[#8f1c13]">{t('combos.deleteConfirm', { name: combo.name })}</span>
       <button
@@ -424,36 +378,7 @@ export function ComboEditor({ shop, shopId, combo, products, categories, onDone,
     </>
   );
 
-  const radioCard = (checked: boolean, onSelect: () => void, label: string, help: string) => (
-    <label
-      className={`flex min-h-[72px] cursor-pointer items-start gap-3.5 rounded-[18px] border-[1.5px] px-[18px] py-4 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[#2563eb] ${
-        checked ? 'border-ink bg-cream' : 'border-[#e6d9c6] bg-white hover:bg-cream/60'
-      }`}
-    >
-      <input type="radio" name="combo-tax" className="mt-1 h-5 w-5 flex-none accent-[#1f1a17]" checked={checked} onChange={onSelect} />
-      <span className="flex min-w-0 flex-col gap-0.5">
-        <span className="text-[15px] font-semibold leading-5">{label}</span>
-        <span className="text-[13px] leading-[19px] text-muted">{help}</span>
-      </span>
-    </label>
-  );
-
-  const tax = (
-    <>
-      <SectionTitle>{t('combos.sections.tax')}</SectionTitle>
-      {isGermany ? (
-        <div role="radiogroup" aria-label={t('combos.sections.tax')} className="flex flex-col gap-3">
-          {radioCard(!form.bmfDrinkShare, () => set({ bmfDrinkShare: false }), t('combos.taxSplit'), t('combos.taxSplitHelp'))}
-          {radioCard(form.bmfDrinkShare, () => set({ bmfDrinkShare: true }), t('combos.bmf'), t('combos.bmfHelp'))}
-        </div>
-      ) : (
-        <div className="rounded-[18px] border-[1.5px] border-[#e6d9c6] bg-white px-[18px] py-4">
-          <p className="text-[15px] font-semibold leading-5">{t('combos.taxSplit')}</p>
-          <p className="mt-0.5 text-[13px] leading-[19px] text-muted">{t('combos.taxSplitHelp')}</p>
-        </div>
-      )}
-    </>
-  );
+  const tax = <ComboTaxSection form={form} isGermany={isGermany} set={set} />;
 
   const availability = (
     <>
@@ -488,11 +413,6 @@ export function ComboEditor({ shop, shopId, combo, products, categories, onDone,
       onSectionChange={setSection}
       footer={footer}
     >
-      {createdComboId && (
-        <div role="alert" className="rounded-xl border border-[#f1dfae] bg-[#fff6e0] p-3">
-          <p className="text-sm text-[#8a5a00]">{t('combos.createdWithoutPhoto')}</p>
-        </div>
-      )}
       {formError && (
         <p role="alert" className="rounded-xl border border-[#f5c2bd] bg-[#fdeceb] p-3 text-sm text-[#b42318]">
           {t(`combos.formError.${formError}`)}

@@ -727,7 +727,11 @@
       "bmf": "BMF 30 % Getränke",
       "split": "Nach Gerichtspreisen",
       "onMenu": "Auf der Karte",
-      "off": "Ausgeschaltet"
+      "off": "Ausgeschaltet",
+      "requiredLeft_one": "{{count}} Pflichtangabe offen",
+      "requiredLeft_other": "{{count}} Pflichtangaben offen",
+      "offNoPhoto": "Aus · Foto hinzufügen zum Einschalten",
+      "willSwitchOn": "Wird nach dem Erstellen eingeschaltet"
     },
     "editor": {
       "close": "Menü-Editor schließen",
@@ -752,7 +756,18 @@
     "chipsLabel": "Gerichte in Auswahl {{number}}",
     "allCurrent": "Alle aktuellen Gerichte aus {{name}}",
     "removeDish": "{{name}} entfernen",
-    "addDishes": "Gerichte hinzufügen"
+    "addDishes": "Gerichte hinzufügen",
+    "add": {
+      "requiredLeft_one": "{{count}} Pflichtangabe offen",
+      "requiredLeft_other": "{{count}} Pflichtangaben offen",
+      "requiredBadge": "Pflicht",
+      "errors": {
+        "name": "Geben Sie einen Namen ein.",
+        "price": "Geben Sie einen Preis über {{amount}} ein.",
+        "category": "Wählen Sie mindestens eine Kategorie.",
+        "choices": "Fügen Sie einer Auswahl mindestens ein Gericht hinzu."
+      }
+    }
   },
   "promotions": {
     "pageSubtitle": "Rabattcodes, die Gäste an der Kasse eingeben, und Treuegutscheine für wiederkehrende Bestellungen.",

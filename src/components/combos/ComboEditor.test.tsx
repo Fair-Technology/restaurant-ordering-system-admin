@@ -37,14 +37,12 @@ vi.mock('../menu/DishPhotoField', () => ({
   ),
 }));
 
-const createCombo = vi.hoisted(() => vi.fn());
 const updateCombo = vi.hoisted(() => vi.fn());
 const uploadImage = vi.hoisted(() => vi.fn());
 const updateAvailability = vi.hoisted(() => vi.fn());
 const deleteProduct = vi.hoisted(() => vi.fn());
 vi.mock('../../services/combosApi', async (orig) => ({
   ...(await orig<typeof import('../../services/combosApi')>()),
-  useCreateComboMutation: () => [createCombo, { isLoading: false }],
   useUpdateComboMutation: () => [updateCombo, { isLoading: false }],
 }));
 vi.mock('../../services/api', async (orig) => ({
@@ -72,7 +70,7 @@ const combo = (over: Partial<ComboDto> = {}): ComboDto => ({
   createdAt: '', updatedAt: '', ...over,
 } as ComboDto);
 
-function setup(existing: ComboDto | null, shop = shopWith()) {
+function setup(existing: ComboDto, shop = shopWith()) {
   render(
     <ToastContext.Provider value={toast}>
       <ComboEditor shop={shop} shopId="s1" combo={existing} products={products} categories={categories} onDone={onDone} onDeleted={onDeleted} />
@@ -82,25 +80,7 @@ function setup(existing: ComboDto | null, shop = shopWith()) {
 const headerSwitch = () => screen.getByRole('switch', { name: /^combos\.menu(On|Off)$/ });
 const goTo = (name: string) => fireEvent.click(screen.getByRole('button', { name: new RegExp(`^combos\\.sections\\.${name}`) }));
 const save = () => fireEvent.click(screen.getByRole('button', { name: /^combos\.(save|create|retryPhotoUpload)/ }));
-const pickDishes = (...names: RegExp[]) => {
-  fireEvent.click(screen.getAllByRole('button', { name: 'combos.addDishes' })[0]);
-  const dialog = screen.getByRole('dialog');
-  names.forEach((n) => fireEvent.click(within(dialog).getByRole('checkbox', { name: n })));
-  fireEvent.click(within(dialog).getByRole('button', { name: 'combos.picker.done' }));
-};
-
-/** Fills the blank create form so it passes validation (it starts switched on). */
-function fillNewCombo() {
-  fireEvent.change(screen.getByLabelText('combos.name'), { target: { value: 'Lunch' } });
-  fireEvent.change(screen.getByLabelText('combos.price'), { target: { value: '12,00' } });
-  fireEvent.change(screen.getByLabelText('combos.category'), { target: { value: 'c1' } });
-  goTo('choices');
-  fireEvent.change(screen.getByLabelText('combos.groupNameTranslated'), { target: { value: 'Group 1' } });
-  pickDishes(/Pasta/);
-}
-
 beforeEach(() => {
-  createCombo.mockReset().mockReturnValue({ unwrap: () => Promise.resolve({ id: 'new1' }) });
   updateCombo.mockReset().mockReturnValue({ unwrap: () => Promise.resolve({}) });
   deleteProduct.mockReset().mockReturnValue({ unwrap: () => Promise.resolve({}) });
   updateAvailability.mockReset().mockReturnValue({ unwrap: () => Promise.resolve({}) });
@@ -116,50 +96,6 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe('ComboEditor — photo is optional, turning on needs one', () => {
-  it('creates a combo left on its default (on) without a photo: saved off, never switched on, told so', async () => {
-    setup(null);
-    fillNewCombo();
-    expect(headerSwitch().getAttribute('aria-checked')).toBe('false'); // no photo: can never show on
-    save();
-    await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1));
-    expect(createCombo).toHaveBeenCalledTimes(1);
-    expect(createCombo.mock.calls[0][0].body.isAvailable).toBe(false);
-    expect(createCombo.mock.calls[0][0].body.groups[0]).toMatchObject({ name: 'Group 1', productIds: ['d1'] });
-    expect(uploadImage).not.toHaveBeenCalled();
-    expect(updateAvailability).not.toHaveBeenCalled();
-    expect(toast.success).toHaveBeenCalledWith('combos.savedOffNoPhoto:Lunch');
-    expect(toast.success).not.toHaveBeenCalledWith('combos.saved');
-  });
-
-  it('creates an ON combo with a photo and uploads it', async () => {
-    setup(null);
-    fillNewCombo();
-    goTo('basics');
-    fireEvent.click(screen.getByRole('button', { name: 'pick photo' }));
-    save();
-    await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1));
-    expect(createCombo.mock.calls[0][0].body.isAvailable).toBe(false);
-    expect(uploadImage).toHaveBeenCalledWith('s1', 'new1', expect.any(File));
-    expect(updateAvailability).toHaveBeenCalledWith({ productId: 'new1', body: { shopId: 's1', isAvailable: true } });
-    expect(uploadImage.mock.invocationCallOrder[0]).toBeLessThan(updateAvailability.mock.invocationCallOrder[0]);
-  });
-
-  it('turning the availability-on step fails: the combo stays created and off, the editor does not close', async () => {
-    updateAvailability.mockReturnValueOnce({ unwrap: () => Promise.reject({ status: 409, data: { error: 'x', code: 'COMBO_IMAGE_REQUIRED_TO_ENABLE' } }) });
-    setup(null);
-    fillNewCombo();
-    goTo('basics');
-    fireEvent.click(screen.getByRole('button', { name: 'pick photo' }));
-    save();
-    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('combos.enableNeedsPhoto:Lunch'));
-    expect(onDone).not.toHaveBeenCalled();
-    expect(createCombo).toHaveBeenCalledTimes(1);
-    save();
-    await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1));
-    expect(createCombo).toHaveBeenCalledTimes(1);
-    expect(updateAvailability).toHaveBeenCalledTimes(2);
-  });
-
   it('switching on without a photo does not switch on and shows the inline message; a photo clears it', () => {
     setup(combo());
     expect(headerSwitch().getAttribute('aria-checked')).toBe('false');
@@ -198,12 +134,6 @@ describe('ComboEditor — photo is optional, turning on needs one', () => {
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith('combos.enableNeedsPhoto:Lunch 2'));
     expect(onDone).not.toHaveBeenCalled();
   });
-
-  it('labels the photo as optional, not "Required"', () => {
-    setup(null);
-    // the stand-in field ignores the label; the editor passes the optional-but-needed-to-switch-on note
-    expect(screen.queryByText(/required/i)).toBeNull();
-  });
 });
 
 describe('ComboEditor — save buttons and status', () => {
@@ -220,12 +150,6 @@ describe('ComboEditor — save buttons and status', () => {
     fireEvent.click(discardBtn());
     expect((screen.getByLabelText('combos.name') as HTMLInputElement).value).toBe('Lunch');
     expect(saveBtn().disabled).toBe(true);
-  });
-
-  it('shows Create combo for a new combo and no delete button', () => {
-    setup(null);
-    expect(screen.getByRole('button', { name: 'combos.create' })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'combos.deleteCombo' })).toBeNull();
   });
 });
 

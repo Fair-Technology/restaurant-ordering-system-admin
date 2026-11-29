@@ -15,6 +15,7 @@ import { formatCents } from '../utils/money';
 import { comboFormToBody, comboPhotoUrl, formFromCombo, isComboImageRequiredToEnableError } from '../features/combos/combos';
 import { COMBO_FILTERS, comboMatchesFilter, type ComboFilter } from '../features/combos/comboForm';
 import { ComboEditor } from '../components/combos/ComboEditor';
+import { AddComboPanel } from '../components/combos/AddComboPanel';
 import { Chip, EmptyNote, PageHeader, Section, SplitPage, Toolbar } from '../components/layout/Page';
 import { Drawer } from '../components/ui/Drawer';
 import { searchBoxClass } from '../components/layout/pageStyles';
@@ -172,19 +173,32 @@ export function CombosPage() {
     }
   };
 
-  const editor = editing && (
-    <ComboEditor
-      key={editing === 'new' ? 'new' : editing.id}
-      shop={shop}
-      shopId={shopId!}
-      combo={editing === 'new' ? null : editing}
-      products={dishes}
-      categories={liveCategories}
-      onDone={() => setEditing(null)}
-      onClose={() => setEditing(null)}
-      onDeleted={() => setEditing(null)}
-    />
-  );
+  const editor =
+    editing === 'new' ? (
+      <AddComboPanel
+        key="new"
+        shop={shop}
+        shopId={shopId!}
+        products={dishes}
+        categories={liveCategories}
+        onDone={() => setEditing(null)}
+        onClose={() => setEditing(null)}
+      />
+    ) : (
+      editing && (
+        <ComboEditor
+          key={editing.id}
+          shop={shop}
+          shopId={shopId!}
+          combo={editing}
+          products={dishes}
+          categories={liveCategories}
+          onDone={() => setEditing(null)}
+          onClose={() => setEditing(null)}
+          onDeleted={() => setEditing(null)}
+        />
+      )
+    );
   const editorLabel = editing === 'new' ? t('combos.new') : editing ? t('combos.editor.dialogLabel', { name: editing.name }) : '';
 
   const q = query.trim().toLowerCase();

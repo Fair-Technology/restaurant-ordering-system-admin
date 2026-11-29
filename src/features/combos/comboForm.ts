@@ -1,7 +1,7 @@
 import { arrayMove } from '@dnd-kit/sortable';
 import type { MenuLanguage, ProductDto } from '../../services/api';
 import type { ComboDto } from '../../services/combosApi';
-import { comboPhotoUrl, type ComboForm, type ComboGroupForm } from './combos';
+import { comboGroupsValid, comboNameValid, comboPhotoUrl, validComboPriceCents, type ComboForm, type ComboGroupForm } from './combos';
 
 export const MAX_GROUPS = 5;
 export const NO_CATEGORY = '—';
@@ -12,7 +12,7 @@ export const COMBO_SECTIONS: readonly ComboSection[] = ['basics', 'choices', 'ta
 export type ComboNavTone = 'ok' | 'warn' | 'muted';
 export interface ComboNavStatus {
   /** i18n key suffix under `combos.nav.` */
-  key: 'photoMissing' | 'notFinished' | 'complete' | 'choices' | 'addChoice' | 'bmf' | 'split' | 'onMenu' | 'off';
+  key: 'photoMissing' | 'notFinished' | 'complete' | 'choices' | 'addChoice' | 'bmf' | 'split' | 'onMenu' | 'off' | 'requiredLeft' | 'offNoPhoto' | 'willSwitchOn';
   tone: ComboNavTone;
   count?: number;
 }
@@ -33,9 +33,66 @@ export function comboNavStatus(
       return filled > 0 ? { key: 'choices', tone: 'ok', count: filled } : { key: 'addChoice', tone: 'warn' };
     }
     case 'tax':
-      return opts.isGermany && form.bmfDrinkShare ? { key: 'bmf', tone: 'muted' } : { key: 'split', tone: 'muted' };
+      return taxNavStatus(form, opts.isGermany);
     case 'availability':
       return form.isAvailable ? { key: 'onMenu', tone: 'ok' } : { key: 'off', tone: 'muted' };
+  }
+}
+
+function taxNavStatus(form: ComboForm, isGermany: boolean): ComboNavStatus {
+  return isGermany && form.bmfDrinkShare ? { key: 'bmf', tone: 'muted' } : { key: 'split', tone: 'muted' };
+}
+
+// ── Add combo ──
+
+export type AddComboRequiredId = 'name' | 'price' | 'category' | 'choices';
+export interface AddComboRequiredItem {
+  id: AddComboRequiredId;
+  done: boolean;
+  section: ComboSection;
+}
+
+/** What a new combo still needs before it can be created. Photo is not on it: it only gates switching on. */
+export function addComboRequiredChecklist(form: ComboForm): AddComboRequiredItem[] {
+  return [
+    { id: 'name', done: comboNameValid(form.name), section: 'basics' },
+    { id: 'price', done: validComboPriceCents(form.price) !== null, section: 'basics' },
+    { id: 'category', done: form.categoryId !== '', section: 'basics' },
+    { id: 'choices', done: comboGroupsValid(form.groups), section: 'choices' },
+  ];
+}
+
+export function addComboRequiredLeftCount(items: readonly Pick<AddComboRequiredItem, 'done'>[]): number {
+  return items.filter((i) => !i.done).length;
+}
+
+/** The section of the first unfinished item, or null when everything is done. */
+export function firstIncompleteAddComboSection(items: readonly Pick<AddComboRequiredItem, 'done' | 'section'>[]): ComboSection | null {
+  return items.find((i) => !i.done)?.section ?? null;
+}
+
+/** The status line under each section label in the New combo panel. */
+export function addComboNavStatus(
+  section: ComboSection,
+  form: ComboForm,
+  items: readonly AddComboRequiredItem[],
+  opts: { photoMissing: boolean; isGermany: boolean },
+  tried: boolean,
+): ComboNavStatus {
+  const warnOrMuted: ComboNavTone = tried ? 'warn' : 'muted';
+  switch (section) {
+    case 'basics': {
+      const left = addComboRequiredLeftCount(items.filter((i) => i.section === 'basics'));
+      return left > 0 ? { key: 'requiredLeft', tone: warnOrMuted, count: left } : { key: 'complete', tone: 'ok' };
+    }
+    case 'choices': {
+      const left = addComboRequiredLeftCount(items.filter((i) => i.section === 'choices'));
+      return left > 0 ? { key: 'requiredLeft', tone: warnOrMuted, count: left } : { key: 'complete', tone: 'ok' };
+    }
+    case 'tax':
+      return taxNavStatus(form, opts.isGermany);
+    case 'availability':
+      return opts.photoMissing ? { key: 'offNoPhoto', tone: 'muted' } : { key: 'willSwitchOn', tone: 'ok' };
   }
 }
 
