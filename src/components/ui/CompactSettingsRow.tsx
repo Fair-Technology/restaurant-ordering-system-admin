@@ -13,6 +13,10 @@ interface CompactSettingsRowProps {
   footer?: ReactNode;
   /** Extra classes for the controls wrapper (e.g. `sm:flex-nowrap` to keep controls on one line). */
   controlsClassName?: string;
+  /** Extra classes for the title+description column (e.g. a minimum width). */
+  titleColumnClassName?: string;
+  /** Extra classes for the row container (e.g. `sm:flex-wrap` to let controls drop below). */
+  rowClassName?: string;
   className?: string;
 }
 
@@ -20,11 +24,11 @@ interface CompactSettingsRowProps {
  * One settings item in a single compact row inside a card: leading visual + title + description
  * on the left, controls on the right. No separate header band.
  */
-export function CompactSettingsRow({ title, description, leading, controls, footer, controlsClassName = '', className = '' }: CompactSettingsRowProps) {
+export function CompactSettingsRow({ title, description, leading, controls, footer, controlsClassName = '', titleColumnClassName = '', rowClassName = '', className = '' }: CompactSettingsRowProps) {
   return (
     <MyCard className={className}>
-      <div className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:px-5">
-        <div className="flex min-w-0 items-center gap-3 sm:flex-1">
+      <div className={`flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:px-5 ${rowClassName}`}>
+        <div className={`flex min-w-0 items-center gap-3 sm:flex-1 ${titleColumnClassName}`}>
           {leading && <div className="shrink-0">{leading}</div>}
           <div className="min-w-0">
             <h2 className="text-sm font-semibold text-ink">{title}</h2>

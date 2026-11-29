@@ -219,6 +219,7 @@
     "coverImage": "Titelbild",
     "coverImageHelp": "Banner oben auf Ihrer Shop-Seite (3:1).",
     "bannerShowLabel": "Banner auf Ihrer Shop-Seite anzeigen",
+    "coverImageNoteOwn": "Ihr Foto bleibt gespeichert, auch wenn Sie den Banner ausblenden.",
     "coverImageNote": "Ihr Foto bleibt gespeichert, auch wenn Sie den Banner ausblenden; bis Sie ein eigenes Foto hinzufügen, wird das Standardfoto angezeigt.",
     "bannerHiddenNote": "Auf Ihrer Shop-Seite ausgeblendet",
     "bannerShownSaved": "Der Banner wird auf Ihrer Shop-Seite angezeigt.",

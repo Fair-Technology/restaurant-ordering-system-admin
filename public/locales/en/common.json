@@ -219,6 +219,7 @@
     "coverImage": "Cover Image",
     "coverImageHelp": "Banner at the top of your shop page (3:1).",
     "bannerShowLabel": "Show banner on your shop page",
+    "coverImageNoteOwn": "Your photo stays saved even if you hide the banner.",
     "coverImageNote": "Your photo stays saved if you hide the banner; the default photo shows until you add your own.",
     "bannerHiddenNote": "Hidden on your shop page",
     "bannerShownSaved": "Banner is shown on your shop page.",

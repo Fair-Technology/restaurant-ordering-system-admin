@@ -1054,6 +1054,8 @@ export function ShopSettingsPage() {
 
           <CompactSettingsRow
             title={t('shops.coverImage')}
+            titleColumnClassName="sm:min-w-[200px]"
+            rowClassName="sm:flex-wrap"
             description={t('shops.coverImageHelp')}
             leading={
               <div className="relative w-24">
@@ -1145,7 +1147,7 @@ export function ShopSettingsPage() {
             }
             footer={
               <>
-                <p id="banner-switch-help" className="text-[13px] text-muted">{t('shops.coverImageNote')}</p>
+                <p id="banner-switch-help" className="text-[13px] text-muted">{currentCoverUrl ? t('shops.coverImageNoteOwn') : t('shops.coverImageNote')}</p>
                 {coverError && <p className={`mt-2 ${ERROR_CLASS}`}>{coverError}</p>}
                 {libraryOpen && (
                   <CoverImageLibraryDialog
@@ -1183,7 +1185,9 @@ export function ShopSettingsPage() {
           <CompactSettingsRow
             title={t('shops.accentTitle')}
             description={t('shops.accentHelp')}
-            controlsClassName="sm:flex-nowrap sm:gap-x-2"
+            titleColumnClassName="sm:min-w-[200px]"
+            rowClassName="sm:flex-wrap"
+            controlsClassName="sm:gap-x-2"
             leading={
               <input
                 type="color"
@@ -1206,7 +1210,7 @@ export function ShopSettingsPage() {
                       setAccentState(val);
                     }
                   }}
-                  className={`${inputClass} w-24 shrink-0 font-mono`}
+                  className="h-10 w-[12ch] shrink-0 rounded-[10px] border border-[#e3d9ce] bg-white px-2 font-mono text-sm text-ink focus:border-ink focus:outline-none focus:ring-1 focus:ring-ink"
                 />
                 <span
                   aria-hidden="true"
