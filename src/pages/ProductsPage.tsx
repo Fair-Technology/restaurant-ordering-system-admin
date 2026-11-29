@@ -379,15 +379,18 @@ function DishRow({
       {effectiveImageUrl ? (
         <img src={effectiveImageUrl} alt="" className={`h-[42px] w-14 flex-shrink-0 rounded-lg object-cover ${available ? '' : 'opacity-50'}`} />
       ) : (
-        <span className="flex h-[42px] w-14 flex-shrink-0 items-center justify-center rounded-lg bg-[#f6f1eb] text-[11px] text-[#b9ada2]">
+        <span className="hidden h-[42px] w-14 flex-shrink-0 items-center justify-center rounded-lg bg-[#f6f1eb] text-[11px] text-[#b9ada2] sm:flex">
           {t('dishes.photo')}
         </span>
       )}
       <div className={`flex min-w-0 flex-1 flex-col gap-0.5 ${available ? '' : 'opacity-55'}`}>
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-[15px] font-bold break-words">{product.name}</span>
+        <div className="flex min-w-0 flex-col gap-0.5">
+          <span className="truncate text-[15px] font-bold" title={product.name}>
+            {product.name}
+          </span>
+          <span className="text-[15px] font-bold sm:hidden">{currencyMoney(product.price ?? 0)}</span>
           {offer && (
-            <span className="rounded-full bg-[#fdeee6] px-2 py-0.5 text-[11px] font-bold text-[#7c2a09]">
+            <span className="self-start rounded-full bg-[#fdeee6] px-2 py-0.5 text-[11px] font-bold text-[#7c2a09]">
               {offer.offerLabel || t('products.offerBadge')} · {currencyMoney(offer.offerPrice!)}
             </span>
           )}
@@ -403,7 +406,7 @@ function DishRow({
       <span className="hidden w-[110px] text-[13px] text-[#6b6058] md:block">
         {groups > 0 ? t('dishes.optionGroups', { count: groups }) : '–'}
       </span>
-      <span className="min-w-14 flex-shrink-0 text-right text-[15px] font-bold sm:w-20">{currencyMoney(product.price ?? 0)}</span>
+      <span className="hidden min-w-14 flex-shrink-0 text-right text-[15px] font-bold sm:block sm:w-20">{currencyMoney(product.price ?? 0)}</span>
       {canManage && (
         <button
           type="button"
