@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { GetShopResultDto } from '../../services/api';
 import { useUpdateOrderSettingsMutation } from '../../services/ordersApi';
@@ -12,14 +12,16 @@ import {
 } from '../../features/shops/kitchenSettings';
 import { Section } from '../layout/Page';
 import { MyButton } from '../ui/MyButton';
+import { UnsavedBadge } from '../ui/UnsavedBadge';
 import { WeeklyHoursEditor } from './WeeklyHoursEditor';
 
 interface Props {
   shop: GetShopResultDto;
   onRefetch: () => void;
+  onDirtyChange: (dirty: boolean) => void;
 }
 
-export function AutoAcceptCard({ shop, onRefetch }: Props) {
+export function AutoAcceptCard({ shop, onRefetch, onDirtyChange }: Props) {
   const { t } = useTranslation();
   const [choiceState, setChoiceState] = useState<AutoAcceptChoice | null>(null);
   const [weekState, setWeekState] = useState<WeeklyHoursDto | null>(null);
@@ -28,6 +30,14 @@ export function AutoAcceptCard({ shop, onRefetch }: Props) {
 
   const choice = choiceState ?? autoAcceptChoiceOf(shop.orderSettings);
   const week = weekState ?? weekOf(shop.orderSettings?.autoAcceptHours);
+
+  const isDirty =
+    choice !== autoAcceptChoiceOf(shop.orderSettings) ||
+    JSON.stringify(week) !== JSON.stringify(weekOf(shop.orderSettings?.autoAcceptHours));
+  useEffect(() => {
+    onDirtyChange(isDirty);
+    return () => onDirtyChange(false);
+  }, [isDirty, onDirtyChange]);
 
   const handleSave = async () => {
     if (!shop.id) return;
@@ -75,6 +85,7 @@ export function AutoAcceptCard({ shop, onRefetch }: Props) {
         <MyButton onClick={handleSave} isPending={isLoading}>
           {t('shops.autoAcceptSave')}
         </MyButton>
+        <UnsavedBadge show={isDirty} />
       </div>
       </div>
     </Section>

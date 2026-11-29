@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { GetReferenceListsApiResponse, GetShopResultDto } from '../../services/api';
 import { useUpdateOrderSettingsMutation } from '../../services/ordersApi';
@@ -12,6 +12,7 @@ import {
 } from '../../features/shops/deliverySettings';
 import { Section } from '../layout/Page';
 import { MyButton } from '../ui/MyButton';
+import { UnsavedBadge } from '../ui/UnsavedBadge';
 import { CurrencyInput } from '../ui/CurrencyInput';
 import { WeeklyHoursEditor } from './WeeklyHoursEditor';
 import { translateServerError } from '../../features/api/serverErrorMessage';
@@ -20,9 +21,10 @@ interface Props {
   shop: GetShopResultDto;
   refs: GetReferenceListsApiResponse | undefined;
   onRefetch: () => void;
+  onDirtyChange: (dirty: boolean) => void;
 }
 
-export function DeliveryCard({ shop, refs, onRefetch }: Props) {
+export function DeliveryCard({ shop, refs, onRefetch, onDirtyChange }: Props) {
   const { t, i18n } = useTranslation();
   const feeVat = refs ? deliveryFeeVat(refs, i18n.language) : null;
   const [formState, setFormState] = useState<DeliveryForm | null>(null);
@@ -30,6 +32,13 @@ export function DeliveryCard({ shop, refs, onRefetch }: Props) {
   const [updateOrderSettings, { isLoading }] = useUpdateOrderSettingsMutation();
 
   const form = formState ?? deliveryFormOf(shop.orderSettings);
+
+  const isDirty =
+    JSON.stringify(form) !== JSON.stringify(deliveryFormOf(shop.orderSettings));
+  useEffect(() => {
+    onDirtyChange(isDirty);
+    return () => onDirtyChange(false);
+  }, [isDirty, onDirtyChange]);
   const badRows = invalidZoneRows(form.zones, shop.countryCode ?? 'DE');
   const change = (patch: Partial<DeliveryForm>) => setFormState({ ...form, ...patch });
   const changeZone = (index: number, patch: Partial<DeliveryForm['zones'][number]>) =>
@@ -164,6 +173,7 @@ export function DeliveryCard({ shop, refs, onRefetch }: Props) {
         <MyButton onClick={handleSave} isPending={isLoading} disabled={badRows.length > 0}>
           {t('shops.deliverySave')}
         </MyButton>
+        <UnsavedBadge show={isDirty} />
       </div>
       </div>
     </Section>

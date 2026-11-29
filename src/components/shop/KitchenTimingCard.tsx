@@ -1,20 +1,22 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { GetShopResultDto } from '../../services/api';
 import { useUpdateOrderSettingsMutation } from '../../services/ordersApi';
 import { kitchenTimingBody, kitchenTimingOf } from '../../features/shops/kitchenSettings';
 import { Section } from '../layout/Page';
 import { MyButton } from '../ui/MyButton';
+import { UnsavedBadge } from '../ui/UnsavedBadge';
 import { MyInput } from '../ui/MyInput';
 
 interface Props {
   shop: GetShopResultDto;
   onRefetch: () => void;
+  onDirtyChange: (dirty: boolean) => void;
 }
 
 const DEFAULT_FIXED_LAST_ORDERS = 20;
 
-export function KitchenTimingCard({ shop, onRefetch }: Props) {
+export function KitchenTimingCard({ shop, onRefetch, onDirtyChange }: Props) {
   const { t } = useTranslation();
   const [collectionState, setCollectionState] = useState<string | null>(null);
   const [deliveryState, setDeliveryState] = useState<string | null>(null);
@@ -32,6 +34,18 @@ export function KitchenTimingCard({ shop, onRefetch }: Props) {
   const busy = busyState ?? String(loaded.busyExtraMinutes);
   const fixed = fixedState ?? loaded.lastOrdersMinutes !== null;
   const lastOrders = lastOrdersState ?? String(loaded.lastOrdersMinutes ?? DEFAULT_FIXED_LAST_ORDERS);
+
+  const isDirty =
+    Number(collection) !== loaded.collection ||
+    Number(delivery) !== loaded.delivery ||
+    Number(dineIn) !== loaded.dineIn ||
+    Number(busy) !== loaded.busyExtraMinutes ||
+    fixed !== (loaded.lastOrdersMinutes !== null) ||
+    (fixed && Number(lastOrders) !== loaded.lastOrdersMinutes);
+  useEffect(() => {
+    onDirtyChange(isDirty);
+    return () => onDirtyChange(false);
+  }, [isDirty, onDirtyChange]);
 
   const handleSave = async () => {
     if (!shop.id) return;
@@ -140,6 +154,7 @@ export function KitchenTimingCard({ shop, onRefetch }: Props) {
         <MyButton onClick={handleSave} isPending={isLoading}>
           {t('shops.kitchenSave')}
         </MyButton>
+        <UnsavedBadge show={isDirty} />
       </div>
       </div>
     </Section>

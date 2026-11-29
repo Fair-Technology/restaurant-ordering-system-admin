@@ -388,6 +388,11 @@
     "pauseMessagePlaceholder": "z.B. Wir haben heute geschlossen",
     "offlineConfirm": "Offline nehmen",
     "offlineTaking": "Wird offline genommen…",
+    "notSavedYet": "Noch nicht gespeichert",
+    "unsavedChangesTitle": "Nicht gespeicherte Änderungen",
+    "unsavedChangesText": "Du hast nicht gespeicherte Änderungen. Wenn du jetzt verlässt, gehen sie verloren.",
+    "unsavedChangesStay": "Bleiben",
+    "unsavedChangesDiscard": "Änderungen verwerfen",
     "pauseOrdersTitle": "Neue Bestellungen pausieren?",
     "pauseOrdersText": "Gäste sehen weiterhin Ihre Speisekarte, können aber nicht bestellen. Wie lange?",
     "pauseFor": {

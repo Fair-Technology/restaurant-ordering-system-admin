@@ -28,7 +28,7 @@ function renderCard(postcode: string) {
     orderSettings: { delivery: true, deliveryZones: [{ postcode, feeCents: 250, minOrderCents: 1500 }] },
   };
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  render(<DeliveryCard shop={shop as any} refs={undefined} onRefetch={vi.fn()} />);
+  render(<DeliveryCard shop={shop as any} refs={undefined} onRefetch={vi.fn()} onDirtyChange={vi.fn()} />);
 }
 
 afterEach(cleanup);

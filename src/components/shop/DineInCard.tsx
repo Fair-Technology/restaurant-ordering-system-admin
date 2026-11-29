@@ -1,23 +1,32 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import type { GetShopResultDto } from '../../services/api';
 import { useUpdateOrderSettingsMutation } from '../../services/ordersApi';
 import { Section } from '../layout/Page';
 import { MyButton } from '../ui/MyButton';
+import { UnsavedBadge } from '../ui/UnsavedBadge';
 
 interface Props {
   shop: GetShopResultDto;
   onRefetch: () => void;
+  onDirtyChange: (dirty: boolean) => void;
 }
 
-export function DineInCard({ shop, onRefetch }: Props) {
+export function DineInCard({ shop, onRefetch, onDirtyChange }: Props) {
   const { t } = useTranslation();
   const [dineInState, setDineInState] = useState<boolean | null>(null);
   const [message, setMessage] = useState<{ kind: 'saved' | 'failed'; text: string } | null>(null);
   const [updateOrderSettings, { isLoading }] = useUpdateOrderSettingsMutation();
 
   const dineIn = dineInState ?? shop.orderSettings?.dineIn ?? false;
+
+  const isDirty =
+    dineIn !== (shop.orderSettings?.dineIn ?? false);
+  useEffect(() => {
+    onDirtyChange(isDirty);
+    return () => onDirtyChange(false);
+  }, [isDirty, onDirtyChange]);
 
   const handleSave = async () => {
     if (!shop.id) return;
@@ -62,6 +71,7 @@ export function DineInCard({ shop, onRefetch }: Props) {
         <MyButton onClick={handleSave} isPending={isLoading}>
           {t('shops.dineInSave')}
         </MyButton>
+        <UnsavedBadge show={isDirty} />
       </div>
       </div>
     </Section>
