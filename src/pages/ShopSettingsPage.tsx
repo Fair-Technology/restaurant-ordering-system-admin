@@ -32,6 +32,7 @@ import { useNow } from '../features/orders/useNow';
 import { canDeleteShop } from '../features/shops/deleteShop';
 import { MySpinner } from '../components/ui/MySpinner';
 import { MyButton } from '../components/ui/MyButton';
+import { CompactSettingsRow } from '../components/ui/CompactSettingsRow';
 import { UnsavedBadge } from '../components/ui/UnsavedBadge';
 import { UnsavedChangesDialog } from '../components/shop/UnsavedChangesDialog';
 import { MyInput } from '../components/ui/MyInput';
@@ -151,7 +152,6 @@ export function ShopSettingsPage() {
   const [cancelShopAddressChange, { isLoading: isCancellingAddressChange }] = useRejectShopAddressChangeMutation();
   const { refs } = useShopReferenceLists(shopId!);
 
-  const [logoFile, setLogoFile] = useState<File | null>(null);
   const [isUploading, setIsUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [isRemovingLogo, setIsRemovingLogo] = useState(false);
@@ -512,13 +512,11 @@ export function ShopSettingsPage() {
     }
   };
 
-  const handleLogoUpload = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!logoFile) return;
+  const handleLogoUpload = async (file: File) => {
     setIsUploading(true);
     setUploadError(null);
     try {
-      const contentType = logoFile.type as 'image/jpeg' | 'image/png' | 'image/webp';
+      const contentType = file.type as 'image/jpeg' | 'image/png' | 'image/webp';
       const uploadData = await generateShopLogoUploadUrl({
         shopId: shopId!,
         body: { contentType },
@@ -526,19 +524,18 @@ export function ShopSettingsPage() {
       await fetch(uploadData.uploadUrl, {
         method: 'PUT',
         headers: { 'x-ms-blob-type': 'BlockBlob', 'Content-Type': contentType },
-        body: logoFile,
+        body: file,
       });
       await setShopLogo({
         shopId: shopId!,
         body: { imageId: uploadData.imageId, url: uploadData.blobUrl },
       }).unwrap();
-      setLogoFile(null);
-      if (fileInputRef.current) fileInputRef.current.value = '';
       toast.success(t('shops.logoSaved'));
       refetch();
     } catch {
       setUploadError(t('shops.failedToUploadLogo'));
     } finally {
+      if (fileInputRef.current) fileInputRef.current.value = '';
       setIsUploading(false);
     }
   };
@@ -994,23 +991,24 @@ export function ShopSettingsPage() {
           )}
           {active === 'look' && (
             <>
-          <Section title={t('shops.logo')} description={t('shops.settingsPage.logoDescription')} padded>
-            <div className="flex items-center gap-4">
-              {currentLogoUrl ? (
+          <CompactSettingsRow
+            title={t('shops.logo')}
+            description={t('shops.settingsPage.logoDescription')}
+            leading={
+              currentLogoUrl ? (
                 <img
                   src={currentLogoUrl}
                   alt={t('shops.logoAlt')}
-                  className="h-24 w-auto max-w-full rounded-xl border border-line object-contain"
+                  className="h-14 w-14 rounded-xl border border-line object-contain"
                 />
               ) : (
-                <div className="flex h-24 w-24 items-center justify-center rounded-xl border border-line bg-sand">
-                  <span className="text-xs text-muted">{t('shops.logoPlaceholder')}</span>
+                <div className="flex h-14 w-14 items-center justify-center rounded-xl border border-line bg-sand px-1 text-center">
+                  <span className="text-[10px] leading-tight text-muted">{t('shops.logoPlaceholder')}</span>
                 </div>
-              )}
-            </div>
-            {(uploadError || logoRemoveError) && <p className={`mt-3 ${ERROR_CLASS}`}>{uploadError ?? logoRemoveError}</p>}
-            <form onSubmit={handleLogoUpload} className="mt-4">
-              <div className="flex flex-col gap-1">
+              )
+            }
+            controls={
+              <>
                 <input
                   ref={fileInputRef}
                   type="file"
@@ -1018,8 +1016,9 @@ export function ShopSettingsPage() {
                   accept="image/jpeg,image/png,image/webp"
                   disabled={isUploading || isRemovingLogo}
                   onChange={(e) => {
-                    setLogoFile(e.target.files?.[0] ?? null);
+                    const f = e.target.files?.[0] ?? null;
                     setUploadError(null);
+                    if (f) void handleLogoUpload(f);
                   }}
                   className="sr-only"
                   tabIndex={-1}
@@ -1030,20 +1029,17 @@ export function ShopSettingsPage() {
                   disabled={isUploading || isRemovingLogo}
                   className={PICK_BUTTON_CLASS}
                 >
-                  {currentLogoUrl || logoFile ? t('shops.replaceLogo') : t('shops.addLogo')}
+                  {currentLogoUrl ? t('shops.replaceLogo') : t('shops.addLogo')}
                 </button>
-                {logoFile && <p className="text-xs text-muted">{logoFile.name}</p>}
-              </div>
-              <div className={FOOTER_CLASS}>
-                <MyButton type="submit" isPending={isUploading} disabled={!logoFile || isRemovingLogo}>
-                  {isUploading ? t('shops.uploadingLogo') : t('shops.uploadLogo')}
-                </MyButton>
+                {isUploading && (
+                  <span role="status" aria-label={t('shops.logoUploading')} className="h-4 w-4 animate-spin rounded-full border-2 border-line border-t-ink" />
+                )}
                 {currentLogoUrl && (
                   <MyButton
                     type="button"
                     variant="danger"
                     size="sm"
-                    className="ml-auto flex-shrink-0"
+                    className="flex-shrink-0"
                     onClick={handleLogoRemove}
                     isPending={isRemovingLogo}
                     disabled={isUploading}
@@ -1051,133 +1047,144 @@ export function ShopSettingsPage() {
                     {isRemovingLogo ? t('shops.removingLogo') : t('shops.removeLogo')}
                   </MyButton>
                 )}
-              </div>
-            </form>
-          </Section>
+              </>
+            }
+            footer={(uploadError || logoRemoveError) && <p className={ERROR_CLASS}>{uploadError ?? logoRemoveError}</p>}
+          />
 
-          <Section title={t('shops.coverImage')} description={t('shops.coverImageHelp')} padded>
-            <div className="flex items-start justify-between gap-4">
-              <span>
-                <span id="banner-switch-label" className="block text-sm font-semibold text-ink">{t('shops.bannerShowLabel')}</span>
-                <span id="banner-switch-help" className="block text-[13px] text-muted">{t('shops.bannerShowHelp')}</span>
-              </span>
-              <MySwitch
-                checked={bannerShown}
-                isPending={isSavingBanner}
-                onChange={handleBannerSwitch}
-                labelledBy="banner-switch-label"
-                describedBy="banner-switch-help"
-              />
-            </div>
-            <div className="relative mt-4">
-              {defaultCoverUrl && (
-                <span className={`absolute left-2 top-2 z-10 ${badgeClass.neutral}`}>{t('shops.coverDefaultLabel')}</span>
-              )}
-              {currentCoverUrl || defaultCoverUrl ? (
-                <img
-                  src={currentCoverUrl || defaultCoverUrl || undefined}
-                  alt={t('shops.coverImage')}
-                  className={`aspect-[3/1] w-full rounded-xl border border-line object-cover ${bannerShown ? '' : 'opacity-40 grayscale'}`}
-                />
-              ) : (
-                <div className="flex aspect-[3/1] w-full items-center justify-center rounded-xl border border-line bg-sand px-4 text-center">
-                  <span className="text-xs text-muted">{t('shops.coverImagePlaceholder')}</span>
-                </div>
-              )}
-              {!bannerShown && (
-                <span className="absolute inset-0 flex items-center justify-center">
-                  <span className="rounded-full bg-ink/80 px-3 py-1 text-xs font-medium text-white">
-                    {t('shops.bannerHiddenNote')}
+          <CompactSettingsRow
+            title={t('shops.coverImage')}
+            description={t('shops.coverImageHelp')}
+            leading={
+              <div className="relative w-24">
+                {defaultCoverUrl && (
+                  <span className={`absolute left-1 top-1 z-10 !px-1.5 !py-0 text-[10px] ${badgeClass.neutral}`}>{t('shops.coverDefaultLabel')}</span>
+                )}
+                {currentCoverUrl || defaultCoverUrl ? (
+                  <img
+                    src={currentCoverUrl || defaultCoverUrl || undefined}
+                    alt={t('shops.coverImage')}
+                    className={`aspect-[3/1] w-full rounded-lg border border-line object-cover ${bannerShown ? '' : 'opacity-40 grayscale'}`}
+                  />
+                ) : (
+                  <div className="flex aspect-[3/1] w-full items-center justify-center rounded-lg border border-line bg-sand px-1 text-center">
+                    <span className="text-[10px] leading-tight text-muted">{t('shops.coverImagePlaceholder')}</span>
+                  </div>
+                )}
+                {!bannerShown && (
+                  <span className="absolute inset-0 flex items-center justify-center">
+                    <span className="rounded-full bg-ink/80 px-2 py-0.5 text-[10px] font-medium text-white">
+                      {t('shops.bannerHiddenNote')}
+                    </span>
                   </span>
-                </span>
-              )}
-            </div>
-            {defaultCoverUrl && <p className="mt-2 text-[13px] text-muted">{t('shops.coverDefaultNote')}</p>}
-            {coverError && <p className={`mt-3 ${ERROR_CLASS}`}>{coverError}</p>}
-            <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <input
-                ref={coverInputRef}
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                aria-label={t('shops.uploadCoverImage')}
-                onChange={(e) => {
-                  const f = e.target.files?.[0] ?? null;
-                  const err = f ? checkCoverImageFile(f) : null;
-                  setCoverError(err ? t(`shops.${err}`) : null);
-                  setCoverFile(f && !err ? f : null);
-                  if (err && coverInputRef.current) coverInputRef.current.value = '';
-                }}
-                disabled={isUploadingCover || isRemovingCover}
-                className="sr-only"
-                tabIndex={-1}
-              />
-              <button
-                type="button"
-                onClick={() => coverInputRef.current?.click()}
-                disabled={isUploadingCover || isRemovingCover}
-                className={PICK_BUTTON_CLASS}
-              >
-                {currentCoverUrl ? t('shops.replaceCoverPhoto') : t('shops.addCoverPhoto')}
-              </button>
-              {hasCoverLibrary && (
-                <MyButton
-                  type="button"
-                  variant="secondary"
-                  size="sm"
-                  className="flex-shrink-0 self-start sm:self-auto"
-                  onClick={() => setLibraryOpen(true)}
+                )}
+              </div>
+            }
+            controls={
+              <>
+                <div className="flex items-center gap-2">
+                  <span id="banner-switch-label" className="text-sm font-semibold text-ink">{t('shops.bannerShowLabel')}</span>
+                  <MySwitch
+                    checked={bannerShown}
+                    isPending={isSavingBanner}
+                    onChange={handleBannerSwitch}
+                    labelledBy="banner-switch-label"
+                    describedBy="banner-switch-help"
+                  />
+                </div>
+                <input
+                  ref={coverInputRef}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  aria-label={t('shops.uploadCoverImage')}
+                  onChange={(e) => {
+                    const f = e.target.files?.[0] ?? null;
+                    const err = f ? checkCoverImageFile(f) : null;
+                    setCoverError(err ? t(`shops.${err}`) : null);
+                    setCoverFile(f && !err ? f : null);
+                    if (err && coverInputRef.current) coverInputRef.current.value = '';
+                  }}
                   disabled={isUploadingCover || isRemovingCover}
-                >
-                  {t('shops.coverLibraryChoose')}
-                </MyButton>
-              )}
-              {currentCoverUrl && (
-                <MyButton
+                  className="sr-only"
+                  tabIndex={-1}
+                />
+                <button
                   type="button"
-                  variant="danger"
-                  size="sm"
-                  className="flex-shrink-0 self-start sm:self-auto"
-                  onClick={handleCoverRemove}
-                  isPending={isRemovingCover}
-                  disabled={isUploadingCover}
+                  onClick={() => coverInputRef.current?.click()}
+                  disabled={isUploadingCover || isRemovingCover}
+                  className={PICK_BUTTON_CLASS}
                 >
-                  {isRemovingCover ? t('shops.removingCoverImage') : t('shops.removeCoverImage')}
-                </MyButton>
-              )}
-            </div>
-            {libraryOpen && (
-              <CoverImageLibraryDialog
-                shopId={shopId!}
-                onClose={() => setLibraryOpen(false)}
-                onSaved={() => {
-                  setLibraryOpen(false);
-                  setCoverError(null);
-                  toast.success(t('shops.coverImageSaved'));
-                  refetch();
-                }}
-              />
-            )}
-            {coverFile && (
-              <ImageCropDialog
-                file={coverFile}
-                rule={COVER_IMAGE_RULE}
-                title={t('shops.coverCropTitle')}
-                hint={t('shops.coverCropHint')}
-                safeAreaLabel={t('shops.coverVisibleOnPhones')}
-                tooSmallMessage={t('shops.coverImageTooSmall')}
-                previews={[
-                  { label: t('shops.coverPreviewDesktop'), aspect: 3 },
-                  { label: t('shops.coverPreviewPhone'), aspect: 2 },
-                ]}
-                busy={isUploadingCover}
-                onCancel={closeCoverDialog}
-                onConfirm={handleCoverUpload}
-              />
-            )}
-          </Section>
+                  {currentCoverUrl ? t('shops.replaceCoverPhoto') : t('shops.addCoverPhoto')}
+                </button>
+                {hasCoverLibrary && (
+                  <MyButton
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    className="flex-shrink-0"
+                    onClick={() => setLibraryOpen(true)}
+                    disabled={isUploadingCover || isRemovingCover}
+                  >
+                    {t('shops.coverLibraryChoose')}
+                  </MyButton>
+                )}
+                {currentCoverUrl && (
+                  <MyButton
+                    type="button"
+                    variant="danger"
+                    size="sm"
+                    className="flex-shrink-0"
+                    onClick={handleCoverRemove}
+                    isPending={isRemovingCover}
+                    disabled={isUploadingCover}
+                  >
+                    {isRemovingCover ? t('shops.removingCoverImage') : t('shops.removeCoverImage')}
+                  </MyButton>
+                )}
+              </>
+            }
+            footer={
+              <>
+                <p id="banner-switch-help" className="text-[13px] text-muted">{t('shops.bannerShowHelp')}</p>
+                {defaultCoverUrl && <p className="mt-1 text-[13px] text-muted">{t('shops.coverDefaultNote')}</p>}
+                {coverError && <p className={`mt-2 ${ERROR_CLASS}`}>{coverError}</p>}
+                {libraryOpen && (
+                  <CoverImageLibraryDialog
+                    shopId={shopId!}
+                    onClose={() => setLibraryOpen(false)}
+                    onSaved={() => {
+                      setLibraryOpen(false);
+                      setCoverError(null);
+                      toast.success(t('shops.coverImageSaved'));
+                      refetch();
+                    }}
+                  />
+                )}
+                {coverFile && (
+                  <ImageCropDialog
+                    file={coverFile}
+                    rule={COVER_IMAGE_RULE}
+                    title={t('shops.coverCropTitle')}
+                    hint={t('shops.coverCropHint')}
+                    safeAreaLabel={t('shops.coverVisibleOnPhones')}
+                    tooSmallMessage={t('shops.coverImageTooSmall')}
+                    previews={[
+                      { label: t('shops.coverPreviewDesktop'), aspect: 3 },
+                      { label: t('shops.coverPreviewPhone'), aspect: 2 },
+                    ]}
+                    busy={isUploadingCover}
+                    onCancel={closeCoverDialog}
+                    onConfirm={handleCoverUpload}
+                  />
+                )}
+              </>
+            }
+          />
 
-          <Section title={t('shops.accentTitle')} description={t('shops.accentHelp')} padded>
-            <div className="flex flex-wrap items-end gap-3">
+          <CompactSettingsRow
+            title={t('shops.accentTitle')}
+            description={t('shops.accentHelp')}
+            leading={
               <input
                 type="color"
                 value={currentAccent}
@@ -1185,7 +1192,9 @@ export function ShopSettingsPage() {
                 onChange={(e) => setAccentState(e.target.value)}
                 className="h-10 w-10 shrink-0 cursor-pointer rounded-[10px] border border-[#e3d9ce] bg-white p-1"
               />
-              <div className="w-28 shrink-0">
+            }
+            controls={
+              <>
                 <input
                   type="text"
                   value={currentAccent}
@@ -1197,67 +1206,67 @@ export function ShopSettingsPage() {
                       setAccentState(val);
                     }
                   }}
-                  className={`${inputClass} font-mono`}
+                  className={`${inputClass} w-28 shrink-0 font-mono`}
                 />
-              </div>
-              <div className="flex flex-col gap-1" aria-hidden="true">
-                <span className="text-xs font-medium text-muted">{t('shops.accentPreviewLabel')}</span>
                 <span
+                  aria-hidden="true"
                   className="inline-flex h-10 items-center rounded-[8px] px-4 text-sm font-medium"
                   style={{ backgroundColor: currentAccent, color: accentOnColor }}
                 >
                   {t('shops.accentPreviewSample')}
                 </span>
-              </div>
-            </div>
-            {accentCheck && !accentCheck.ok && (
-              <p className={`mt-3 ${ERROR_CLASS}`}>
-                {t('shops.accentTooLight', { ratio: accentCheck.ratio.toFixed(2) })}
-              </p>
-            )}
-            {colorsError && <p className={`mt-3 ${ERROR_CLASS}`}>{colorsError}</p>}
-            <div className={FOOTER_CLASS}>
-              <MyButton onClick={handleSaveColors} isPending={isSavingColors} disabled={!accentCheck?.ok}>
-                {isSavingColors ? t('shops.colorsSaving') : t('shops.colorsSave')}
-              </MyButton>
-              <UnsavedBadge show={colorsDirty} />
-            </div>
-          </Section>
+                <MyButton onClick={handleSaveColors} isPending={isSavingColors} disabled={!accentCheck?.ok}>
+                  {isSavingColors ? t('shops.colorsSaving') : t('shops.colorsSave')}
+                </MyButton>
+              </>
+            }
+            footer={
+              <>
+                {accentCheck && !accentCheck.ok && (
+                  <p className={ERROR_CLASS}>{t('shops.accentTooLight', { ratio: accentCheck.ratio.toFixed(2) })}</p>
+                )}
+                {colorsError && <p className={ERROR_CLASS}>{colorsError}</p>}
+                <UnsavedBadge show={colorsDirty} />
+              </>
+            }
+          />
 
-          <Section
+          <CompactSettingsRow
             title={t('shops.menuLanguagesTitle')}
             description={t('shops.menuLanguagesOriginal', { language: t(`shops.languageName.${originalLanguage}`) })}
-            padded
-          >
-            <div className="space-y-2">
-              {MENU_LANGUAGES.filter((lang) => lang !== originalLanguage).map((lang) => (
-                <label key={lang} className="flex cursor-pointer items-center gap-2.5 text-sm font-medium text-ink">
-                  <input
-                    type="checkbox"
-                    checked={currentLanguages.includes(lang)}
-                    onChange={(e) =>
-                      setLanguagesState(
-                        e.target.checked
-                          ? [...currentLanguages, lang]
-                          : currentLanguages.filter((l) => l !== lang),
-                      )
-                    }
-                    className="h-4 w-4 accent-ink"
-                  />
-                  {t(`shops.languageName.${lang}`)}
-                </label>
-              ))}
-            </div>
-            <p className="mt-3 text-[13px] text-muted">
-              {t('shops.menuLanguagesHelp', { original: t(`shops.languageName.${originalLanguage}`) })}
-            </p>
-            <div className={FOOTER_CLASS}>
-              <MyButton onClick={handleSaveLanguages} isPending={isSavingLanguages}>
-                {isSavingLanguages ? t('shops.menuLanguagesSaving') : t('shops.menuLanguagesSave')}
-              </MyButton>
-              <UnsavedBadge show={languagesDirty} />
-            </div>
-          </Section>
+            controls={
+              <>
+                {MENU_LANGUAGES.filter((lang) => lang !== originalLanguage).map((lang) => (
+                  <label key={lang} className="flex cursor-pointer items-center gap-2 text-sm font-medium text-ink">
+                    <input
+                      type="checkbox"
+                      checked={currentLanguages.includes(lang)}
+                      onChange={(e) =>
+                        setLanguagesState(
+                          e.target.checked
+                            ? [...currentLanguages, lang]
+                            : currentLanguages.filter((l) => l !== lang),
+                        )
+                      }
+                      className="h-4 w-4 accent-ink"
+                    />
+                    {t(`shops.languageName.${lang}`)}
+                  </label>
+                ))}
+                <MyButton onClick={handleSaveLanguages} isPending={isSavingLanguages}>
+                  {isSavingLanguages ? t('shops.menuLanguagesSaving') : t('shops.menuLanguagesSave')}
+                </MyButton>
+              </>
+            }
+            footer={
+              <>
+                <p className="text-[13px] text-muted">
+                  {t('shops.menuLanguagesHelp', { original: t(`shops.languageName.${originalLanguage}`) })}
+                </p>
+                <UnsavedBadge show={languagesDirty} />
+              </>
+            }
+          />
             </>
           )}
           {active === 'hours' && (
