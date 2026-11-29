@@ -1,7 +1,19 @@
 import { describe, expect, it } from 'vitest';
 
 import type { WeeklyHoursDto } from '../../services/ordersApi';
-import { defaultDeliveryFeeTaxClassId, deliveryBody, deliveryFeeVat, deliveryFormOf, invalidZoneRows } from './deliverySettings';
+import {
+  defaultDeliveryFeeTaxClassId,
+  deliveryBody,
+  deliveryFeeVat,
+  deliveryFormOf,
+  invalidFeeRows,
+  invalidMinOrderRows,
+  invalidZoneRows,
+  postcodeDigitsFor,
+  postcodeIssues,
+  MAX_DELIVERY_FEE_CENTS,
+  MAX_DELIVERY_MIN_ORDER_CENTS,
+} from './deliverySettings';
 
 const EMPTY_WEEK: WeeklyHoursDto = { mon: [], tue: [], wed: [], thu: [], fri: [], sat: [], sun: [] };
 const WEEK: WeeklyHoursDto = { ...EMPTY_WEEK, mon: [{ open: '17:00', close: '22:00' }] };
@@ -85,5 +97,26 @@ describe('delivery settings helpers', () => {
   it('marks bad and repeated postcodes', () => {
     expect(invalidZoneRows([zone('10115'), zone('1011'), zone('10 115'), zone('01067')], 'DE')).toEqual([1, 2]);
     expect(invalidZoneRows([zone('A-1010')], 'AT')).toEqual([]);
+  });
+
+  it('tells format problems from duplicates', () => {
+    const issues = postcodeIssues([zone('10115'), zone('1011'), zone('10 115'), zone('')], 'DE');
+    expect([...issues]).toEqual([[1, 'format'], [2, 'duplicate'], [3, 'format']]);
+  });
+
+  it('knows the digit count per country', () => {
+    expect(postcodeDigitsFor('DE')).toBe(5);
+    expect(postcodeDigitsFor('AT')).toBeNull();
+  });
+
+  it('flags fees and minimum orders above the caps only', () => {
+    const z = (feeCents: number, minOrderCents: number) => ({ postcode: '10115', feeCents, minOrderCents });
+    const zones = [
+      z(MAX_DELIVERY_FEE_CENTS - 1, MAX_DELIVERY_MIN_ORDER_CENTS - 1),
+      z(MAX_DELIVERY_FEE_CENTS, MAX_DELIVERY_MIN_ORDER_CENTS),
+      z(MAX_DELIVERY_FEE_CENTS + 1, MAX_DELIVERY_MIN_ORDER_CENTS + 1),
+    ];
+    expect(invalidFeeRows(zones)).toEqual([2]);
+    expect(invalidMinOrderRows(zones)).toEqual([2]);
   });
 });

@@ -38,17 +38,46 @@ export function deliveryBody(f: DeliveryForm): UpdateOrderSettingsBody {
   };
 }
 
-/** Row indexes whose postcode is malformed for the country or repeats an earlier row. */
-export function invalidZoneRows(zones: readonly DeliveryZoneDto[], countryCode: string): number[] {
+// Mirror rs-backend/src/domain/order/delivery.ts (not imported across repos).
+export const MAX_DELIVERY_FEE_CENTS = 10_000;
+export const MAX_DELIVERY_MIN_ORDER_CENTS = 100_000;
+
+// Mirrors POSTCODE_FORMATS in rs-storefront/src/utils/delivery.ts.
+const POSTCODE_DIGITS: Record<string, number> = { DE: 5 };
+
+/** The fixed digit count of the country's postcodes, or null when none is defined. */
+export function postcodeDigitsFor(countryCode: string): number | null {
+  return POSTCODE_DIGITS[countryCode.toUpperCase()] ?? null;
+}
+
+export type PostcodeIssue = 'format' | 'duplicate';
+
+/** Per row index: why its postcode is wrong (malformed for the country, else repeating an earlier valid row). */
+export function postcodeIssues(zones: readonly DeliveryZoneDto[], countryCode: string): Map<number, PostcodeIssue> {
   const seen = new Set<string>();
-  const out: number[] = [];
+  const out = new Map<number, PostcodeIssue>();
   zones.forEach((z, i) => {
     const p = normalisePostcode(z.postcode);
-    const ok = countryCode.toUpperCase() === 'DE' ? /^\d{5}$/.test(p) : /^[A-Z0-9-]{3,10}$/.test(p);
-    if (!ok || seen.has(p)) out.push(i);
-    seen.add(p);
+    const digits = postcodeDigitsFor(countryCode);
+    const ok = digits !== null ? new RegExp(`^\\d{${digits}}$`).test(p) : /^[A-Z0-9-]{3,10}$/.test(p);
+    if (!ok) out.set(i, 'format');
+    else if (seen.has(p)) out.set(i, 'duplicate');
+    else seen.add(p);
   });
   return out;
+}
+
+/** Row indexes whose postcode is malformed for the country or repeats an earlier row. */
+export function invalidZoneRows(zones: readonly DeliveryZoneDto[], countryCode: string): number[] {
+  return [...postcodeIssues(zones, countryCode).keys()];
+}
+
+export function invalidFeeRows(zones: readonly DeliveryZoneDto[]): number[] {
+  return zones.flatMap((z, i) => (z.feeCents > MAX_DELIVERY_FEE_CENTS ? [i] : []));
+}
+
+export function invalidMinOrderRows(zones: readonly DeliveryZoneDto[]): number[] {
+  return zones.flatMap((z, i) => (z.minOrderCents > MAX_DELIVERY_MIN_ORDER_CENTS ? [i] : []));
 }
 
 /** The tax class delivery fees are charged at: the active Delivery class, else the country default class. */
