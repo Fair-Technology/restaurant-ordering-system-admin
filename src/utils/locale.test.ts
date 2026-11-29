@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatShopCents, formatShopDate, formatShopDateTime, shopLocale } from './locale';
+import { formatShopCalendarDate, formatShopCents, formatShopDate, formatShopDateTime, shopLocale } from './locale';
 
 describe('shopLocale', () => {
   it('combines language and shop country', () => {
@@ -25,6 +25,22 @@ describe('formatShopDate', () => {
   });
   it('respects the shop timezone', () => {
     expect(formatShopDate('2026-11-19T23:30:00Z', 'en', 'AU', opts, 'Australia/Sydney')).toBe('20/11/2026');
+  });
+});
+
+describe('formatShopCalendarDate', () => {
+  it('formats an English/AU calendar date like a UTC timestamp', () => {
+    expect(formatShopCalendarDate('2027-02-26', 'en', 'AU')).toBe(
+      formatShopDate(new Date('2027-02-26T00:00:00Z'), 'en', 'AU', undefined, 'UTC'),
+    );
+  });
+  it('formats a German calendar date', () => {
+    expect(formatShopCalendarDate('2026-11-28', 'de', 'DE')).toBe(
+      formatShopDate(new Date('2026-11-28T00:00:00Z'), 'de', 'DE', undefined, 'UTC'),
+    );
+  });
+  it('never shifts the day, whatever the machine time zone', () => {
+    expect(formatShopCalendarDate('2026-11-28', 'en', 'AU')).toContain('28');
   });
 });
 

@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import en from '../../public/locales/en/common.json';
-import { formatShopDate } from '../utils/locale';
+import { formatShopCalendarDate, formatShopDate } from '../utils/locale';
 import { PromotionsPage } from './PromotionsPage';
 
 // Real English strings, so assertions read like what the owner sees.
@@ -284,7 +284,7 @@ describe('PromotionsPage', () => {
       expect(rows[0]).toContain('ZZZ-1');
       expect(rows[1]).toContain('AAA-2');
       expect(rows[0]).toContain('€5.00');
-      expect(rows[0]).toContain('2999-01-01');
+      expect(rows[0]).toContain(formatShopCalendarDate('2999-01-01', 'en', undefined));
       expect(rows[0]).toContain('AB3-K7P');
       expect(rows[0]).toContain(formatShopDate('2026-03-05T10:00:00.000Z', 'en', undefined, undefined, 'Europe/Berlin'));
       expect(rows[1]).toContain('XY9-Q2W');

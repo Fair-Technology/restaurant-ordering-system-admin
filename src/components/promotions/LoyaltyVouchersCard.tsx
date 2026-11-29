@@ -6,7 +6,7 @@ import { EmptyNote, Pager, Section } from '../layout/Page';
 import { badgeClass } from '../layout/pageStyles';
 import { MySpinner } from '../ui/MySpinner';
 import { formatCents } from '../../utils/money';
-import { formatShopDate } from '../../utils/locale';
+import { formatShopCalendarDate, formatShopDate } from '../../utils/locale';
 import { showingRange } from '../../features/activity/activity';
 import {
   LOYALTY_VOUCHERS_PAGE_SIZE,
@@ -30,13 +30,6 @@ const VOUCHER_TONE: Record<LoyaltyVoucherStatus, keyof typeof badgeClass> = {
   expired: 'neutral',
   active: 'good',
 };
-
-// 'YYYY-MM-DD' shop-local date; German reads DD.MM.YYYY
-function showDate(date: string, language: string): string {
-  if (!language.startsWith('de')) return date;
-  const [y, m, d] = date.split('-');
-  return `${d}.${m}.${y}`;
-}
 
 export function LoyaltyVouchersCard({ shopId, shop, loyaltyEnabled }: LoyaltyVouchersCardProps) {
   const { t, i18n } = useTranslation();
@@ -79,7 +72,7 @@ export function LoyaltyVouchersCard({ shopId, shop, loyaltyEnabled }: LoyaltyVou
                     <td className={td}>
                       {formatShopDate(issuedAt, i18n.language, shop.countryCode, undefined, timeZone)}
                     </td>
-                    <td className={td}>{showDate(expiresOn, i18n.language)}</td>
+                    <td className={td}>{formatShopCalendarDate(expiresOn, i18n.language, shop.countryCode)}</td>
                     <td className={td}>
                       <span className={badgeClass[VOUCHER_TONE[status]]}>
                         {t(`promotions.loyaltyVoucherStatus.${status}`)}
