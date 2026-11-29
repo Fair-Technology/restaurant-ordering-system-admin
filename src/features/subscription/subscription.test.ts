@@ -3,7 +3,7 @@ import type { GetShopSubscriptionApiResponse } from '../../services/api';
 import type { OrderLimitStatusDto } from '../../services/subscriptionApi';
 import { limitBannerOf } from './limitBanner';
 import { currentPlanIdOf, isFreePlan } from './planDisplay';
-import { planActionFor } from './planAction';
+import { planActionFor, uniformLimitValue } from './planAction';
 
 const status = (over: Partial<OrderLimitStatusDto>): OrderLimitStatusDto => ({
   periodKey: '2026-10',
@@ -82,5 +82,22 @@ describe('planActionFor', () => {
     const pro = plan('pro', 2);
     expect(planActionFor({ current: pro, currentInterval: 'monthly', target: pro, targetInterval: 'yearly', activeStaff: 1 })).toBe('switch_interval');
     expect(planActionFor({ current: pro, currentInterval: 'monthly', target: pro, targetInterval: 'monthly', activeStaff: 1 })).toBe('current');
+  });
+});
+
+describe('uniformLimitValue', () => {
+  const withStaff = (v?: number) => ({ limits: v === undefined ? [{ key: 'ORDERS_PER_MONTH', value: 30 }] : [{ key: 'STAFF_ACCOUNTS', value: v }] });
+  it('returns the shared value when every plan matches', () => {
+    expect(uniformLimitValue([withStaff(5), withStaff(5), withStaff(5)], 'STAFF_ACCOUNTS')).toBe(5);
+    expect(uniformLimitValue([withStaff(-1), withStaff(-1)], 'STAFF_ACCOUNTS')).toBe(-1);
+  });
+  it('returns null when plans diverge', () => {
+    expect(uniformLimitValue([withStaff(5), withStaff(10)], 'STAFF_ACCOUNTS')).toBeNull();
+  });
+  it('returns null when a plan lacks the key', () => {
+    expect(uniformLimitValue([withStaff(5), withStaff()], 'STAFF_ACCOUNTS')).toBeNull();
+  });
+  it('returns null for no plans', () => {
+    expect(uniformLimitValue([], 'STAFF_ACCOUNTS')).toBeNull();
   });
 });

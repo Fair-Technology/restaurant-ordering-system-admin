@@ -17,6 +17,22 @@ export function staffCapOf(plan: Pick<Plan, 'limits'>): number | null {
   return cap === undefined || cap === -1 ? null : cap;
 }
 
+/**
+ * The value every plan shares for a limit key, or null when plans diverge,
+ * any plan lacks the key, or there are no plans.
+ */
+export function uniformLimitValue(plans: Pick<Plan, 'limits'>[], key: string): number | null {
+  if (plans.length === 0) return null;
+  let shared: number | null = null;
+  for (const plan of plans) {
+    const value = plan.limits.find((l) => l.key === key)?.value;
+    if (value === undefined) return null;
+    if (shared !== null && value !== shared) return null;
+    shared = value;
+  }
+  return shared;
+}
+
 /** What the button on a plan card does. A higher `sortOrder` means a higher plan. */
 export function planActionFor(input: {
   current: Pick<Plan, 'id' | 'sortOrder'>;

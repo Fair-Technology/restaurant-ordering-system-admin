@@ -22,7 +22,7 @@ import {
   useCreateBillingPortalSessionMutation,
   useRetrySubscriptionPaymentMutation,
 } from '../services/subscriptionApi';
-import { planActionFor, staffCapOf } from '../features/subscription/planAction';
+import { planActionFor, staffCapOf, uniformLimitValue } from '../features/subscription/planAction';
 import type { BillingInterval, PlanAction } from '../features/subscription/planAction';
 import { currentPlanIdOf, isFreePlan } from '../features/subscription/planDisplay';
 import { baseApi } from '../services/baseApi';
@@ -62,6 +62,12 @@ function limitKeyLabel(key: string, t: TFunction): string {
   return formatLimitKey(key);
 }
 
+/** "300 orders per month" / "Unlimited staff accounts" — capitalised, localised number. */
+function formatLimitText(key: string, value: number, t: TFunction, language: string): string {
+  const text = `${value === -1 ? t('subscription.unlimited') : value.toLocaleString(language)} ${limitKeyLabel(key, t)}`;
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
 function formatPrice(cents: number, currency: string, language: string, countryCode?: string | null): string {
   return formatShopCents(cents, currency, language, countryCode, {
     minimumFractionDigits: 0,
@@ -81,6 +87,8 @@ interface PlanCardProps {
   isOwner: boolean;
   onChoose: (plan: Plan, action: PlanAction) => void;
   isBusy: boolean;
+  /** Show this plan's own staff-accounts cap (only when plans differ on it). */
+  showStaffCap?: boolean;
 }
 
 export function PlanCard({
@@ -95,6 +103,7 @@ export function PlanCard({
   isOwner,
   onChoose,
   isBusy,
+  showStaffCap = false,
 }: PlanCardProps) {
   const { t, i18n } = useTranslation();
   const { data: pricingList } = useGetPlanPricingQuery({ planId: plan.id });
@@ -121,12 +130,10 @@ export function PlanCard({
     }
   }
 
-  const limitFeatures = plan.limits.map((l) => {
-    const text = `${l.value === -1 ? t('subscription.unlimited') : l.value.toLocaleString(i18n.language)} ${limitKeyLabel(l.key, t)}`;
-    return text.charAt(0).toUpperCase() + text.slice(1);
-  });
-  const staticFeatures = BASE_FEATURE_KEYS.map((k) => t(k));
-  const features = limitFeatures.length > 0 ? [...limitFeatures, ...staticFeatures] : staticFeatures;
+  const ordersLimit = plan.limits.find((l) => l.key === 'ORDERS_PER_MONTH');
+  const ordersText = ordersLimit ? formatLimitText(ordersLimit.key, ordersLimit.value, t, i18n.language) : null;
+  const staffLimit = showStaffCap ? plan.limits.find((l) => l.key === 'STAFF_ACCOUNTS') : undefined;
+  const staffText = staffLimit ? formatLimitText(staffLimit.key, staffLimit.value, t, i18n.language) : null;
 
   return (
     <div
@@ -135,11 +142,11 @@ export function PlanCard({
       }`}
     >
       <div className="flex flex-1 flex-col p-5">
-        {/* Plan name + tagline */}
-        <div className="mb-4 flex items-start gap-2">
+        {/* Plan name + description */}
+        <div className="mb-3 flex items-start gap-2">
           <div className="min-w-0 flex-1">
-            <h3 className="font-display text-[22px] leading-tight font-semibold">{plan.name}</h3>
-            <p className="mt-1 text-[13px] leading-relaxed text-muted">{tagline}</p>
+            <h3 className="font-display text-[22px] leading-tight font-semibold break-words">{plan.name}</h3>
+            <p className="mt-1 text-[13px] leading-snug text-muted break-words">{tagline}</p>
           </div>
           {isCurrentPlan && (
             <span className="flex-shrink-0 rounded-full bg-ink px-2 py-0.5 text-[11px] font-bold text-white">
@@ -148,29 +155,21 @@ export function PlanCard({
           )}
         </div>
 
-        {/* Price */}
-        <div className="mb-5 border-b border-line-soft pb-5">
+        {/* Price + orders per month */}
+        <div className="mb-4 flex min-w-0 flex-1 flex-col gap-2 border-b border-line-soft pb-4">
           {isFree ? (
             <p className="text-[32px] leading-none font-bold">{t('subscription.free')}</p>
           ) : hasPrice ? (
-            <div className="flex items-baseline gap-2">
+            <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
               <p className="text-[32px] leading-none font-bold">{priceDisplay}</p>
               <span className="text-[13px] text-[#8a7f77]">{periodLabel}</span>
             </div>
           ) : (
             <p className="text-2xl leading-none font-semibold text-[#c8bfb6]">—</p>
           )}
+          {ordersText && <p className="min-w-0 text-[18px] leading-tight font-semibold break-words text-ink">{ordersText}</p>}
+          {staffText && <p className="min-w-0 text-[13px] break-words text-[#4a413b]">{staffText}</p>}
         </div>
-
-        {/* Features */}
-        <ul className="mb-6 flex flex-1 flex-col gap-2.5">
-          {features.map((feature) => (
-            <li key={feature} className="flex items-start gap-2 text-[13px] text-[#4a413b]">
-              <CheckCircle2 className="mt-0.5 h-4 w-4 flex-shrink-0 text-[#2f8a4c]" aria-hidden="true" />
-              {feature}
-            </li>
-          ))}
-        </ul>
 
         {/* CTA button */}
         {action === 'current' ? (
@@ -217,7 +216,7 @@ export function PlanCard({
 
 /** Small muted note shown under the orders usage meter. */
 export function OrdersRefundNote({ text }: { text: string }) {
-  return <p className="px-4 pb-3 text-[12px] text-muted">{text}</p>;
+  return <p className="px-4 pb-2 text-[12px] leading-snug text-muted">{text}</p>;
 }
 
 /** One usage line with a warm track and a filled bar; no bar when the plan has no limit. */
@@ -225,7 +224,7 @@ function UsageMeter({ label, used, limit, fill, unlimitedText }: { label: string
   const pct = limit && limit > 0 ? Math.min(100, Math.round((used / limit) * 100)) : 0;
   const full = limit !== null && limit > 0 && used >= limit;
   return (
-    <div className="px-4 py-3">
+    <div className="px-4 py-2">
       <div className="flex items-baseline justify-between gap-3 text-sm">
         <span className="font-semibold">{label}</span>
         <span className={`text-[13px] font-bold ${full ? 'text-[#b42318]' : 'text-[#4a413b]'}`}>
@@ -239,7 +238,7 @@ function UsageMeter({ label, used, limit, fill, unlimitedText }: { label: string
           aria-valuemin={0}
           aria-valuemax={limit}
           aria-valuenow={Math.min(used, limit)}
-          className="mt-2 h-2 overflow-hidden rounded-full bg-[#efe7de]"
+          className="mt-1 h-2 overflow-hidden rounded-full bg-[#efe7de]"
         >
           <div className={`h-full rounded-full ${full ? 'bg-[#b42318]' : fill}`} style={{ width: `${pct}%` }} />
         </div>
@@ -425,6 +424,7 @@ export function SubscriptionPage() {
 
   const currency = shop?.currency ?? 'USD';
   const plans = plansData?.plans ?? [];
+  const sharedStaffCap = uniformLimitValue(plans, 'STAFF_ACCOUNTS');
   const isCancelPending = subscription?.cancelAtPeriodEnd === true;
   const currentPlanId = currentPlanIdOf(subscriptionData);
   const currentPlan = plans.find((p) => p.id === currentPlanId);
@@ -545,7 +545,7 @@ export function SubscriptionPage() {
           title={t('subscription.currentPlan')}
           hint={subscription?.planSource === 'superadmin_override' ? t('subscription.overrideNote') : undefined}
         >
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-line-soft px-4 py-3">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-line-soft px-4 py-2">
             <span className="font-display text-[22px] leading-tight font-semibold">{currentPlan?.name ?? subscriptionData?.plan?.name ?? '—'}</span>
             {status && <span className={statusBadge}>{t(`subscription.statusValue.${status}`)}</span>}
             <span className="ml-auto flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-muted">
@@ -629,8 +629,27 @@ export function SubscriptionPage() {
               })}
               onChoose={handleChoose}
               isBusy={busyPlanId === plan.id}
+              showStaffCap={sharedStaffCap === null}
             />
           ))}
+        </div>
+      )}
+
+      {/* Shared features, once */}
+      {plans.length > 0 && (
+        <div className="mt-4 rounded-2xl border border-line bg-white p-5">
+          <h3 className="mb-3 text-[15px] font-bold">{t('subscription.everyPlanIncludes')}</h3>
+          <ul className="grid grid-cols-1 gap-x-6 gap-y-2 sm:grid-cols-2">
+            {[
+              ...(sharedStaffCap !== null ? [formatLimitText('STAFF_ACCOUNTS', sharedStaffCap, t, i18n.language)] : []),
+              ...BASE_FEATURE_KEYS.map((k) => t(k)),
+            ].map((feature) => (
+              <li key={feature} className="flex min-w-0 items-start gap-2 text-[13px] text-[#4a413b]">
+                <CheckCircle2 className="mt-0.5 h-4 w-4 flex-shrink-0 text-[#2f8a4c]" aria-hidden="true" />
+                <span className="min-w-0 break-words">{feature}</span>
+              </li>
+            ))}
+          </ul>
         </div>
       )}
 

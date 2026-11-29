@@ -67,6 +67,7 @@
     "featureBranding": "Custom branding & colours",
     "limitOrdersPerMonth": "orders per month",
     "limitStaffAccounts": "staff accounts",
+    "everyPlanIncludes": "Every plan includes:",
     "downgradeTo": "Downgrade to {{plan}}",
     "upgradeTo": "Upgrade to {{plan}}",
     "notAvailableInCurrency": "Not available in your currency",
