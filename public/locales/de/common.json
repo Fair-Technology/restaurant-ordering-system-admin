@@ -67,6 +67,7 @@
     "featureBranding": "Individuelles Branding & Farben",
     "limitOrdersPerMonth": "Bestellungen pro Monat",
     "limitStaffAccounts": "Mitarbeiter-Zugänge",
+    "everyPlanIncludes": "In jedem Tarif enthalten:",
     "downgradeTo": "Auf {{plan}} wechseln",
     "upgradeTo": "Auf {{plan}} upgraden",
     "notAvailableInCurrency": "In Ihrer Währung nicht verfügbar",

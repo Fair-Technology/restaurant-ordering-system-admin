@@ -39,49 +39,50 @@ const mkPlan = (over: Partial<Plan>): Plan => ({
   limits: [], createdAt: '', updatedAt: '', ...over,
 });
 
-function renderCard(plan: Plan) {
+function renderCard(plan: Plan, extra: { showStaffCap?: boolean } = {}) {
   return render(
     <PlanCard
       plan={plan} index={0} currency="EUR" countryCode="DE" interval="monthly"
       isCurrentPlan={false} action="upgrade" isCancelPending={false} isOwner
-      onChoose={vi.fn()} isBusy={false}
+      onChoose={vi.fn()} isBusy={false} {...extra}
     />,
   );
 }
 
 const REMOVED = ['Advanced analytics & reports', 'Multiple staff accounts', 'Priority support'];
+const STATIC = [
+  'Custom branding & colours',
+  'Email notifications',
+];
 const paidLimits = [{ key: 'ORDERS_PER_MONTH', value: -1 }, { key: 'STAFF_ACCOUNTS', value: 5 }];
 
-function staticBullets(): string[] {
-  return screen.getAllByRole('listitem').map((li) => li.textContent ?? '').filter((x) => !/orders per month|staff accounts/i.test(x));
-}
-
-describe('PlanCard feature list', () => {
-  it('shows identical static bullets on free and paid cards, with branding on both', () => {
-    renderCard(mkPlan({ isDefault: true }));
-    const free = staticBullets();
-    cleanup();
+describe('PlanCard content', () => {
+  it('no longer renders the static feature checklist or a staff bullet by default', () => {
     renderCard(mkPlan({ limits: paidLimits }));
-    const paid = staticBullets();
-    expect(paid).toEqual(free);
-    expect(paid).toContain('Custom branding & colours');
-    for (const r of REMOVED) expect(screen.queryByText(r)).toBeNull();
+    expect(screen.queryAllByRole('listitem')).toHaveLength(0);
+    for (const f of [...STATIC, ...REMOVED]) expect(screen.queryByText(f)).toBeNull();
+    expect(screen.queryByText(/staff accounts/i)).toBeNull();
   });
 
-  it('does not show removed bullets on the free card', () => {
+  it('does not render the static checklist on the free card either', () => {
     renderCard(mkPlan({ isDefault: true }));
-    for (const r of REMOVED) expect(screen.queryByText(r)).toBeNull();
-    expect(screen.getByText('Custom branding & colours')).toBeTruthy();
+    expect(screen.queryByText('Custom branding & colours')).toBeNull();
+    expect(screen.queryAllByRole('listitem')).toHaveLength(0);
   });
 
-  it('capitalises the unlimited orders line', () => {
+  it('shows the capitalised unlimited orders line', () => {
     renderCard(mkPlan({ limits: paidLimits }));
     expect(screen.getByText('Unlimited orders per month')).toBeTruthy();
-    expect(screen.getByText('5 staff accounts')).toBeTruthy();
   });
 
-  it('renders finite limits numerically', () => {
+  it('renders finite orders numerically', () => {
     renderCard(mkPlan({ limits: [{ key: 'ORDERS_PER_MONTH', value: 300 }] }));
     expect(screen.getByText('300 orders per month')).toBeTruthy();
+  });
+
+  it('shows its own staff cap when told to (plans diverge)', () => {
+    renderCard(mkPlan({ limits: paidLimits }), { showStaffCap: true });
+    expect(screen.getByText('5 staff accounts')).toBeTruthy();
+    expect(screen.getByText('Unlimited orders per month')).toBeTruthy();
   });
 });
