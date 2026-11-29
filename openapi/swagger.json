@@ -1699,6 +1699,46 @@
         }
       }
     },
+    "/platform/support-email": {
+      "get": {
+        "description": "The platform support email shown to restaurant owners and staff. Any signed-in user may read it; storefront guests hold no token. Returns an empty string when unset.",
+        "operationId": "getPlatformSupportEmail",
+        "tags": [
+          "Platform"
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetPlatformSupportEmailResultDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
     "/platform/users/{userId}/limits": {
       "patch": {
         "operationId": "updateUserLimits",
@@ -16324,6 +16364,18 @@
           "orders",
           "customers",
           "invoices"
+        ],
+        "additionalProperties": false
+      },
+      "GetPlatformSupportEmailResultDto": {
+        "type": "object",
+        "properties": {
+          "supportEmail": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "supportEmail"
         ],
         "additionalProperties": false
       },
