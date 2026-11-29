@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import en from '../../../public/locales/en/common.json';
-import { translateServerError } from './serverErrorMessage';
+import { serverErrorInfo, translateServerError } from './serverErrorMessage';
 
 function lookup(key: string): string {
   const v = key.split('.').reduce<unknown>((o, k) => (o as Record<string, unknown> | undefined)?.[k], en);
@@ -96,5 +96,17 @@ describe('translateServerError', () => {
   it('keeps en and de errors.* keys in sync', async () => {
     const de = (await import('../../../public/locales/de/common.json')).default as { errors: Record<string, string> };
     expect(Object.keys(de.errors).sort()).toEqual(Object.keys((en as { errors: Record<string, string> }).errors).sort());
+  });
+
+  it('serverErrorInfo extracts string code/field and omits bad types', () => {
+    expect(serverErrorInfo({ data: { errorCode: 'DISCOUNT_CODE_EXISTS', field: 'code' } })).toEqual({
+      code: 'DISCOUNT_CODE_EXISTS',
+      field: 'code',
+    });
+    expect(serverErrorInfo({})).toEqual({});
+    expect(serverErrorInfo(null)).toEqual({});
+    const bad = serverErrorInfo({ data: { errorCode: 5, field: { x: 1 } } });
+    expect(bad.code).toBeUndefined();
+    expect(bad.field).toBeUndefined();
   });
 });

@@ -12,6 +12,15 @@ interface ServerErrorData {
   availableCents?: unknown;
 }
 
+export function serverErrorInfo(err: unknown): { code?: string; field?: string } {
+  const data = (err as { data?: ServerErrorData } | null | undefined)?.data;
+  if (!data || typeof data !== 'object') return {};
+  return {
+    code: typeof data.errorCode === 'string' ? data.errorCode : undefined,
+    field: typeof data.field === 'string' ? data.field : undefined,
+  };
+}
+
 export interface ServerErrorMoney {
   currency: string;
   language: string;

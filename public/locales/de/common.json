@@ -787,6 +787,7 @@
     "newCode": "Neuer Code",
     "code": "Code",
     "codeHint": "(3–20 Buchstaben, Ziffern oder Bindestriche)",
+    "codeExists": "Diesen Code gibt es schon. Bitte wählen Sie einen anderen.",
     "kindPercent": "Prozent",
     "kindAmount": "Fester Betrag",
     "valuePercent": "Prozent Rabatt",

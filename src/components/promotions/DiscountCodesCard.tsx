@@ -33,7 +33,7 @@ import { Chip, Section, Toolbar } from '../layout/Page';
 import { badgeClass, chipClass, searchBoxClass } from '../layout/pageStyles';
 import { Drawer } from '../ui/Drawer';
 import { MyInput } from '../ui/MyInput';
-import { translateServerError } from '../../features/api/serverErrorMessage';
+import { serverErrorInfo, translateServerError } from '../../features/api/serverErrorMessage';
 
 // dates are stored as YYYY-MM-DD; German owners read DD.MM.YYYY
 function showDate(date: string | null, language: string): string {
@@ -59,6 +59,7 @@ export function DiscountCodesCard({ shopId, shop, data, showForm, onOpenForm, on
   const [setDiscountCodeActive, { isLoading: switching, originalArgs: switchingArgs }] = useSetDiscountCodeActiveMutation();
   const [form, setForm] = useState<CodeForm>(EMPTY_CODE_FORM);
   const [formError, setFormError] = useState<CodeFormError | null>(null);
+  const [codeFieldError, setCodeFieldError] = useState<string | null>(null);
   const [filter, setFilter] = useState<CodeFilter>('all');
   const [query, setQuery] = useState('');
 
@@ -66,7 +67,10 @@ export function DiscountCodesCard({ shopId, shop, data, showForm, onOpenForm, on
   const [nowMs] = useState(() => Date.now());
   const today = shopToday(shop.timezone ?? 'Europe/Berlin', nowMs);
   const money = (cents: number) => formatCents(cents, currency, i18n.language);
-  const set = (patch: Partial<CodeForm>) => setForm((f) => ({ ...f, ...patch }));
+  const set = (patch: Partial<CodeForm>) => {
+    if ('code' in patch) setCodeFieldError(null);
+    setForm((f) => ({ ...f, ...patch }));
+  };
 
   const serverMessage = (err: unknown): string =>
     translateServerError(err, t, t('promotions.saveFailed'), (k) => (k === 'code' ? t('promotions.code') : undefined));
@@ -91,6 +95,7 @@ export function DiscountCodesCard({ shopId, shop, data, showForm, onOpenForm, on
     onCloseForm();
     setForm(EMPTY_CODE_FORM);
     setFormError(null);
+    setCodeFieldError(null);
   };
 
   const submit = async () => {
@@ -106,7 +111,13 @@ export function DiscountCodesCard({ shopId, shop, data, showForm, onOpenForm, on
       onCloseForm();
       toast.success(t('promotions.codeCreated'));
     } catch (err) {
-      toast.error(serverMessage(err));
+      const { code, field } = serverErrorInfo(err);
+      if (field === 'code') {
+        setCodeFieldError(code === 'DISCOUNT_CODE_EXISTS' ? t('promotions.codeExists') : serverMessage(err));
+        document.getElementById('discount-code-input')?.focus();
+      } else {
+        toast.error(serverMessage(err));
+      }
     }
   };
 
@@ -249,7 +260,21 @@ export function DiscountCodesCard({ shopId, shop, data, showForm, onOpenForm, on
             </button>
           </div>
           <div className="flex-1 space-y-3 overflow-y-auto p-4 sm:p-5">
-            <MyInput label={t('promotions.code')} hint={t('promotions.codeHint')} value={form.code} onChange={(e) => set({ code: e.target.value })} />
+            <MyInput
+              id="discount-code-input"
+              label={t('promotions.code')}
+              hint={t('promotions.codeHint')}
+              value={form.code}
+              onChange={(e) => set({ code: e.target.value })}
+              aria-invalid={codeFieldError ? 'true' : undefined}
+              aria-describedby={codeFieldError ? 'discount-code-error' : undefined}
+              className={codeFieldError ? 'border-[#b42318] focus:border-[#b42318] focus:ring-[#b42318]/30' : ''}
+            />
+            {codeFieldError && (
+              <p id="discount-code-error" role="alert" className="text-xs text-[#b42318]">
+                {codeFieldError}
+              </p>
+            )}
             <div className="flex flex-wrap gap-2">
               <button
                 type="button"
