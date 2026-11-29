@@ -26,6 +26,22 @@ export function formatShopDate(
   return new Intl.DateTimeFormat(locale, { ...options, ...(timeZone ? { timeZone } : {}) }).format(new Date(value));
 }
 
+/**
+ * Formats a shop-local calendar date ('YYYY-MM-DD', no time component) the same
+ * way formatShopDate formats a timestamp, but WITHOUT letting time-zone conversion
+ * shift the day — the UTC calendar fields are taken as the literal date, then
+ * displayed via Intl in the UTC "timezone" so no shift can occur.
+ */
+export function formatShopCalendarDate(
+  value: string,
+  language: string,
+  countryCode?: string | null,
+): string {
+  const [y, m, d] = value.split('-').map(Number);
+  const utcDate = new Date(Date.UTC(y, m - 1, d));
+  return formatShopDate(utcDate, language, countryCode, undefined, 'UTC');
+}
+
 /** Date + time, e.g. "19. Nov. 2026, 17:01" (de) / "19 Nov 2026, 17:01" (en-GB). */
 export function formatShopDateTime(
   value: string | number | Date,
