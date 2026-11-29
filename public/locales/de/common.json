@@ -413,6 +413,8 @@
     "autoPausedResume": "Wieder Bestellungen annehmen",
     "statusTitle": "Bestellungen pausieren",
     "statusAcceptingOrdersHelp": "Zum Pausieren neuer Bestellungen ausschalten: Gäste sehen weiterhin Ihre Speisekarte, können aber nicht bestellen. Sinnvoll bei überlasteter Küche oder Personalmangel – pausieren Sie für 30 Minuten, für den Rest des Tages oder bis Sie wieder einschalten.",
+    "statusLimitReachedLabel": "Pausiert: Monatslimit erreicht",
+    "statusLimitReachedHelp": "Bestellungen werden wieder angenommen am {{date}}.",
     "statusAcceptingOrders": "Bestellungen annehmen",
     "statusPauseMessage": "Hinweis für Gäste (optional)",
     "statusPauseMessagePlaceholder": "z. B. Gerade sehr viel los – gleich nehmen wir wieder Bestellungen an",

@@ -1,14 +1,17 @@
 import { useCallback, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useNow } from '../../features/orders/useNow';
 import type { GetShopResultDto } from '../../services/api';
 import { useLazyGetGoLiveStatusQuery, useUpdateShopMutation } from '../../services/api';
+import { useGetOrderLimitQuery } from '../../services/subscriptionApi';
 import {
   ORDERS_PAUSED_MESSAGE_MAX,
   canGoOnline,
   canToggleOrdersPause,
   cleanOrdersPausedMessage,
   formatPauseEnd,
+  formatPeriodReset,
   isOfflineBySuperadminError,
   isOrdersPausedAt,
   shopLiveState,
@@ -49,6 +52,9 @@ export function ShopStatusCard({ shop, onRefetch }: Props) {
   const nowMs = useNow(30_000);
   const liveState = shopLiveState(shop, nowMs);
   const online = liveState !== 'offline';
+  const { data: orderLimit } = useGetOrderLimitQuery({ shopId }, { pollingInterval: 60_000 });
+  const canManageBilling = (shop.callerPermissions ?? []).includes('manage_billing');
+  const monthlyLimitReached = online && orderLimit?.limitReached === true;
   const takenOfflineByPlatform = shop.offlineBySuperadmin === true;
   const message = messageState ?? shop.ordersPausedMessage ?? '';
   const showBlockedTooltip = blockedTooltipOpen && !online && canGoOnline(shop);
@@ -121,29 +127,49 @@ export function ShopStatusCard({ shop, onRefetch }: Props) {
         <div className="flex items-start justify-between gap-4">
           <div>
             <p id="accepting-orders-label" className="text-sm font-semibold text-ink">
-              {t('shops.statusAcceptingOrders')}
+              {monthlyLimitReached ? t('shops.statusLimitReachedLabel') : t('shops.statusAcceptingOrders')}
             </p>
-            <p id="accepting-orders-help" className="text-[13px] text-muted">
-              {t('shops.statusAcceptingOrdersHelp')}
-            </p>
-            {liveState === 'ordersPaused' && shop.ordersPausedUntil && (
-              <p className="text-[13px] text-muted">
-                {t('shops.pausedUntil', {
-                  time: formatPauseEnd(shop.ordersPausedUntil, shop.timezone ?? 'Europe/Berlin', i18n.language),
-                })}
-              </p>
+            {monthlyLimitReached ? (
+              <>
+                <p id="accepting-orders-help" className="text-[13px] text-muted">
+                  {t('shops.statusLimitReachedHelp', { date: formatPeriodReset(orderLimit!.periodKey, i18n.language) })}
+                </p>
+                {canManageBilling ? (
+                  <Link
+                    to={`/shops/${shopId}/subscription`}
+                    className="mt-1 inline-block rounded-xl bg-gray-900 px-3 py-1.5 text-[13px] font-semibold text-white transition-all duration-150 hover:bg-gray-800"
+                  >
+                    {t('orderLimit.upgrade')}
+                  </Link>
+                ) : (
+                  <p className="mt-1 text-[13px] font-medium text-ink">{t('orderLimit.askOwner')}</p>
+                )}
+              </>
+            ) : (
+              <>
+                <p id="accepting-orders-help" className="text-[13px] text-muted">
+                  {t('shops.statusAcceptingOrdersHelp')}
+                </p>
+                {liveState === 'ordersPaused' && shop.ordersPausedUntil && (
+                  <p className="text-[13px] text-muted">
+                    {t('shops.pausedUntil', {
+                      time: formatPauseEnd(shop.ordersPausedUntil, shop.timezone ?? 'Europe/Berlin', i18n.language),
+                    })}
+                  </p>
+                )}
+              </>
             )}
           </div>
           <MySwitch
-            checked={!isOrdersPausedAt(shop, nowMs)}
+            checked={!monthlyLimitReached && !isOrdersPausedAt(shop, nowMs)}
             onChange={(next) => (next ? save({ ordersPaused: false }) : setModal('pauseOrders'))}
-            disabled={!canToggleOrdersPause(shop, nowMs)}
+            disabled={monthlyLimitReached || !canToggleOrdersPause(shop, nowMs)}
             isPending={busy}
             labelledBy="accepting-orders-label"
             describedBy="accepting-orders-help"
           />
         </div>
-        {liveState === 'ordersPaused' && (
+        {liveState === 'ordersPaused' && !monthlyLimitReached && (
           <div className="space-y-2">
             <span className="block text-[13px] font-semibold text-[#4a413b]">{t('shops.statusPauseMessage')}</span>
             <MyInput

@@ -14,6 +14,7 @@ const mocks = vi.hoisted(() => ({
   navigate: vi.fn(),
   updateShop: vi.fn(),
   fetchGoLiveStatus: vi.fn(),
+  orderLimit: vi.fn(),
 }));
 
 vi.mock('react-router-dom', async (orig) => ({
@@ -25,6 +26,10 @@ vi.mock('../../features/orders/useNow', () => ({ useNow: () => Date.now() }));
 vi.mock('../../services/api', () => ({
   useUpdateShopMutation: () => [mocks.updateShop, { isLoading: false }],
   useLazyGetGoLiveStatusQuery: () => [mocks.fetchGoLiveStatus, { isFetching: false }],
+}));
+
+vi.mock('../../services/subscriptionApi', () => ({
+  useGetOrderLimitQuery: () => ({ data: mocks.orderLimit() }),
 }));
 
 beforeAll(async () => {
@@ -55,6 +60,7 @@ describe('ShopStatusCard online switch', () => {
     mocks.navigate.mockReset();
     mocks.updateShop.mockReset();
     mocks.fetchGoLiveStatus.mockReset();
+    mocks.orderLimit.mockReset();
   });
   afterEach(cleanup);
 
@@ -91,5 +97,56 @@ describe('ShopStatusCard online switch', () => {
     expect(mocks.fetchGoLiveStatus).toHaveBeenCalledWith({ shopId: 's1' });
     expect(screen.queryByRole('status')).toBeNull();
     expect(mocks.navigate).not.toHaveBeenCalled();
+  });
+});
+
+describe('ShopStatusCard monthly order limit', () => {
+  const onlineShop = (permissions: string[]) =>
+    ({ id: 's1', name: 'Shop', isPaused: false, ordersPaused: false, callerPermissions: permissions }) as unknown as GetShopResultDto;
+  const renderCard = (s: GetShopResultDto) =>
+    render(
+      <I18nextProvider i18n={i18n}>
+        <MemoryRouter>
+          <ShopStatusCard shop={s} onRefetch={() => {}} />
+        </MemoryRouter>
+      </I18nextProvider>,
+    );
+  const reached = { periodKey: '2026-11', acceptedOrderCount: 50, limit: 50, warningLevel: 100, limitReached: true };
+
+  beforeEach(() => mocks.orderLimit.mockReset());
+  afterEach(cleanup);
+
+  it('locks the switch and explains the limit, with an Upgrade link for billing managers', () => {
+    mocks.orderLimit.mockReturnValue(reached);
+    renderCard(onlineShop(['manage_billing']));
+    const sw = screen.getByRole('switch', { name: 'Paused: monthly limit reached' }) as HTMLButtonElement;
+    expect(sw.disabled).toBe(true);
+    expect(sw.getAttribute('aria-checked')).toBe('false');
+    expect(screen.getByText('Accepting orders resumes on 1 December 2026.')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Upgrade' }).getAttribute('href')).toBe('/shops/s1/subscription');
+    expect(screen.queryByText('Ask the owner to upgrade.')).toBeNull();
+  });
+
+  it('shows Ask the owner without a link when billing is not permitted', () => {
+    mocks.orderLimit.mockReturnValue(reached);
+    renderCard(onlineShop(['manage_shop']));
+    expect(screen.getByText('Ask the owner to upgrade.')).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Upgrade' })).toBeNull();
+  });
+
+  it.each([[{ ...reached, limitReached: false }], [undefined]])('is unchanged when the limit is not reached (%#)', (data) => {
+    mocks.orderLimit.mockReturnValue(data);
+    renderCard(onlineShop(['manage_billing']));
+    const sw = screen.getByRole('switch', { name: 'Accepting orders' }) as HTMLButtonElement;
+    expect(sw.disabled).toBe(false);
+    expect(sw.getAttribute('aria-checked')).toBe('true');
+    expect(screen.queryByText('Paused: monthly limit reached')).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Upgrade' })).toBeNull();
+  });
+
+  it('does not show the limit message when the shop is offline', () => {
+    mocks.orderLimit.mockReturnValue(reached);
+    renderCard({ ...onlineShop(['manage_billing']), isPaused: true } as GetShopResultDto);
+    expect(screen.queryByText('Paused: monthly limit reached')).toBeNull();
   });
 });
