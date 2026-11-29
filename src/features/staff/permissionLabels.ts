@@ -4,7 +4,10 @@ import type { ShopPermission } from '../../services/api';
  *  apps describe permissions the same way. Lower-case start: these are joined into a sentence.
  *  Which keys apply to which role is NOT decided here - that comes live from the server. */
 export const PERMISSION_LABELS: Record<ShopPermission, { en: string; de: string }> = {
-  view_orders: { en: 'view orders', de: 'Bestellungen ansehen' },
+  view_orders: {
+    en: 'handle orders (accept, decline, mark ready and hand over), switch busy mode',
+    de: 'Bestellungen bearbeiten (annehmen, ablehnen, als fertig markieren und übergeben), Ausgelastet-Modus umschalten',
+  },
   refund_orders: { en: 'refund orders', de: 'Bestellungen erstatten' },
   view_reports: { en: 'view reports and takings', de: 'Berichte und Einnahmen ansehen' },
   manage_menu: { en: 'edit menu and prices', de: 'Speisekarte und Preise bearbeiten' },

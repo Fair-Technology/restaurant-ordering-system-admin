@@ -1467,6 +1467,8 @@
     "roleStaff": "Staff",
     "add": "Add login",
     "newLogin": "+ New login",
+    "newLoginTitle": "New login",
+    "noRefunds": "They can't give refunds.",
     "limitReached": "You've reached the limit of {{limit}} logins.",
     "passwordHint": "At least {{min}} characters",
     "roleExplanation": "{{role}} can: {{permissions}}.",

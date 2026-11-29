@@ -33,6 +33,7 @@ export function AddStaffPanel({ shopId, canGrantManager, rolePermissions, onClos
   };
 
   const permissionList = describePermissions(rolePermissions[form.role] ?? [], i18n.language);
+  const hasRefund = (rolePermissions[form.role] ?? []).includes('refund_orders');
 
   const close = () => {
     if (isStaffFormDirty(form) && !window.confirm(t('staff.discardConfirm'))) return;
@@ -67,9 +68,9 @@ export function AddStaffPanel({ shopId, canGrantManager, rolePermissions, onClos
   };
 
   return (
-    <Drawer label={t('staff.add')} onClose={close} widthClassName="sm:w-[440px]">
+    <Drawer label={t('staff.newLoginTitle')} onClose={close} widthClassName="sm:w-[440px]">
       <div className="flex items-center justify-between border-b border-line-soft px-4 py-3">
-        <h3 className="text-[15px] font-bold">{t('staff.add')}</h3>
+        <h3 className="text-[15px] font-bold">{t('staff.newLoginTitle')}</h3>
         <button
           type="button"
           aria-label={t('common.close')}
@@ -138,6 +139,7 @@ export function AddStaffPanel({ shopId, canGrantManager, rolePermissions, onClos
               })}
             </p>
           )}
+          {permissionList && !hasRefund && <p className="text-xs text-[#8a7f77]">{t('staff.noRefunds')}</p>}
         </div>
         <div className="flex gap-2 border-t border-line-soft p-4">
           <MyButton type="submit" isPending={isLoading}>

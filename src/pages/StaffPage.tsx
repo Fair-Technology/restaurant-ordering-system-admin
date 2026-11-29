@@ -9,7 +9,7 @@ import {
   useDeleteStaffMutation,
 } from '../services/api';
 import type { StaffAccountDto } from '../services/api';
-import { Copy, Plus } from 'lucide-react';
+import { Copy } from 'lucide-react';
 import { PageHeader, Section } from '../components/layout/Page';
 import { badgeClass, pillClass } from '../components/layout/pageStyles';
 import { MyButton } from '../components/ui/MyButton';
@@ -232,7 +232,6 @@ export function StaffPage() {
             onClick={() => setShowForm(true)}
             className="gap-1.5"
           >
-            <Plus size={16} aria-hidden="true" />
             {t('staff.newLogin')}
           </MyButton>
         }
@@ -246,9 +245,6 @@ export function StaffPage() {
         {data.staff.length === 0 ? (
           <div className="m-4 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-cream p-4">
             <p className="text-sm text-[#8a7f77]">{t('staff.empty')}</p>
-            <MyButton type="button" disabled={limitReached} onClick={() => setShowForm(true)}>
-              {t('staff.newLogin')}
-            </MyButton>
           </div>
         ) : (
           data.staff.map((acc) => <StaffRow key={acc.id} acc={acc} shopId={shopId!} />)

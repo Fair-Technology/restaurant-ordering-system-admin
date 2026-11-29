@@ -90,7 +90,7 @@ describe('StaffPage', () => {
     renderPage();
     expect(screen.queryByRole('dialog')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: '+ New login' }));
-    expect(screen.getByRole('dialog', { name: 'Add login' })).toBeTruthy();
+    expect(screen.getByRole('dialog', { name: 'New login' })).toBeTruthy();
   });
 
   it('shows the password rule hint in the drawer', () => {
@@ -102,12 +102,13 @@ describe('StaffPage', () => {
   it('explains what the selected role may do, live from rolePermissions', () => {
     renderPage();
     fireEvent.click(screen.getByRole('button', { name: '+ New login' }));
-    expect(screen.getByText('Staff can: view orders.')).toBeTruthy();
+    expect(screen.getByText('Staff can: handle orders (accept, decline, mark ready and hand over), switch busy mode.')).toBeTruthy();
     fireEvent.change(screen.getByLabelText('Role'), { target: { value: 'manager' } });
-    expect(screen.getByText('Manager can: view orders, edit menu and prices, manage staff logins.')).toBeTruthy();
-    expect(screen.queryByText('Staff can: view orders.')).toBeNull();
+    expect(screen.getByText('Manager can: handle orders (accept, decline, mark ready and hand over), switch busy mode, edit menu and prices, manage staff logins.')).toBeTruthy();
+    expect(screen.queryByText('Staff can: handle orders (accept, decline, mark ready and hand over), switch busy mode.')).toBeNull();
     fireEvent.change(screen.getByLabelText('Role'), { target: { value: 'staff' } });
-    expect(screen.getByText('Staff can: view orders.')).toBeTruthy();
+    expect(screen.getByText('Staff can: handle orders (accept, decline, mark ready and hand over), switch busy mode.')).toBeTruthy();
+    expect(screen.getByText("They can't give refunds.")).toBeTruthy();
   });
 
   it('follows whatever the server says each role may do', () => {
@@ -115,6 +116,17 @@ describe('StaffPage', () => {
     renderPage();
     fireEvent.click(screen.getByRole('button', { name: '+ New login' }));
     expect(screen.getByText('Staff can: mark dishes sold out for today (stock only), refund orders.')).toBeTruthy();
+    expect(screen.queryByText("They can't give refunds.")).toBeNull();
+  });
+
+  it("says they can't give refunds only for a role whose permissions lack refund_orders", () => {
+    setStaff({ rolePermissions: { manager: ['manage_menu', 'refund_orders'], staff: ['manage_stock'] } });
+    renderPage();
+    fireEvent.click(screen.getByRole('button', { name: '+ New login' }));
+    expect(screen.getByText("They can't give refunds.")).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('Role'), { target: { value: 'manager' } });
+    expect(screen.getByText('Manager can: edit menu and prices, refund orders.')).toBeTruthy();
+    expect(screen.queryByText("They can't give refunds.")).toBeNull();
   });
 
   it('shows no explanation line when the role has no permissions', () => {
@@ -170,13 +182,11 @@ describe('StaffPage', () => {
     expect(screen.queryByText(/reached the limit/)).toBeNull();
   });
 
-  it('keeps the empty text with its own working + New login button', () => {
+  it('empty state shows the text and only the single top-right + New login opener', () => {
     setStaff({ staff: [], activeCount: 0 });
     renderPage();
     expect(screen.getByText('No staff logins yet.')).toBeTruthy();
-    const buttons = screen.getAllByRole('button', { name: '+ New login' });
-    expect(buttons).toHaveLength(2);
-    fireEvent.click(buttons[1]);
+    fireEvent.click(screen.getByRole('button', { name: '+ New login' }));
     expect(screen.getByRole('dialog')).toBeTruthy();
   });
 

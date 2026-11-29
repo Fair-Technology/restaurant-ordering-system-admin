@@ -1467,6 +1467,8 @@
     "roleStaff": "Mitarbeiter",
     "add": "Zugang anlegen",
     "newLogin": "+ Neuer Zugang",
+    "newLoginTitle": "Neuer Zugang",
+    "noRefunds": "Sie können keine Rückerstattungen vornehmen.",
     "limitReached": "Sie haben das Limit von {{limit}} Zugängen erreicht.",
     "passwordHint": "Mindestens {{min}} Zeichen",
     "roleExplanation": "{{role}} darf: {{permissions}}.",
