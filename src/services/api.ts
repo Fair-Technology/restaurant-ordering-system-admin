@@ -2916,6 +2916,7 @@ export type GetSystemConfigResultDto = {
   emailEnabled: boolean;
   scheduleHorizonDays: number;
   auditLogRetentionDays: number;
+  supportEmail: string;
   emailTransportConfigured: boolean;
 };
 export type UpdateSystemConfigResultDto = {
@@ -2923,12 +2924,14 @@ export type UpdateSystemConfigResultDto = {
   emailEnabled: boolean;
   scheduleHorizonDays: number;
   auditLogRetentionDays: number;
+  supportEmail: string;
 };
 export type UpdateSystemConfigRequestDto = {
   maxShopsDefault?: number;
   emailEnabled?: boolean;
   scheduleHorizonDays?: number;
   auditLogRetentionDays?: number;
+  supportEmail?: string;
 };
 export type PreviewAuditLogRetentionResultDto = {
   wouldDeleteCount: number;
@@ -3690,6 +3693,7 @@ export type AuditEntry = {
   entityType: string;
   entityId: string;
   entityName: string;
+  entityDeleted?: boolean;
   changes?: AuditChange[];
 };
 export type GetAuditEntriesResultDto = {
@@ -3698,11 +3702,15 @@ export type GetAuditEntriesResultDto = {
   page: number;
   pageSize: number;
   actorLabels: {
-    [key: string]: string;
+    [key: string]: {
+      label: string;
+      deleted: boolean;
+    };
   };
   actors: {
     key: string;
     label: string;
+    deleted: boolean;
   }[];
 };
 export type BusyState = {

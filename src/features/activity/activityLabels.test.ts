@@ -43,6 +43,13 @@ describe('resolveActionLabel', () => {
   });
 });
 
+describe('activity.actor keys', () => {
+  it('en and de have the same keys, including nameDeleted', () => {
+    expect(Object.keys(load('de').activity.actor).sort()).toEqual(Object.keys(load('en').activity.actor).sort());
+    expect(load('en').activity.actor.nameDeleted).toBeTruthy();
+  });
+});
+
 describe('resolveActorDisplayLabel', () => {
   const t = i18n.getFixedT('de');
   it('translates generic fallbacks', () => {
@@ -50,6 +57,13 @@ describe('resolveActorDisplayLabel', () => {
     expect(resolveActorDisplayLabel('Platform', 'superadmin', t)).toBe('Plattform');
     expect(resolveActorDisplayLabel('System', 'system', t)).toBe('System');
     expect(resolveActorDisplayLabel('Deleted staff account', 'staff', t)).toBe('Gelöschter Mitarbeiter-Zugang');
+  });
+  it('suffixes a kept name of a deleted login, localised', () => {
+    expect(resolveActorDisplayLabel('Anna', 'staff', i18n.getFixedT('en'), true)).toBe('Anna (deleted)');
+    expect(resolveActorDisplayLabel('Anna', 'staff', t, true)).toBe('Anna (gelöscht)');
+  });
+  it('keeps the single generic phrase even when deleted is true', () => {
+    expect(resolveActorDisplayLabel('Deleted staff account', 'staff', t, true)).toBe('Gelöschter Mitarbeiter-Zugang');
   });
   it('leaves real names alone', () => {
     expect(resolveActorDisplayLabel('Owner', 'staff', t)).toBe('Owner');

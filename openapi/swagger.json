@@ -815,6 +815,7 @@
     },
     "/platform/config": {
       "get": {
+        "description": "Platform settings (superadmin). Includes supportEmail (empty when unset).",
         "operationId": "getSystemConfig",
         "tags": [
           "Platform"
@@ -852,6 +853,7 @@
         }
       },
       "patch": {
+        "description": "Update platform settings (superadmin). supportEmail must be a valid email address or empty to clear it; it is stored trimmed and every change is audited.",
         "operationId": "updateSystemConfig",
         "tags": [
           "Platform"
@@ -9237,6 +9239,9 @@
           "entityName": {
             "type": "string"
           },
+          "entityDeleted": {
+            "type": "boolean"
+          },
           "changes": {
             "type": "array",
             "items": {
@@ -15161,7 +15166,20 @@
           "actorLabels": {
             "type": "object",
             "additionalProperties": {
-              "type": "string"
+              "type": "object",
+              "properties": {
+                "label": {
+                  "type": "string"
+                },
+                "deleted": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "label",
+                "deleted"
+              ],
+              "additionalProperties": false
             }
           },
           "actors": {
@@ -15174,11 +15192,15 @@
                 },
                 "label": {
                   "type": "string"
+                },
+                "deleted": {
+                  "type": "boolean"
                 }
               },
               "required": [
                 "key",
-                "label"
+                "label",
+                "deleted"
               ],
               "additionalProperties": false
             }
@@ -16364,18 +16386,6 @@
           "orders",
           "customers",
           "invoices"
-        ],
-        "additionalProperties": false
-      },
-      "GetPlatformSupportEmailResultDto": {
-        "type": "object",
-        "properties": {
-          "supportEmail": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "supportEmail"
         ],
         "additionalProperties": false
       },
@@ -18179,6 +18189,18 @@
         },
         "required": [
           "imageId"
+        ],
+        "additionalProperties": false
+      },
+      "GetPlatformSupportEmailResultDto": {
+        "type": "object",
+        "properties": {
+          "supportEmail": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "supportEmail"
         ],
         "additionalProperties": false
       },
@@ -22112,6 +22134,9 @@
           "auditLogRetentionDays": {
             "type": "number"
           },
+          "supportEmail": {
+            "type": "string"
+          },
           "emailTransportConfigured": {
             "type": "boolean"
           }
@@ -22121,6 +22146,7 @@
           "emailEnabled",
           "scheduleHorizonDays",
           "auditLogRetentionDays",
+          "supportEmail",
           "emailTransportConfigured"
         ],
         "additionalProperties": false
@@ -22173,13 +22199,17 @@
           },
           "auditLogRetentionDays": {
             "type": "number"
+          },
+          "supportEmail": {
+            "type": "string"
           }
         },
         "required": [
           "maxShopsDefault",
           "emailEnabled",
           "scheduleHorizonDays",
-          "auditLogRetentionDays"
+          "auditLogRetentionDays",
+          "supportEmail"
         ],
         "additionalProperties": false
       },
@@ -22197,6 +22227,9 @@
           },
           "auditLogRetentionDays": {
             "type": "number"
+          },
+          "supportEmail": {
+            "type": "string"
           }
         },
         "additionalProperties": false
