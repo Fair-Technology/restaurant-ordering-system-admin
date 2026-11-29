@@ -1070,7 +1070,7 @@
       "COMPLETED": "Completed",
       "REJECTED": "Rejected",
       "CANCELLED": "Cancelled",
-      "REFUNDED": "Refunded"
+      "REFUNDED": "Cancelled"
     },
     "fulfilment": {
       "collection": "Collection",

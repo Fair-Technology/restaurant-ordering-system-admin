@@ -28,6 +28,12 @@ describe('StateBadge', () => {
     expect(screen.getByText('Refunded')).toBeTruthy();
   });
 
+  it('shows Cancelled (not a second Refunded) for an order cancelled by a full refund', () => {
+    render(<StateBadge order={{ ...base, displayState: 'REFUNDED', paymentStatus: 'refunded', refundedCents: 500, refunds: [refund(false)] }} />);
+    expect(screen.getByText('Cancelled')).toBeTruthy();
+    expect(screen.getAllByText('Refunded')).toHaveLength(1);
+  });
+
   it('shows Partly refunded for a partial refund', () => {
     render(<StateBadge order={{ ...base, paymentStatus: 'partially_refunded', refundedCents: 200, refunds: [refund(false)] }} />);
     expect(screen.getByText('Completed')).toBeTruthy();
