@@ -1070,7 +1070,7 @@
       "COMPLETED": "Abgeschlossen",
       "REJECTED": "Abgelehnt",
       "CANCELLED": "Storniert",
-      "REFUNDED": "Erstattet"
+      "REFUNDED": "Storniert"
     },
     "fulfilment": {
       "collection": "Abholung",
