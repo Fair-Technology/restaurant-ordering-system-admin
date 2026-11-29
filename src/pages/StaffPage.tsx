@@ -1,18 +1,16 @@
 import { useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import type { TFunction } from 'i18next';
 import {
   useGetShopByIdQuery,
   useListStaffQuery,
-  useCreateStaffMutation,
   useUpdateStaffMutation,
   useResetStaffPasswordMutation,
   useDeleteStaffMutation,
 } from '../services/api';
-import type { StaffAccountDto, StaffRole } from '../services/api';
-import { Plus } from 'lucide-react';
-import { EmptyNote, PageHeader, Section } from '../components/layout/Page';
+import type { StaffAccountDto } from '../services/api';
+import { Copy, Plus } from 'lucide-react';
+import { PageHeader, Section } from '../components/layout/Page';
 import { badgeClass, pillClass } from '../components/layout/pageStyles';
 import { MyButton } from '../components/ui/MyButton';
 import { MyInput } from '../components/ui/MyInput';
@@ -20,105 +18,10 @@ import { MySpinner } from '../components/ui/MySpinner';
 import { PendingButton } from '../components/ui/PendingButton';
 import { useToast } from '../contexts/ToastContext';
 import { usePageTitle } from '../features/layout/usePageTitle';
-import { translateServerError } from '../features/api/serverErrorMessage';
+import { AddStaffPanel } from '../components/staff/AddStaffPanel';
+import { staffServerErrorText as serverErrorText } from '../features/staff/staffServerError';
+import { STAFF_PASSWORD_MIN, staffLimitReached } from '../features/staff/staff';
 
-function serverErrorText(err: unknown, t: TFunction): string {
-  return translateServerError(err, t, '', (k) => (k === 'username' ? t('staff.username') : undefined));
-}
-
-// ── Add-login form ───────────────────────────────────────────────────────────
-
-function AddStaffForm({ shopId, canGrantManager, onClose }: { shopId: string; canGrantManager: boolean; onClose?: () => void }) {
-  const { t } = useTranslation();
-  const toast = useToast();
-  const [createStaff, { isLoading }] = useCreateStaffMutation();
-
-  const [username, setUsername] = useState('');
-  const [displayName, setDisplayName] = useState('');
-  const [password, setPassword] = useState('');
-  const [role, setRole] = useState<StaffRole>('staff');
-  const [error, setError] = useState<string | null>(null);
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError(null);
-    try {
-      await createStaff({
-        shopId,
-        body: {
-          username,
-          password,
-          role,
-          displayName: displayName.trim() || null,
-        },
-      }).unwrap();
-      toast.success(t('staff.title'));
-      setUsername('');
-      setDisplayName('');
-      setPassword('');
-      setRole('staff');
-    } catch (err) {
-      setError(t('staff.saveFailed', { error: serverErrorText(err, t) }));
-    }
-  };
-
-  return (
-    <Section title={t('staff.add')} padded>
-      <form onSubmit={handleSubmit} className="flex flex-col gap-3">
-        {error && (
-          <p role="alert" className="rounded-xl border border-[#f5c2bd] bg-[#fdeceb] px-3.5 py-2.5 text-sm text-[#8f1c13]">
-            {error}
-          </p>
-        )}
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <MyInput
-            type="text"
-            required
-            autoComplete="username"
-            label={t('staff.username')}
-            value={username}
-            onChange={(e) => setUsername(e.target.value)}
-          />
-          <MyInput
-            type="text"
-            label={t('staff.displayName')}
-            value={displayName}
-            onChange={(e) => setDisplayName(e.target.value)}
-          />
-          <MyInput
-            type="password"
-            required
-            autoComplete="new-password"
-            label={t('staff.password')}
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-          />
-          <label className="flex flex-col gap-1.5">
-            <span className="text-[13px] font-semibold text-[#4a413b]">{t('staff.role')}</span>
-            <select
-              value={role}
-              onChange={(e) => setRole(e.target.value as StaffRole)}
-              className="h-[38px] w-full rounded-[10px] border border-[#e3d9ce] bg-white px-3 text-sm text-ink focus:border-ink focus:ring-1 focus:ring-ink focus:outline-none"
-            >
-              {canGrantManager && <option value="manager">{t('staff.roleManager')}</option>}
-              <option value="staff">{t('staff.roleStaff')}</option>
-            </select>
-          </label>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <MyButton type="submit" isPending={isLoading}>
-            {t('staff.add')}
-          </MyButton>
-          {onClose && (
-            <MyButton type="button" variant="secondary" onClick={onClose}>
-              {t('common.cancel')}
-            </MyButton>
-          )}
-        </div>
-      </form>
-    </Section>
-  );
-}
 
 // ── Staff row ─────────────────────────────────────────────────────────────────
 
@@ -238,6 +141,7 @@ function StaffRow({ acc, shopId }: { acc: StaffAccountDto; shopId: string }) {
               autoFocus
               autoComplete="new-password"
               label={t('staff.newPassword', { name })}
+              hint={t('staff.passwordHint', { min: STAFF_PASSWORD_MIN })}
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
             />
@@ -264,8 +168,8 @@ export function StaffPage() {
   const { data: shop } = useGetShopByIdQuery({ shopId: shopId! });
   const canManage = (shop?.callerPermissions ?? []).includes('manage_staff');
   const { data, isLoading, isError } = useListStaffQuery({ shopId: shopId! }, { skip: !canManage });
-  // null: open the form only while there are no logins yet
-  const [showForm, setShowForm] = useState<boolean | null>(null);
+  const toast = useToast();
+  const [showForm, setShowForm] = useState(false);
 
   if (shop && !canManage) {
     return (
@@ -283,7 +187,16 @@ export function StaffPage() {
 
   const canGrantManager = shop?.callerRole !== 'manager';
   const loginUrl = shop?.slug ? `${window.location.origin}/${shop.slug}/staff` : '';
-  const formOpen = showForm ?? data.staff.length === 0;
+  const limitReached = staffLimitReached(data.limit, data.activeCount);
+
+  const copyLoginUrl = async () => {
+    try {
+      await navigator.clipboard.writeText(loginUrl);
+      toast.success(t('staff.loginUrlCopied'));
+    } catch {
+      toast.error(t('staff.loginUrlCopyFailed'));
+    }
+  };
 
   return (
     <div>
@@ -295,32 +208,55 @@ export function StaffPage() {
             ? t('staff.usage', { count: data.activeCount, limit: data.limit })
             : t('staff.count', { count: data.staff.length })
         }
-        description={loginUrl ? t('staff.loginUrl', { url: loginUrl }) : undefined}
+        description={
+          loginUrl ? (
+            <span className="inline-flex flex-wrap items-center gap-1">
+              {t('staff.loginUrl', { url: loginUrl })}
+              <button
+                type="button"
+                aria-label={t('staff.copyLoginUrl')}
+                title={t('staff.copyLoginUrl')}
+                onClick={copyLoginUrl}
+                className="inline-flex h-7 w-7 items-center justify-center rounded-full hover:bg-sand"
+              >
+                <Copy size={14} aria-hidden="true" />
+              </button>
+            </span>
+          ) : undefined
+        }
         actions={
-          !formOpen && (
-            <MyButton type="button" onClick={() => setShowForm(true)} className="gap-1.5">
-              <Plus size={16} aria-hidden="true" />
-              {t('staff.add')}
-            </MyButton>
-          )
+          <MyButton
+            type="button"
+            disabled={limitReached}
+            title={limitReached ? t('staff.limitReached', { limit: data.limit }) : undefined}
+            onClick={() => setShowForm(true)}
+            className="gap-1.5"
+          >
+            <Plus size={16} aria-hidden="true" />
+            {t('staff.newLogin')}
+          </MyButton>
         }
       />
 
-      {shopId && formOpen && (
-        <div className="max-w-3xl">
-          <AddStaffForm
-            shopId={shopId}
-            canGrantManager={canGrantManager}
-            onClose={data.staff.length > 0 ? () => setShowForm(false) : undefined}
-          />
-        </div>
+      {shopId && showForm && (
+        <AddStaffPanel shopId={shopId} canGrantManager={canGrantManager} onClose={() => setShowForm(false)} />
       )}
 
       <Section title={t('staff.listTitle')} count={data.staff.length}>
         {data.staff.length === 0 ? (
-          <EmptyNote>{t('staff.empty')}</EmptyNote>
+          <div className="m-4 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-cream p-4">
+            <p className="text-sm text-[#8a7f77]">{t('staff.empty')}</p>
+            <MyButton type="button" disabled={limitReached} onClick={() => setShowForm(true)}>
+              {t('staff.newLogin')}
+            </MyButton>
+          </div>
         ) : (
           data.staff.map((acc) => <StaffRow key={acc.id} acc={acc} shopId={shopId!} />)
+        )}
+        {limitReached && (
+          <p className="border-t border-line-soft px-4 py-3 text-[13px] text-muted">
+            {t('staff.limitReached', { limit: data.limit })}
+          </p>
         )}
       </Section>
     </div>

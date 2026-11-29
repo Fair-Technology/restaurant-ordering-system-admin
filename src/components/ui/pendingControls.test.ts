@@ -101,6 +101,7 @@ const ASYNC_CONTROLS: Array<{ file: string; control: string; min: number }> = [
   { file: 'src/components/shop/PaymentsCard.tsx', control: 'confirm disconnect Stripe', min: 1 },
   { file: 'src/components/shop/ScheduledOrdersCard.tsx', control: 'save scheduled orders', min: 1 },
   { file: 'src/components/shop/ShopStatusCard.tsx', control: 'online switch, paused switch, save paused message', min: 3 },
+  { file: 'src/components/staff/AddStaffPanel.tsx', control: 'add staff', min: 1 },
   { file: 'src/components/ui/ImageCropDialog.tsx', control: 'save crop', min: 1 },
   { file: 'src/pages/CategoriesPage.tsx', control: 'create category, category active switch', min: 2 },
   { file: 'src/pages/DashboardPage.tsx', control: 'refresh (two layouts)', min: 2 },
@@ -110,7 +111,7 @@ const ASYNC_CONTROLS: Array<{ file: string; control: string; min: number }> = [
   { file: 'src/pages/ShopSettingsPage.tsx', control: 'name change, address, logo, banner, cover, colours, languages, hours', min: 10 },
   { file: 'src/pages/ShopsPage.tsx', control: 'create shop, shop online switch', min: 2 },
   { file: 'src/pages/StaffLoginPage.tsx', control: 'staff sign in', min: 1 },
-  { file: 'src/pages/StaffPage.tsx', control: 'add staff, (de)activate, delete, save password', min: 4 },
+  { file: 'src/pages/StaffPage.tsx', control: '(de)activate, delete, save password', min: 3 },
   { file: 'src/pages/SubscriptionPage.tsx', control: 'plan CTAs, keep plan, update card, pay now, resume', min: 6 },
   { file: 'src/pages/TablesPage.tsx', control: 'download all cards, per-table PNG and PDF', min: 3 },
 ];
