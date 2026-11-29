@@ -700,7 +700,7 @@ export function OrdersPage() {
                   ))}
               </div>
               <div className="flex items-center gap-2">
-                <span className="h-6 w-px flex-shrink-0 bg-[#e3d9ce]" aria-hidden="true" />
+                <span className="hidden h-6 w-px flex-shrink-0 bg-[#e3d9ce] sm:block" aria-hidden="true" />
                 <div role="group" aria-label={t('orders.live.views')} className="flex items-center gap-1">
                   {ORDER_SCOPE_FILTERS.map((f) => (
                     <button key={f} type="button" aria-pressed={filter === f} className={scopeTab(filter === f)} onClick={() => pickFilter(f)}>
