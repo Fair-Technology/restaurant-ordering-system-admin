@@ -7,7 +7,7 @@ import { AgeRestrictedBadge, ModeBadge } from './OrderBadges';
 export interface BoardColumnView {
   key: LiveGroupKey;
   title: string;
-  empty: string;
+  empty: ReactNode;
   orders: IntakeOrder[];
 }
 

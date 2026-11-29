@@ -1265,6 +1265,8 @@
       "groupReady": "Ready & on the way",
       "finishedTodayTitle": "Finished today ({{count}})",
       "emptyNew": "No new orders – you'll hear a sound as soon as one arrives.",
+      "emptyNewSoundOff": "Sound is off. You won't hear new orders.",
+      "turnSoundOn": "Turn sound on",
       "emptyWork": "Nothing in progress right now.",
       "emptyReady": "Nothing waiting to be picked up.",
       "noMatch": "No order matches your search.",
