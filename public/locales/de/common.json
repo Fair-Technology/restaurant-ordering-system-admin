@@ -517,7 +517,7 @@
     "kitchenPrepCollection": "Abholbereit in (Minuten)",
     "kitchenPrepDineIn": "Tischbestellungen fertig in (Minuten)",
     "minOrderTitle": "Mindestbestellwert",
-    "minOrderLabel": "Mindestbestellwert",
+    "minOrderLabel": "Mindestbestellwert ({{symbol}})",
     "minOrderHelp": "Gilt für Abhol- und Tischbestellungen. Für die Lieferung gilt der je Postleitzahl festgelegte Mindestbestellwert in der Karte „Lieferung“ weiter unten.",
     "minOrderSave": "Speichern",
     "minOrderSaved": "Gespeichert.",
