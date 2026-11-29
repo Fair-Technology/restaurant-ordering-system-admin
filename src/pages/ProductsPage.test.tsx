@@ -11,11 +11,12 @@ vi.mock('react-i18next', () => ({
     i18n: { language: 'en' },
   }),
 }));
-const { toastSuccess, toastError, setCategoryDishOrderMock, dragEvent } = vi.hoisted(() => ({
+const { toastSuccess, toastError, setCategoryDishOrderMock, dragEvent, setAvailableMock } = vi.hoisted(() => ({
   toastSuccess: vi.fn(),
   toastError: vi.fn(),
   setCategoryDishOrderMock: vi.fn(),
   dragEvent: { current: null as unknown },
+  setAvailableMock: vi.fn(),
 }));
 vi.mock('../contexts/ToastContext', () => ({ useToast: () => ({ success: toastSuccess, error: toastError }) }));
 vi.mock('../services/dishOrderApi', () => ({
@@ -40,7 +41,7 @@ vi.mock('@dnd-kit/core', async () => {
   };
 });
 vi.mock('../features/menu/useSetAvailable', () => ({
-  useSetAvailable: () => ({ setAvailable: vi.fn(), isPending: () => false }),
+  useSetAvailable: () => ({ setAvailable: setAvailableMock, isPending: () => false }),
 }));
 vi.mock('../features/menu/useUploadProductImage', () => ({ useUploadProductImage: () => vi.fn() }));
 vi.mock('../features/menu/useShopReferenceLists', () => ({ useShopReferenceLists: () => ({ refs: {} }) }));
@@ -49,6 +50,8 @@ const products = [
   { id: 'p1', name: 'Margherita', categories: [{ id: 'c1', name: 'Pizza', sortOrder: 1 }], isAvailable: true },
   { id: 'p2', name: 'Tiramisu', categories: [{ id: 'c1', name: 'Pizza', sortOrder: 1 }], isAvailable: true },
   { id: 'p3', name: 'Cola', categories: [], isAvailable: true },
+  { id: 'p4', name: 'Falafel Off', categories: [{ id: 'c1', name: 'Pizza', sortOrder: 1 }], isAvailable: false },
+  { id: 'p5', name: 'Smoothie', categories: [{ id: 'c1', name: 'Pizza', sortOrder: 1 }], isAvailable: false, images: [{ id: 'i1', url: 'https://img/smoothie.jpg' }] },
 ];
 vi.mock('../services/api', () => ({
   useGetShopByIdQuery: () => ({ data: { id: 's1', currency: 'EUR', timezone: 'UTC', callerPermissions: ['manage_menu'] } }),
@@ -106,6 +109,7 @@ beforeEach(() => {
   toastSuccess.mockReset();
   toastError.mockReset();
   setCategoryDishOrderMock.mockReset();
+  setAvailableMock.mockReset();
   confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false);
 });
 afterEach(() => {
@@ -262,7 +266,7 @@ describe('ProductsPage dish reordering', () => {
     expect(names()).toEqual(['Margherita', 'Tiramisu']);
     await dragMargheritaPastTiramisu();
     await waitFor(() => expect(names()).toEqual(['Tiramisu', 'Margherita']));
-    expect(setCategoryDishOrderMock).toHaveBeenCalledWith({ shopId: 's1', categoryId: 'c1', body: { productIds: ['p2', 'p1'] } });
+    expect(setCategoryDishOrderMock).toHaveBeenCalledWith({ shopId: 's1', categoryId: 'c1', body: { productIds: ['p4', 'p5', 'p2', 'p1'] } });
     expect(toastSuccess).toHaveBeenCalledWith('dishes.reordered');
     expect(screen.queryByRole('alert')).toBeNull();
   });
@@ -300,6 +304,27 @@ describe('ProductsPage dish reordering', () => {
     fireEvent.click(screen.getByRole('button', { name: /dishes\.filter\.all/ }));
     fireEvent.change(screen.getByLabelText('dishes.search'), { target: { value: 'marg' } });
     expect(handle().getAttribute('aria-disabled')).toBe('true');
+  });
+});
+
+describe('ProductsPage dish list — switching on without a photo', () => {
+  it('blocks switching on a dish with no photo and shows the inline note on that row', () => {
+    renderAt('/shops/s1/dishes');
+    const sw = screen.getByRole('switch', { name: 'dishes.availableFor:Falafel Off' });
+    fireEvent.click(sw);
+    expect(toastError).toHaveBeenCalledWith('products.enableNeedsPhoto:Falafel Off');
+    expect(sw.getAttribute('aria-checked')).toBe('false');
+    expect(setAvailableMock).not.toHaveBeenCalled();
+    expect(within(row('Falafel Off')).getByRole('alert').textContent).toContain('products.enableNeedsPhotoInline');
+  });
+
+  it('switches on a dish that has a photo', () => {
+    renderAt('/shops/s1/dishes');
+    fireEvent.click(screen.getByRole('switch', { name: 'dishes.availableFor:Smoothie' }));
+    expect(setAvailableMock).toHaveBeenCalledTimes(1);
+    expect(setAvailableMock).toHaveBeenCalledWith('p5', true, expect.any(Function), 'Smoothie');
+    expect(toastError).not.toHaveBeenCalled();
+    expect(within(row('Smoothie')).queryByRole('alert')).toBeNull();
   });
 });
 
