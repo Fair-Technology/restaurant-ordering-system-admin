@@ -47,6 +47,7 @@ interface Step4Props {
   removeAddonOption: (groupId: string, optionId: string) => void;
   updateAddonOption: (groupId: string, optionId: string, patch: Partial<AddonOption>) => void;
   refs: GetReferenceListsApiResponse | undefined;
+  currencySymbol: string;
   /** Present only while the translation tab is active: the fields then edit this language's text. */
   translation?: {
     language: MenuLanguage;
@@ -60,7 +61,7 @@ export function Step4Customise({
   addVariantOption, removeVariantOption, updateVariantOption,
   addonGroups, addAddonGroup, removeAddonGroup, updateAddonGroup,
   addAddonOption, removeAddonOption, updateAddonOption,
-  refs, translation,
+  refs, translation, currencySymbol,
 }: Step4Props) {
   const { t } = useTranslation();
   if (translation) {
@@ -129,6 +130,9 @@ export function Step4Customise({
                     className="flex-1"
                   />
                   <CurrencyInput
+                    id={`variant-price-${option.id}`}
+                    label={`${t('variants.extraCharge')} (${currencySymbol})`}
+                    invalid={option.priceDelta < 0}
                     valueCents={option.priceDelta}
                     onChange={(cents) => updateVariantOption(group.id, option.id, { priceDelta: cents })}
                     className="w-24"
@@ -211,6 +215,9 @@ export function Step4Customise({
                     className="flex-1"
                   />
                   <CurrencyInput
+                    id={`addon-price-${option.id}`}
+                    label={`${t('addons.extraCharge')} (${currencySymbol})`}
+                    invalid={option.priceDelta < 0}
                     valueCents={option.priceDelta}
                     onChange={(cents) => updateAddonOption(group.id, option.id, { priceDelta: cents })}
                     className="w-24"

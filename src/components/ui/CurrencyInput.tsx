@@ -18,11 +18,15 @@ interface CurrencyInputProps {
   labelClassName?: string;
   /** Shop's country code, for de-AT/de-CH etc; omitted falls back to the UI-language default (de-DE / en-GB). */
   countryCode?: string | null;
+  id?: string;
+  invalid?: boolean;
+  'aria-describedby'?: string;
 }
 
-export function CurrencyInput({ label, ariaLabel, valueCents, onChange, className = '', labelClassName, countryCode }: CurrencyInputProps) {
+export function CurrencyInput({ label, ariaLabel, valueCents, onChange, className = '', labelClassName, countryCode, id: idProp, invalid, 'aria-describedby': ariaDescribedBy }: CurrencyInputProps) {
   const { i18n } = useTranslation();
-  const id = useId();
+  const generatedId = useId();
+  const id = idProp ?? generatedId;
   // +0 and -0 are the same number, so a typed minus on an all-zero field is remembered here.
   const [negativeZero, setNegativeZero] = useState(false);
   const negative = valueCents !== 0 ? valueCents < 0 : negativeZero;
@@ -67,13 +71,15 @@ export function CurrencyInput({ label, ariaLabel, valueCents, onChange, classNam
       <input
         id={id}
         aria-label={ariaLabel}
+        aria-invalid={invalid ? 'true' : undefined}
+        aria-describedby={ariaDescribedBy}
         type="text"
         inputMode="numeric"
         value={formatted}
         onChange={() => {}}
         onKeyDown={handleKeyDown}
         onPaste={handlePaste}
-        className={`${BASE} ${className}`}
+        className={`${BASE} ${invalid ? 'border-[#b42318] focus:border-[#b42318] focus:ring-[#b42318]/30 ' : ''}${className}`}
       />
     </div>
   );

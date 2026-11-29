@@ -11,6 +11,7 @@ import { useToast } from '../../contexts/ToastContext';
 import {
   emptyGroupForm,
   groupFormFromLibrary,
+  invalidPriceOptionKeys,
   newOptionRow,
   optionGroupBodyFromForm,
   validateGroupForm,
@@ -51,6 +52,7 @@ export function OptionGroupDialog({
   const [errors, setErrors] = useState<string[]>([]);
   const [serverError, setServerError] = useState<string | null>(null);
   const busy = creating || updating;
+  const invalidPriceKeys = invalidPriceOptionKeys(form.options);
   const symbol = formatCents(0, currency, 'en').replace(/[\d.,\s]/g, '');
 
   useEffect(() => {
@@ -76,6 +78,10 @@ export function OptionGroupDialog({
     const found = validateGroupForm(form);
     setErrors(found);
     setServerError(null);
+    if (found.includes('priceInvalid')) {
+      const keys = invalidPriceOptionKeys(form.options);
+      document.getElementById(`option-price-${keys[0]}`)?.focus();
+    }
     if (found.length > 0) return;
     const body = optionGroupBodyFromForm(form);
     try {
@@ -200,11 +206,15 @@ export function OptionGroupDialog({
                 <h3 className="mb-2 text-[13px] font-semibold text-[#4a413b]">{t('optionGroups.options')}</h3>
                 <ul className="space-y-2">
                   {form.options.map((o) => (
-                    <li key={o.key} className="flex items-end gap-2">
-                      <div className="min-w-0 flex-1">
+                    <li key={o.key} className="flex flex-wrap items-end gap-2 sm:flex-nowrap">
+                      <div className="min-w-[10rem] flex-1">
                         <MyInput
-                          aria-label={t('optionGroups.optionName')}
-                          placeholder={t('optionGroups.namePlaceholder')}
+                          label={t('optionGroups.name')}
+                          placeholder={
+                            form.kind === 'variant'
+                              ? t('optionGroups.optionNamePlaceholderVariant')
+                              : t('optionGroups.optionNamePlaceholderAddon')
+                          }
                           value={o.name}
                           onChange={(e) => patchOption(o.key, { name: e.target.value })}
                         />
@@ -212,7 +222,7 @@ export function OptionGroupDialog({
                       {form.kind === 'addon' && (
                         <div className="w-32 flex-shrink-0">
                           <MyInput
-                            aria-label={t('optionGroups.category')}
+                            label={t('optionGroups.category')}
                             placeholder={t('optionGroups.categoryPlaceholder')}
                             maxLength={40}
                             value={o.category ?? ''}
@@ -222,10 +232,18 @@ export function OptionGroupDialog({
                       )}
                       <div className="w-28 flex-shrink-0">
                         <CurrencyInput
-                          label={`${t('optionGroups.priceDelta')} (${symbol})`}
+                          id={`option-price-${o.key}`}
+                          label={`${t('optionGroups.extraCharge')} (${symbol})`}
                           valueCents={o.priceDelta}
                           onChange={(cents) => patchOption(o.key, { priceDelta: cents })}
+                          invalid={invalidPriceKeys.includes(o.key)}
+                          aria-describedby={invalidPriceKeys.includes(o.key) ? `option-price-error-${o.key}` : undefined}
                         />
+                        {invalidPriceKeys.includes(o.key) && (
+                          <p id={`option-price-error-${o.key}`} role="alert" className="mt-1 text-xs text-[#b42318]">
+                            {t('optionGroups.priceInvalid')}
+                          </p>
+                        )}
                       </div>
                       <button
                         type="button"
@@ -240,7 +258,6 @@ export function OptionGroupDialog({
                 </ul>
                 {fieldError('optionRequired')}
                 {fieldError('optionNameRequired')}
-                {fieldError('priceInvalid')}
                 <MyButton
                   type="button"
                   variant="secondary"
