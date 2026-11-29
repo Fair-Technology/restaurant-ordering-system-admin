@@ -49,14 +49,7 @@ const BASE_FEATURE_KEYS = [
   'subscription.featureDashboard',
   'subscription.featureEmailNotifications',
   'subscription.featureBasicAnalytics',
-];
-
-// Extra features unlocked on paid plans
-const PAID_FEATURE_KEYS = [
   'subscription.featureBranding',
-  'subscription.featureAdvancedAnalytics',
-  'subscription.featureMultiStaff',
-  'subscription.featurePrioritySupport',
 ];
 
 function formatLimitKey(key: string): string {
@@ -128,12 +121,11 @@ export function PlanCard({
     }
   }
 
-  const limitFeatures = plan.limits.map(
-    (l) => `${l.value === -1 ? t('subscription.unlimited') : l.value.toLocaleString(i18n.language)} ${limitKeyLabel(l.key, t)}`,
-  );
-  const staticFeatures = (
-    isFree ? BASE_FEATURE_KEYS : [...BASE_FEATURE_KEYS, ...PAID_FEATURE_KEYS]
-  ).map((k) => t(k));
+  const limitFeatures = plan.limits.map((l) => {
+    const text = `${l.value === -1 ? t('subscription.unlimited') : l.value.toLocaleString(i18n.language)} ${limitKeyLabel(l.key, t)}`;
+    return text.charAt(0).toUpperCase() + text.slice(1);
+  });
+  const staticFeatures = BASE_FEATURE_KEYS.map((k) => t(k));
   const features = limitFeatures.length > 0 ? [...limitFeatures, ...staticFeatures] : staticFeatures;
 
   return (
