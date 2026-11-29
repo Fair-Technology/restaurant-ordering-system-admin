@@ -1265,6 +1265,8 @@
       "groupReady": "Fertig & unterwegs",
       "finishedTodayTitle": "Heute abgeschlossen ({{count}})",
       "emptyNew": "Keine neuen Bestellungen – Sie hören einen Ton, sobald eine kommt.",
+      "emptyNewSoundOff": "Der Ton ist aus. Sie hören neue Bestellungen nicht.",
+      "turnSoundOn": "Ton einschalten",
       "emptyWork": "Gerade nichts in Arbeit.",
       "emptyReady": "Nichts wartet auf Abholung.",
       "noMatch": "Keine Bestellung passt zu Ihrer Suche.",

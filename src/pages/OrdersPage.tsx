@@ -34,6 +34,7 @@ import { Drawer } from '../components/ui/Drawer';
 import { MySpinner } from '../components/ui/MySpinner';
 import { OrderAdvanceButton } from '../components/ui/OrderAdvanceButton';
 import { PendingButton } from '../components/ui/PendingButton';
+import { NewEmpty } from '../components/orders/NewEmpty';
 import { AgeRestrictedBadge, ModeBadge, StateBadge } from '../components/orders/OrderBadges';
 import { OrderBoard } from '../components/orders/OrderBoard';
 import { OrderDetail, type DetailKind } from '../components/orders/OrderDetail';
@@ -570,8 +571,12 @@ export function OrdersPage() {
     );
   };
 
-  const groupText: Record<LiveGroupKey, { title: string; hint: string; empty: string }> = {
-    new: { title: t('orders.live.groupNew'), hint: t('orders.live.groupNewHint'), empty: t('orders.live.emptyNew') },
+  const groupText: Record<LiveGroupKey, { title: string; hint: string; empty: ReactNode }> = {
+    new: {
+      title: t('orders.live.groupNew'),
+      hint: t('orders.live.groupNewHint'),
+      empty: <NewEmpty soundOn={queue.soundOn} soundEnabling={queue.soundEnabling} onTurnSoundOn={() => void turnSoundOn()} />,
+    },
     work: { title: t('orders.live.groupWork'), hint: t('orders.live.groupWorkHint'), empty: t('orders.live.emptyWork') },
     ready: { title: t('orders.live.groupReady'), hint: '', empty: t('orders.live.emptyReady') },
   };
