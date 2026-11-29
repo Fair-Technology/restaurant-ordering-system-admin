@@ -19,9 +19,11 @@ import { OptionGroupDialog } from '../components/menu/OptionGroupDialog';
 import { formatCents } from '../utils/money';
 import { usePageTitle } from '../features/layout/usePageTitle';
 import {
+  availabilityLabelKey,
   defaultGroupOpen,
   filterGroupsByKind,
   parseKindFilter,
+  priceDeltaLabelKey,
   unavailableOptionCount,
   type OptionGroupKindFilter,
 } from '../features/menu/optionGroupLibrary';
@@ -144,13 +146,14 @@ function GroupCard({
           {group.options.map((o) => {
             const labelId = `option-name-${o.id}`;
             return (
-              <li key={o.id} className="flex items-center gap-3 border-b border-line-soft px-4 py-2.5 last:border-b-0">
+              <li key={o.id} className="flex items-center gap-2 border-b border-line-soft px-4 py-2.5 last:border-b-0 sm:gap-3">
                 <span id={labelId} className={`min-w-0 flex-1 truncate text-sm font-semibold ${o.isAvailable ? '' : 'text-[#8a7f77]'}`}>
                   {o.name}
                 </span>
                 <span className="flex-shrink-0 text-[13px] text-muted">
-                  {o.priceDelta > 0 ? `+${formatCents(o.priceDelta, currency, i18n.language)}` : '–'}
+                  {priceDeltaLabelKey(o.priceDelta) ? t('optionGroups.noExtraCharge') : `+${formatCents(o.priceDelta, currency, i18n.language)}`}
                 </span>
+                <span className="flex-shrink-0 text-xs text-muted">{t(`optionGroups.${availabilityLabelKey(o.isAvailable)}`)}</span>
                 <MySwitch
                   checked={o.isAvailable}
                   onChange={() => toggle(o.id, o.isAvailable)}

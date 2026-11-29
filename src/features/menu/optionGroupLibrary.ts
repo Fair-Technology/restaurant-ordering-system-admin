@@ -152,3 +152,13 @@ export function defaultGroupOpen(_optionCount: number): boolean {
 export function unavailableOptionCount(options: ReadonlyArray<{ isAvailable: boolean }>): number {
   return options.filter((o) => !o.isAvailable).length;
 }
+
+/** i18n key (under `optionGroups`) for a free option's price cell, or null when the option has a priced delta. */
+export function priceDeltaLabelKey(priceDelta: number): 'noExtraCharge' | null {
+  return priceDelta === 0 ? 'noExtraCharge' : null;
+}
+
+/** i18n key (under `optionGroups`) for the visible label beside an option's availability switch. */
+export function availabilityLabelKey(isAvailable: boolean): 'available' | 'unavailable' {
+  return isAvailable ? 'available' : 'unavailable';
+}

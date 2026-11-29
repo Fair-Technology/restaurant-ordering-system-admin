@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { ShopOptionGroupDto } from '../../services/api';
 import {
+  availabilityLabelKey,
   defaultGroupOpen,
+  priceDeltaLabelKey,
   emptyGroupForm,
   filterGroupsByKind,
   parseKindFilter,
@@ -187,5 +189,22 @@ describe('withReorderedExtras', () => {
   });
   it('is a no-op for an unchanged order with only extras', () => {
     expect(withReorderedExtras(['a', 'b'], ['a', 'b'])).toEqual(['a', 'b']);
+  });
+});
+
+describe('priceDeltaLabelKey', () => {
+  it('labels a free option "noExtraCharge"', () => {
+    expect(priceDeltaLabelKey(0)).toBe('noExtraCharge');
+  });
+  it('returns null for priced options', () => {
+    expect(priceDeltaLabelKey(150)).toBeNull();
+    expect(priceDeltaLabelKey(1)).toBeNull();
+  });
+});
+
+describe('availabilityLabelKey', () => {
+  it('maps the availability flag to the switch label key', () => {
+    expect(availabilityLabelKey(true)).toBe('available');
+    expect(availabilityLabelKey(false)).toBe('unavailable');
   });
 });
