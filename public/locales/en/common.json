@@ -517,7 +517,7 @@
     "kitchenPrepCollection": "Ready for collection in (minutes)",
     "kitchenPrepDineIn": "Table orders ready in (minutes)",
     "minOrderTitle": "Minimum order",
-    "minOrderLabel": "Minimum order",
+    "minOrderLabel": "Minimum order ({{symbol}})",
     "minOrderHelp": "Applies to pickup and dine-in orders. Delivery uses the minimum set per postcode in the Delivery card below.",
     "minOrderSave": "Save",
     "minOrderSaved": "Saved.",

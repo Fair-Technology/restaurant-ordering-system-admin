@@ -5,6 +5,7 @@ import { useUpdateShopMutation } from '../../services/api';
 import { Section } from '../layout/Page';
 import { MyButton } from '../ui/MyButton';
 import { CurrencyInput } from '../ui/CurrencyInput';
+import { getCurrencySymbolOrDefault } from '../../utils/currency';
 
 interface Props {
   shop: GetShopResultDto;
@@ -35,10 +36,11 @@ export function MinOrderCard({ shop, onRefetch }: Props) {
     <Section title={t('shops.minOrderTitle')} description={t('shops.minOrderHelp')} padded>
       <div className="space-y-4">
         <CurrencyInput
-          label={t('shops.minOrderLabel')}
+          label={t('shops.minOrderLabel', { symbol: getCurrencySymbolOrDefault(shop.currency) })}
           valueCents={current}
           onChange={(cents) => setValueCents(Math.max(0, cents))}
           countryCode={shop.countryCode}
+          labelClassName="text-[13px] font-semibold text-[#4a413b]"
         />
         {message && (
           <p className={`text-sm ${message.kind === 'saved' ? 'text-[#1d5a32]' : 'text-[#b42318]'}`}>{message.text}</p>
