@@ -14,7 +14,7 @@ vi.mock('react-i18next', () => ({
     i18n: { language: h.lang },
   }),
 }));
-vi.mock('../contexts/ToastContext', () => ({ useToast: () => ({ success: vi.fn(), error: vi.fn() }) }));
+vi.mock('../contexts/ToastContext', () => ({ useToast: () => ({ success: h.toastSuccess, error: vi.fn() }) }));
 vi.mock('../features/menu/useShopReferenceLists', () => ({ useShopReferenceLists: () => ({ refs: undefined }) }));
 vi.mock('../features/layout/usePageTitle', () => ({ usePageTitle: () => undefined }));
 vi.mock('qrcode.react', () => ({ QRCodeCanvas: () => <canvas data-testid="qr" /> }));
@@ -28,14 +28,14 @@ const shop = {
   callerPermissions: ['manage_shop'],
   openingHours: { mon: [{ open: '09:00', close: '17:00' }], tue: [{ open: '09:00', close: '17:00' }] },
 };
-const h = vi.hoisted(() => ({ refetch: () => {}, lang: 'en', library: [] as unknown[], shop: null as unknown, updateShop: null as unknown as ReturnType<typeof vi.fn>, requestAddress: null as unknown as ReturnType<typeof vi.fn>, rejectAddress: null as unknown as ReturnType<typeof vi.fn> }));
+const h = vi.hoisted(() => ({ toastSuccess: vi.fn(), logoUrl: null as unknown as ReturnType<typeof vi.fn>, setLogo: null as unknown as ReturnType<typeof vi.fn>, refetch: () => {}, lang: 'en', library: [] as unknown[], shop: null as unknown, updateShop: null as unknown as ReturnType<typeof vi.fn>, requestAddress: null as unknown as ReturnType<typeof vi.fn>, rejectAddress: null as unknown as ReturnType<typeof vi.fn> }));
 vi.mock('../services/api', () => {
   const mut = () => [vi.fn(), { isLoading: false }];
   return {
     useGetShopByIdQuery: () => ({ data: h.shop, isLoading: false, isError: false, refetch: () => h.refetch() }),
     useUpdateShopMutation: () => [h.updateShop, { isLoading: false }],
-    useGenerateShopLogoUploadUrlMutation: mut,
-    useSetShopLogoMutation: mut,
+    useGenerateShopLogoUploadUrlMutation: () => [h.logoUrl, { isLoading: false }],
+    useSetShopLogoMutation: () => [h.setLogo, { isLoading: false }],
     useRemoveShopLogoMutation: mut,
     useGenerateShopCoverImageUploadUrlMutation: mut,
     useSetShopCoverImageMutation: mut,
@@ -92,6 +92,10 @@ beforeEach(() => {
   h.library = [];
   h.updateShop = vi.fn(() => ({ unwrap: () => Promise.resolve({}) }));
   h.refetch = () => {};
+  h.toastSuccess = vi.fn();
+  h.logoUrl = vi.fn(() => ({ unwrap: () => Promise.resolve({ uploadUrl: 'https://blob/u', imageId: 'i1', blobUrl: 'https://blob/b' }) }));
+  h.setLogo = vi.fn(() => ({ unwrap: () => Promise.resolve({}) }));
+  vi.stubGlobal('fetch', vi.fn(() => Promise.resolve({ ok: true })));
 });
 afterEach(() => {
   cleanup();
@@ -150,6 +154,34 @@ describe('ShopSettingsPage sections', () => {
     headings('look', [en.shops.logo, en.shops.coverImage, en.shops.accentTitle, en.shops.menuLanguagesTitle]);
     headings('hours', [en.shops.openingHours]);
     headings('pay', [en.shops.taxClassesTitle]);
+  });
+
+  describe('logo autosave', () => {
+    const pick = () => {
+      const input = screen.getByLabelText(en.shops.uploadLogoFile) as HTMLInputElement;
+      fireEvent.change(input, { target: { files: [new File(['x'], 'logo.png', { type: 'image/png' })] } });
+    };
+
+    it('has no Upload Logo submit button', () => {
+      renderAt('/shops/s1/settings?section=look');
+      expect(screen.queryByRole('button', { name: /upload logo/i })).toBeNull();
+    });
+
+    it('saves at once when a file is chosen and toasts success', async () => {
+      renderAt('/shops/s1/settings?section=look');
+      pick();
+      await waitFor(() => expect(h.setLogo).toHaveBeenCalled());
+      expect(h.logoUrl).toHaveBeenCalledWith({ shopId: 's1', body: { contentType: 'image/png' } });
+      await waitFor(() => expect(h.toastSuccess).toHaveBeenCalledWith(en.shops.logoSaved));
+    });
+
+    it('shows an error and no success toast when the upload fails', async () => {
+      h.logoUrl = vi.fn(() => ({ unwrap: () => Promise.reject(new Error('boom')) }));
+      renderAt('/shops/s1/settings?section=look');
+      pick();
+      expect(await screen.findByText(en.shops.failedToUploadLogo)).toBeTruthy();
+      expect(h.toastSuccess).not.toHaveBeenCalled();
+    });
   });
 
   it('hides "Choose from our images" when the library is empty', () => {
