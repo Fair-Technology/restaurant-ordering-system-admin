@@ -167,3 +167,35 @@ export function validLabel(c: Pick<DiscountCodeDto, 'validFrom' | 'validUntil'>)
   if (c.validUntil) return { kind: 'until', date: c.validUntil };
   return { kind: 'always' };
 }
+
+// whole number inside [lo, hi], else null
+export function wholeBetween(text: string, lo: number, hi: number): number | null {
+  const s = text.trim();
+  return /^\d+$/.test(s) && Number(s) >= lo && Number(s) <= hi ? Number(s) : null;
+}
+
+export interface LoyaltyFieldErrors {
+  everyOrders?: boolean;
+  reward?: boolean;
+  validDays?: boolean;
+}
+
+export type LoyaltyFormResult =
+  | { everyOrders: number; rewardCents: number; validDays: number }
+  | { errors: LoyaltyFieldErrors };
+
+/** Validates all three loyalty fields at once and reports every bad one. */
+export function parseLoyaltyForm(everyOrders: string, reward: string, validDays: string): LoyaltyFormResult {
+  const every = wholeBetween(everyOrders, 2, 20);
+  const cents = parseAmountToCents(reward);
+  const days = wholeBetween(validDays, 7, 365);
+  const rewardOk = cents !== null && cents >= 100 && cents <= 5000;
+  if (every !== null && rewardOk && days !== null) {
+    return { everyOrders: every, rewardCents: cents, validDays: days };
+  }
+  const errors: LoyaltyFieldErrors = {};
+  if (every === null) errors.everyOrders = true;
+  if (!rewardOk) errors.reward = true;
+  if (days === null) errors.validDays = true;
+  return { errors };
+}

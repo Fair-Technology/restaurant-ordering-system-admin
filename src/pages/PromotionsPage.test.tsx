@@ -19,9 +19,13 @@ vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: translate, i18n: { language: 'en' } }),
 }));
 vi.mock('../features/layout/usePageTitle', () => ({ usePageTitle: () => {} }));
-vi.mock('../contexts/ToastContext', () => ({ useToast: () => ({ success: vi.fn(), error: vi.fn() }) }));
 
 const m = vi.hoisted(() => ({
+  toast: { success: vi.fn(), error: vi.fn() },
+  loyaltyToggle: vi.fn(),
+  loyaltySave: vi.fn(),
+  loyaltyCalls: { n: 0 },
+  loyaltyPending: { current: false },
   createCode: vi.fn(),
   setActive: vi.fn(),
   switching: { current: { isLoading: false, originalArgs: undefined as unknown } },
@@ -29,6 +33,7 @@ const m = vi.hoisted(() => ({
   vouchers: { current: { data: undefined as unknown, isLoading: false, isError: false } },
   promotions: { current: { data: undefined as unknown, isLoading: false, isError: false } },
 }));
+vi.mock('../contexts/ToastContext', () => ({ useToast: () => m.toast }));
 vi.mock('../services/api', () => ({
   useGetShopByIdQuery: () => m.shop.current,
 }));
@@ -40,7 +45,12 @@ vi.mock('../services/promotionsApi', () => ({
     (...a: unknown[]) => ({ unwrap: () => m.setActive(...a) }),
     m.switching.current,
   ],
-  useUpdateLoyaltyMutation: () => [vi.fn(), { isLoading: false }],
+  // LoyaltyCard calls this hook twice per render: 1st = switch, 2nd = Save.
+  useUpdateLoyaltyMutation: () => {
+    const isSwitch = m.loyaltyCalls.n++ % 2 === 0;
+    const fn = isSwitch ? m.loyaltyToggle : m.loyaltySave;
+    return [(...a: unknown[]) => ({ unwrap: () => fn(...a) }), { isLoading: isSwitch && m.loyaltyPending.current }];
+  },
 }));
 
 const code = (id: string, name: string, over: Record<string, unknown> = {}) => ({
@@ -85,6 +95,12 @@ const rowsText = () =>
     .map((r) => r.textContent ?? '');
 
 beforeEach(() => {
+  m.toast.success.mockReset();
+  m.toast.error.mockReset();
+  m.loyaltyToggle.mockReset().mockResolvedValue({});
+  m.loyaltySave.mockReset().mockResolvedValue({});
+  m.loyaltyCalls.n = 0;
+  m.loyaltyPending.current = false;
   m.createCode.mockReset().mockResolvedValue({});
   m.setActive.mockReset().mockResolvedValue({});
   m.switching.current = { isLoading: false, originalArgs: undefined };
@@ -340,5 +356,109 @@ describe('PromotionsPage', () => {
       expect(text).not.toContain('diner@example.com');
       expect(text).not.toContain('Hannah');
     });
+  });
+});
+
+describe('loyalty switch', () => {
+  const setLoyalty = (over: Record<string, unknown>) => {
+    m.promotions.current = { data: { codes: [], loyalty: { ...loyalty, ...over } }, isLoading: false, isError: false };
+  };
+  const sw = () => screen.getByRole('switch', { name: en.promotions.loyaltyEnabled });
+  const everyInput = () => screen.getByLabelText(en.promotions.everyOrders) as HTMLInputElement;
+
+  it('switching on sends the shown values with enabled: true', async () => {
+    renderPage();
+    fireEvent.click(sw());
+    await waitFor(() =>
+      expect(m.loyaltyToggle).toHaveBeenCalledWith({
+        shopId: 's1',
+        body: { enabled: true, everyOrders: 5, rewardCents: 500, validDays: 30 },
+      }),
+    );
+    expect(m.toast.success).toHaveBeenCalledWith(en.promotions.loyaltyTurnedOn);
+  });
+
+  it('switching off sends only enabled: false', async () => {
+    setLoyalty({ enabled: true });
+    renderPage();
+    fireEvent.click(sw());
+    await waitFor(() => expect(m.loyaltyToggle).toHaveBeenCalledWith({ shopId: 's1', body: { enabled: false } }));
+    expect(m.toast.success).toHaveBeenCalledWith(en.promotions.loyaltyTurnedOff);
+  });
+
+  it('switching on with an invalid stored value is blocked, errors inline, switch stays off', () => {
+    setLoyalty({ everyOrders: 21 });
+    renderPage();
+    fireEvent.click(sw());
+    expect(m.loyaltyToggle).not.toHaveBeenCalled();
+    expect(screen.getByText(en.promotions.everyOrdersInvalid)).toBeTruthy();
+    expect(everyInput().getAttribute('aria-invalid')).toBe('true');
+    expect(sw().getAttribute('aria-checked')).toBe('false');
+    fireEvent.change(everyInput(), { target: { value: '5' } });
+    expect(screen.queryByText(en.promotions.everyOrdersInvalid)).toBeNull();
+    fireEvent.click(sw());
+    expect(m.loyaltyToggle).toHaveBeenCalledWith({
+      shopId: 's1',
+      body: { enabled: true, everyOrders: 5, rewardCents: 500, validDays: 30 },
+    });
+  });
+
+  it('shows one error per bad field on Save', () => {
+    setLoyalty({ enabled: true });
+    renderPage();
+    fireEvent.change(everyInput(), { target: { value: '1' } });
+    fireEvent.change(screen.getByLabelText(en.promotions.validDays), { target: { value: '1000' } });
+    fireEvent.click(screen.getByRole('button', { name: en.promotions.loyaltySave }));
+    expect(screen.getAllByRole('alert').map((a) => a.textContent)).toEqual([
+      en.promotions.everyOrdersInvalid,
+      en.promotions.validDaysInvalid,
+    ]);
+  });
+
+  it('status hint and switch both follow loyalty.enabled', () => {
+    renderPage();
+    expect(sw().getAttribute('aria-checked')).toBe('false');
+    expect(screen.getByText(en.promotions.loyaltyStatusOff)).toBeTruthy();
+    cleanup();
+    m.loyaltyCalls.n = 0;
+    setLoyalty({ enabled: true });
+    renderPage();
+    expect(sw().getAttribute('aria-checked')).toBe('true');
+    expect(screen.queryByText(en.promotions.loyaltyStatusOff)).toBeNull();
+  });
+
+  it('a failed toggle toasts an error and the switch stays at the server value', async () => {
+    m.loyaltyToggle.mockRejectedValue(new Error('boom'));
+    renderPage();
+    fireEvent.click(sw());
+    await waitFor(() => expect(m.toast.error).toHaveBeenCalled());
+    expect(sw().getAttribute('aria-checked')).toBe('false');
+    expect(m.toast.success).not.toHaveBeenCalled();
+  });
+
+  it('shows the Save button and fields only while on', () => {
+    renderPage();
+    expect(screen.queryByRole('button', { name: en.promotions.loyaltySave })).toBeNull();
+    expect(screen.queryByLabelText(en.promotions.everyOrders)).toBeNull();
+    cleanup();
+    m.loyaltyCalls.n = 0;
+    setLoyalty({ enabled: true });
+    renderPage();
+    expect(screen.getByRole('button', { name: en.promotions.loyaltySave })).toBeTruthy();
+    expect(everyInput()).toBeTruthy();
+  });
+
+  it('Save sends only the three values, no enabled key', async () => {
+    setLoyalty({ enabled: true });
+    renderPage();
+    fireEvent.change(everyInput(), { target: { value: '7' } });
+    fireEvent.click(screen.getByRole('button', { name: en.promotions.loyaltySave }));
+    await waitFor(() =>
+      expect(m.loyaltySave).toHaveBeenCalledWith({
+        shopId: 's1',
+        body: { everyOrders: 7, rewardCents: 500, validDays: 30 },
+      }),
+    );
+    expect(m.toast.success).toHaveBeenCalledWith(en.promotions.loyaltySaved);
   });
 });

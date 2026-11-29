@@ -3,12 +3,11 @@ import { useTranslation } from 'react-i18next';
 import type { GetShopResultDto } from '../../services/api';
 import { useUpdateLoyaltyMutation, type LoyaltyRuleDto } from '../../services/promotionsApi';
 import { useToast } from '../../contexts/ToastContext';
-import { parseAmountToCents } from '../../features/orders/refunds';
 import { MyButton } from '../ui/MyButton';
 import { Section } from '../layout/Page';
 import { MySwitch } from '../ui/MySwitch';
 import { formatCents } from '../../utils/money';
-import { loyaltyStatus } from '../../features/promotions/promotions';
+import { loyaltyStatus, parseLoyaltyForm, type LoyaltyFieldErrors } from '../../features/promotions/promotions';
 import { MyInput } from '../ui/MyInput';
 import { formatShopDate } from '../../utils/locale';
 import { translateServerError } from '../../features/api/serverErrorMessage';
@@ -19,42 +18,65 @@ interface LoyaltyCardProps {
   loyalty: LoyaltyRuleDto;
 }
 
-// whole number inside [lo, hi], else null
-function wholeBetween(text: string, lo: number, hi: number): number | null {
-  const s = text.trim();
-  return /^\d+$/.test(s) && Number(s) >= lo && Number(s) <= hi ? Number(s) : null;
-}
+const ERROR_CLASS = 'border-[#b42318] focus:border-[#b42318] focus:ring-[#b42318]/30';
 
 export function LoyaltyCard({ shopId, shop, loyalty }: LoyaltyCardProps) {
   const { t, i18n } = useTranslation();
   const toast = useToast();
+  // Two instances so the switch and Save each track their own in-flight state.
+  const [toggleLoyalty, { isLoading: switchPending }] = useUpdateLoyaltyMutation();
   const [updateLoyalty, { isLoading }] = useUpdateLoyaltyMutation();
   const decimalSeparator = i18n.language.startsWith('de') ? ',' : '.';
-  const [enabled, setEnabled] = useState(loyalty.enabled);
   const [everyOrders, setEveryOrders] = useState(String(loyalty.everyOrders));
   const [reward, setReward] = useState((loyalty.rewardCents / 100).toFixed(2).replace('.', decimalSeparator));
   const [validDays, setValidDays] = useState(String(loyalty.validDays));
-  const [invalid, setInvalid] = useState(false);
+  const [errors, setErrors] = useState<LoyaltyFieldErrors>({});
+
+  // Fields are normally hidden while off; show them if a blocked switch-on has errors to display.
+  const hasErrors = Object.values(errors).some(Boolean);
+  const clearError = (field: keyof LoyaltyFieldErrors) =>
+    setErrors((prev) => (prev[field] ? { ...prev, [field]: undefined } : prev));
+
+  const toggle = async (next: boolean) => {
+    let body: Partial<Omit<LoyaltyRuleDto, 'since'>> = { enabled: false };
+    if (next) {
+      const parsed = parseLoyaltyForm(everyOrders, reward, validDays);
+      if ('errors' in parsed) {
+        setErrors(parsed.errors);
+        return;
+      }
+      setErrors({});
+      body = { enabled: true, ...parsed };
+    }
+    try {
+      await toggleLoyalty({ shopId, body }).unwrap();
+      toast.success(t(next ? 'promotions.loyaltyTurnedOn' : 'promotions.loyaltyTurnedOff'));
+    } catch (err) {
+      toast.error(translateServerError(err, t, t('promotions.saveFailed')));
+    }
+  };
 
   const save = async () => {
-    const every = wholeBetween(everyOrders, 2, 20);
-    const rewardCents = parseAmountToCents(reward);
-    const days = wholeBetween(validDays, 7, 365);
-    if (every === null || rewardCents === null || rewardCents < 100 || rewardCents > 5000 || days === null) {
-      setInvalid(true);
+    const parsed = parseLoyaltyForm(everyOrders, reward, validDays);
+    if ('errors' in parsed) {
+      setErrors(parsed.errors);
       return;
     }
-    setInvalid(false);
+    setErrors({});
     try {
-      await updateLoyalty({
-        shopId,
-        body: { enabled, everyOrders: every, rewardCents, validDays: days },
-      }).unwrap();
+      await updateLoyalty({ shopId, body: parsed }).unwrap();
       toast.success(t('promotions.loyaltySaved'));
     } catch (err) {
       toast.error(translateServerError(err, t, t('promotions.saveFailed')));
     }
   };
+
+  const errorFor = (name: keyof LoyaltyFieldErrors, key: string) =>
+    errors[name] && (
+      <p id={`loyalty-${name}-error`} role="alert" className="text-xs text-[#b42318]">
+        {t(key)}
+      </p>
+    );
 
   const since = loyalty.since
     ? formatShopDate(loyalty.since, i18n.language, shop.countryCode, undefined, shop.timezone ?? 'Europe/Berlin')
@@ -80,30 +102,77 @@ export function LoyaltyCard({ shopId, shop, loyalty }: LoyaltyCardProps) {
           <span id="loyalty-enabled-label" className="text-sm font-semibold">
             {t('promotions.loyaltyEnabled')}
           </span>
-          <MySwitch checked={enabled} onChange={setEnabled} labelledBy="loyalty-enabled-label" />
+          <MySwitch checked={loyalty.enabled}
+            onChange={toggle}
+            isPending={switchPending}
+            labelledBy="loyalty-enabled-label"
+          />
         </div>
       }
       description={t('promotions.loyaltyHelp')}
       padded
     >
       <div className="space-y-4">
-        {enabled ? (
+        {loyalty.enabled || hasErrors ? (
           <>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-              <MyInput label={t('promotions.everyOrders')} hint={t('promotions.everyOrdersHint')} value={everyOrders} onChange={(e) => setEveryOrders(e.target.value)} />
-              <MyInput label={t('promotions.reward')} hint={t('promotions.rewardHint')} value={reward} onChange={(e) => setReward(e.target.value)} />
-              <MyInput label={t('promotions.validDays')} hint={t('promotions.validDaysHint')} value={validDays} onChange={(e) => setValidDays(e.target.value)} />
+              <div className="space-y-1.5">
+                <MyInput
+                  label={t('promotions.everyOrders')}
+                  hint={t('promotions.everyOrdersHint')}
+                  value={everyOrders}
+                  onChange={(e) => {
+                    setEveryOrders(e.target.value);
+                    clearError('everyOrders');
+                  }}
+                  aria-invalid={errors.everyOrders ? 'true' : undefined}
+                  aria-describedby={errors.everyOrders ? 'loyalty-everyOrders-error' : undefined}
+                  className={errors.everyOrders ? ERROR_CLASS : ''}
+                />
+                {errorFor('everyOrders', 'promotions.everyOrdersInvalid')}
+              </div>
+              <div className="space-y-1.5">
+                <MyInput
+                  label={t('promotions.reward')}
+                  hint={t('promotions.rewardHint')}
+                  value={reward}
+                  onChange={(e) => {
+                    setReward(e.target.value);
+                    clearError('reward');
+                  }}
+                  aria-invalid={errors.reward ? 'true' : undefined}
+                  aria-describedby={errors.reward ? 'loyalty-reward-error' : undefined}
+                  className={errors.reward ? ERROR_CLASS : ''}
+                />
+                {errorFor('reward', 'promotions.rewardInvalid')}
+              </div>
+              <div className="space-y-1.5">
+                <MyInput
+                  label={t('promotions.validDays')}
+                  hint={t('promotions.validDaysHint')}
+                  value={validDays}
+                  onChange={(e) => {
+                    setValidDays(e.target.value);
+                    clearError('validDays');
+                  }}
+                  aria-invalid={errors.validDays ? 'true' : undefined}
+                  aria-describedby={errors.validDays ? 'loyalty-validDays-error' : undefined}
+                  className={errors.validDays ? ERROR_CLASS : ''}
+                />
+                {errorFor('validDays', 'promotions.validDaysInvalid')}
+              </div>
             </div>
-            {since && <p className="text-xs text-muted">{t('promotions.loyaltySince', { date: since })}</p>}
+            {loyalty.enabled && since && <p className="text-xs text-muted">{t('promotions.loyaltySince', { date: since })}</p>}
           </>
         ) : (
           <p className="text-[13px] text-muted">{t('promotions.loyaltyOffNote')}</p>
         )}
         <p className="text-[13px] text-muted">{t('promotions.loyaltyConsentNote')}</p>
-        {invalid && <p role="alert" className="text-sm text-[#b42318]">{t('promotions.loyaltyInvalid')}</p>}
-        <MyButton type="button" isPending={isLoading} onClick={save}>
-          {t('promotions.loyaltySave')}
-        </MyButton>
+        {loyalty.enabled && (
+          <MyButton type="button" isPending={isLoading} onClick={save}>
+            {t('promotions.loyaltySave')}
+          </MyButton>
+        )}
       </div>
     </Section>
   );
