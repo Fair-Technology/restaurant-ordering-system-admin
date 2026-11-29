@@ -177,14 +177,35 @@ describe('ShopSettingsPage sections', () => {
       renderAt('/shops/s1/settings?section=look');
       expect(lookImg()?.src).toBe('https://cdn/default.jpg');
       expect(screen.getByText(en.shops.coverDefaultNote)).toBeTruthy();
+      expect(screen.getByText(en.shops.coverDefaultLabel)).toBeTruthy();
+      expect(screen.getByRole('button', { name: en.shops.addCoverPhoto })).toBeTruthy();
     });
 
-    it('keeps the empty placeholder, with no note, when there is no default either', () => {
+    it('falls back to the bundled default photo, labelled, when there is no platform default either', () => {
       h.shop = { ...shop, branding: null };
       renderAt('/shops/s1/settings?section=look');
-      expect(lookImg()).toBeNull();
-      expect(screen.getByText(en.shops.coverImagePlaceholder)).toBeTruthy();
-      expect(screen.queryByText(en.shops.coverDefaultNote)).toBeNull();
+      expect(lookImg()?.getAttribute('src')).toBeTruthy();
+      expect(screen.queryByText(en.shops.coverImagePlaceholder)).toBeNull();
+      expect(screen.getByText(en.shops.coverDefaultLabel)).toBeTruthy();
+      expect(screen.getByText(en.shops.coverDefaultNote)).toBeTruthy();
+      expect(screen.getByRole('button', { name: en.shops.addCoverPhoto })).toBeTruthy();
+    });
+
+    it('offers "Replace photo" and no default label once the shop has its own cover', () => {
+      h.shop = { ...shop, branding: branding({ heroImageUrl: 'https://cdn/own.jpg' }) };
+      renderAt('/shops/s1/settings?section=look');
+      expect(screen.getByRole('button', { name: en.shops.replaceCoverPhoto })).toBeTruthy();
+      expect(screen.queryByText(en.shops.coverDefaultLabel)).toBeNull();
+    });
+
+    it('offers "Add logo" with no logo and "Replace logo" with one', () => {
+      h.shop = { ...shop, branding: branding({}) };
+      renderAt('/shops/s1/settings?section=look');
+      expect(screen.getByRole('button', { name: en.shops.addLogo })).toBeTruthy();
+      cleanup();
+      h.shop = { ...shop, branding: branding({ logoUrl: 'https://cdn/logo.png' }) };
+      renderAt('/shops/s1/settings?section=look');
+      expect(screen.getByRole('button', { name: en.shops.replaceLogo })).toBeTruthy();
     });
 
     it('shows the own cover and no note even when a default exists', () => {

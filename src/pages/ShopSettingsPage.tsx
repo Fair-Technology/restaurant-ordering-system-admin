@@ -36,6 +36,9 @@ import { MyInput } from '../components/ui/MyInput';
 import { MySelect } from '../components/ui/MySelect';
 import { stateFieldFor } from '../features/shops/addressState';
 import { countryDisplayName } from '../features/shops/openedCountries';
+// Byte-identical copy of rs-storefront's src/assets/default-cover.jpg, kept in sync manually
+// because the two apps share no package; if it drifts, update both together.
+import BUNDLED_DEFAULT_COVER_URL from '../assets/default-cover.jpg';
 import { useToast } from '../contexts/ToastContext';
 import { PaymentsCard } from '../components/shop/PaymentsCard';
 import { OrderAlertsCard } from '../components/shop/OrderAlertsCard';
@@ -90,8 +93,8 @@ const inputClass = 'h-10 w-full rounded-[10px] border border-[#e3d9ce] bg-white 
 
 const FOOTER_CLASS = 'mt-5 flex flex-wrap items-center gap-2 border-t border-line-soft pt-4';
 const ERROR_CLASS = 'text-sm text-[#b42318]';
-const FILE_INPUT_CLASS =
-  'block w-full min-w-0 cursor-pointer text-sm text-muted file:mr-3 file:h-8 file:cursor-pointer file:rounded-full file:border file:border-solid file:border-[#e3d9ce] file:bg-white file:px-3 file:text-xs file:font-semibold file:text-ink hover:file:bg-cream';
+const PICK_BUTTON_CLASS =
+  'h-9 flex-shrink-0 self-start rounded-full border-[1.5px] border-control bg-white px-4 text-sm font-semibold hover:bg-cream focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2563eb] disabled:cursor-not-allowed disabled:opacity-50';
 
 export function ShopSettingsPage() {
   usePageTitle('nav.settings');
@@ -556,7 +559,9 @@ export function ShopSettingsPage() {
 
   const currentLogoUrl = shop.branding?.logoUrl;
   const currentCoverUrl = shop.branding?.heroImageUrl || null;
-  const defaultCoverUrl = currentCoverUrl ? null : shop.branding?.defaultHeroImageUrl || null;
+  const defaultCoverUrl = currentCoverUrl
+    ? null
+    : shop.branding?.defaultHeroImageUrl || BUNDLED_DEFAULT_COVER_URL;
   const bannerShown = bannerShownOf(shop.branding);
 
   const openDays = ALL_DAYS.filter((d) => currentHours[d].length > 0).length;
@@ -815,8 +820,17 @@ export function ShopSettingsPage() {
                     setLogoFile(e.target.files?.[0] ?? null);
                     setUploadError(null);
                   }}
-                  className={FILE_INPUT_CLASS}
+                  className="sr-only"
+                  tabIndex={-1}
                 />
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={isUploading || isRemovingLogo}
+                  className={PICK_BUTTON_CLASS}
+                >
+                  {currentLogoUrl || logoFile ? t('shops.replaceLogo') : t('shops.addLogo')}
+                </button>
                 {logoFile && <p className="text-xs text-muted">{logoFile.name}</p>}
               </div>
               <div className={FOOTER_CLASS}>
@@ -855,6 +869,9 @@ export function ShopSettingsPage() {
               />
             </div>
             <div className="relative mt-4">
+              {defaultCoverUrl && (
+                <span className={`absolute left-2 top-2 z-10 ${badgeClass.neutral}`}>{t('shops.coverDefaultLabel')}</span>
+              )}
               {currentCoverUrl || defaultCoverUrl ? (
                 <img
                   src={currentCoverUrl || defaultCoverUrl || undefined}
@@ -890,8 +907,17 @@ export function ShopSettingsPage() {
                   if (err && coverInputRef.current) coverInputRef.current.value = '';
                 }}
                 disabled={isUploadingCover || isRemovingCover}
-                className={FILE_INPUT_CLASS}
+                className="sr-only"
+                tabIndex={-1}
               />
+              <button
+                type="button"
+                onClick={() => coverInputRef.current?.click()}
+                disabled={isUploadingCover || isRemovingCover}
+                className={PICK_BUTTON_CLASS}
+              >
+                {currentCoverUrl ? t('shops.replaceCoverPhoto') : t('shops.addCoverPhoto')}
+              </button>
               {hasCoverLibrary && (
                 <MyButton
                   type="button"
