@@ -143,7 +143,7 @@ export function ActivityPage() {
             <span className={`${badgeClass.neutral} mr-2 whitespace-nowrap`}>{t(`activity.area.${areaOfAction(entry.action)}`)}</span>
             <span>{resolveActionLabel(entry.action, t)}</span>
           </td>
-          <td className="px-4 py-3 font-semibold break-words">{entry.entityName}</td>
+          <td className="px-4 py-3 font-semibold break-words">{resolveActorDisplayLabel(entry.entityName, entry.entityType, t)}</td>
           <td className="px-4 py-1.5">
             {changes.length > 0 ? (
               <button

@@ -49,7 +49,7 @@ describe('resolveActorDisplayLabel', () => {
     expect(resolveActorDisplayLabel('Owner', 'owner', t)).toBe('Inhaber');
     expect(resolveActorDisplayLabel('Platform', 'superadmin', t)).toBe('Plattform');
     expect(resolveActorDisplayLabel('System', 'system', t)).toBe('System');
-    expect(resolveActorDisplayLabel('Deleted staff account', 'staff', t)).toBe('Gelöschtes Mitarbeiterkonto');
+    expect(resolveActorDisplayLabel('Deleted staff account', 'staff', t)).toBe('Gelöschter Mitarbeiter-Zugang');
   });
   it('leaves real names alone', () => {
     expect(resolveActorDisplayLabel('Owner', 'staff', t)).toBe('Owner');
