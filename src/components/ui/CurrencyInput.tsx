@@ -3,9 +3,11 @@ import { useTranslation } from 'react-i18next';
 import { shopLocale } from '../../utils/locale';
 
 const BASE =
-  'w-full bg-white border border-gray-200 rounded-lg px-3 py-2 text-sm text-gray-900 ' +
-  'focus:outline-none focus:ring-2 focus:ring-gray-900/20 focus:border-gray-400 ' +
-  'transition-all duration-150';
+  'w-full bg-white border rounded-lg px-3 py-2 text-sm text-gray-900 ' +
+  'focus:outline-none focus:ring-2 transition-all duration-150';
+// Mutually exclusive: never emit grey and red variants of the same property together.
+const STATE_NORMAL = 'border-gray-200 focus:border-gray-400 focus:ring-gray-900/20';
+const STATE_INVALID = 'border-[#b42318] focus:border-[#b42318] focus:ring-[#b42318]/30';
 
 interface CurrencyInputProps {
   label?: string;
@@ -14,7 +16,7 @@ interface CurrencyInputProps {
   valueCents: number;
   onChange: (cents: number) => void;
   className?: string;
-  /** Replaces the default small-caps label look (e.g. to match a neighbouring field's label). */
+  /** Replaces the default label look (same as MyInput's) (e.g. to match a neighbouring field's label). */
   labelClassName?: string;
   /** Shop's country code, for de-AT/de-CH etc; omitted falls back to the UI-language default (de-DE / en-GB). */
   countryCode?: string | null;
@@ -66,7 +68,7 @@ export function CurrencyInput({ label, ariaLabel, valueCents, onChange, classNam
   return (
     <div className="flex flex-col gap-1.5">
       {label && (
-        <label htmlFor={id} className={labelClassName ?? 'text-xs font-medium text-gray-500 uppercase tracking-wide'}>{label}</label>
+        <label htmlFor={id} className={labelClassName ?? 'text-[13px] font-semibold text-[#4a413b]'}>{label}</label>
       )}
       <input
         id={id}
@@ -79,7 +81,7 @@ export function CurrencyInput({ label, ariaLabel, valueCents, onChange, classNam
         onChange={() => {}}
         onKeyDown={handleKeyDown}
         onPaste={handlePaste}
-        className={`${BASE} ${invalid ? 'border-[#b42318] focus:border-[#b42318] focus:ring-[#b42318]/30 ' : ''}${className}`}
+        className={`${BASE} ${invalid ? STATE_INVALID : STATE_NORMAL} ${className}`}
       />
     </div>
   );

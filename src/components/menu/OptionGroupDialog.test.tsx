@@ -52,4 +52,22 @@ describe('OptionGroupDialog per-row price errors', () => {
     expect(screen.getAllByLabelText(lookup('optionGroups.name'))).toHaveLength(3);
     expect(screen.getAllByPlaceholderText(lookup('optionGroups.optionNamePlaceholderVariant'))).toHaveLength(2);
   });
+
+  it('uses one label style for Name and Extra charge, and exclusive invalid/normal classes', () => {
+    render(<OptionGroupDialog shopId="s1" group={group} currency="EUR" onClose={() => {}} />);
+    fireEvent.click(screen.getByRole('button', { name: lookup('optionGroups.save') }));
+    const name = screen.getAllByLabelText(lookup('optionGroups.name'))[1].closest('div')!.querySelector('label')!;
+    const prices = screen.getAllByLabelText(new RegExp(`^${lookup('optionGroups.extraCharge')}`));
+    const priceLabel = prices[0].closest('div')!.querySelector('label')!;
+    expect(priceLabel.className).toBe(name.className);
+
+    const grey = ['border-gray-200', 'focus:border-gray-400', 'focus:ring-gray-900/20'];
+    const red = ['border-[#b42318]', 'focus:border-[#b42318]', 'focus:ring-[#b42318]/30'];
+    const bad = prices[0].className.split(' ');
+    const ok = prices[1].className.split(' ');
+    red.forEach((c) => expect(bad).toContain(c));
+    grey.forEach((c) => expect(bad).not.toContain(c));
+    grey.forEach((c) => expect(ok).toContain(c));
+    red.forEach((c) => expect(ok).not.toContain(c));
+  });
 });
