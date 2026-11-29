@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { GetShopResultDto } from '../../services/api';
 import { useUpdateOrderSettingsMutation } from '../../services/ordersApi';
@@ -6,13 +6,15 @@ import { slotCapacityFromInput, slotCapacityInputOf } from '../../features/shops
 import { Section } from '../layout/Page';
 import { MyInput } from '../ui/MyInput';
 import { MyButton } from '../ui/MyButton';
+import { UnsavedBadge } from '../ui/UnsavedBadge';
 
 interface Props {
   shop: GetShopResultDto;
   onRefetch: () => void;
+  onDirtyChange: (dirty: boolean) => void;
 }
 
-export function ScheduledOrdersCard({ shop, onRefetch }: Props) {
+export function ScheduledOrdersCard({ shop, onRefetch, onDirtyChange }: Props) {
   const { t } = useTranslation();
   const [scheduledState, setScheduledState] = useState<boolean | null>(null);
   const [capacityState, setCapacityState] = useState<string | null>(null);
@@ -21,6 +23,14 @@ export function ScheduledOrdersCard({ shop, onRefetch }: Props) {
 
   const scheduledOrders = scheduledState ?? shop.orderSettings?.scheduledOrders ?? false;
   const capacityText = capacityState ?? slotCapacityInputOf(shop.orderSettings);
+
+  const isDirty =
+    scheduledOrders !== (shop.orderSettings?.scheduledOrders ?? false) ||
+    capacityText !== slotCapacityInputOf(shop.orderSettings);
+  useEffect(() => {
+    onDirtyChange(isDirty);
+    return () => onDirtyChange(false);
+  }, [isDirty, onDirtyChange]);
 
   const handleSave = async () => {
     if (!shop.id) return;
@@ -81,6 +91,7 @@ export function ScheduledOrdersCard({ shop, onRefetch }: Props) {
         <MyButton onClick={handleSave} isPending={isLoading}>
           {t('shops.scheduledSave')}
         </MyButton>
+        <UnsavedBadge show={isDirty} />
       </div>
       </div>
     </Section>

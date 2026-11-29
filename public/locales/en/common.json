@@ -388,6 +388,11 @@
     "pauseMessagePlaceholder": "e.g. We're closed for today",
     "offlineConfirm": "Take offline",
     "offlineTaking": "Taking offline…",
+    "notSavedYet": "Not saved yet",
+    "unsavedChangesTitle": "Unsaved changes",
+    "unsavedChangesText": "You have unsaved changes. If you leave now they'll be lost.",
+    "unsavedChangesStay": "Stay",
+    "unsavedChangesDiscard": "Discard changes",
     "pauseOrdersTitle": "Pause new orders?",
     "pauseOrdersText": "Diners still see your menu but can't order. For how long?",
     "pauseFor": {

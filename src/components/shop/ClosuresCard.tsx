@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useUpdateShopMutation, type GetShopResultDto } from '../../services/api';
@@ -15,13 +15,15 @@ import {
 import { Section } from '../layout/Page';
 import { MyInput } from '../ui/MyInput';
 import { MyButton } from '../ui/MyButton';
+import { UnsavedBadge } from '../ui/UnsavedBadge';
 
 interface Props {
   shop: GetShopResultDto;
   onRefetch: () => void;
+  onDirtyChange: (dirty: boolean) => void;
 }
 
-export function ClosuresCard({ shop, onRefetch }: Props) {
+export function ClosuresCard({ shop, onRefetch, onDirtyChange }: Props) {
   const { t, i18n } = useTranslation();
   const { shopId } = useParams<{ shopId: string }>();
   const [entries, setEntries] = useState<ShopClosure[] | null>(null);
@@ -34,6 +36,13 @@ export function ClosuresCard({ shop, onRefetch }: Props) {
   const now = new Date();
   const stored = (shop.closures ?? []) as ShopClosure[];
   const current = entries ?? upcomingClosures(stored, now);
+
+  const isDirty =
+    JSON.stringify(current) !== JSON.stringify(upcomingClosures(stored, now));
+  useEffect(() => {
+    onDirtyChange(isDirty);
+    return () => onDirtyChange(false);
+  }, [isDirty, onDirtyChange]);
   const pastHidden = stored.length > upcomingClosures(stored, now).length;
 
   const today = todayInZone(shop.timezone, now);
@@ -145,6 +154,7 @@ export function ClosuresCard({ shop, onRefetch }: Props) {
           <MyButton onClick={handleSave} isPending={isSaving}>
             {t('shops.closuresSave')}
           </MyButton>
+          <UnsavedBadge show={isDirty} />
         </div>
       </div>
     </Section>

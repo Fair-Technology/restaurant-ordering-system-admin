@@ -1,6 +1,6 @@
-import { useState, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useState, useRef } from 'react';
 import { QRCodeCanvas } from 'qrcode.react';
-import { useParams, useSearchParams } from 'react-router-dom';
+import { useBlocker, useParams, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
   useGetShopByIdQuery,
@@ -30,6 +30,8 @@ import { useNow } from '../features/orders/useNow';
 import { canDeleteShop } from '../features/shops/deleteShop';
 import { MySpinner } from '../components/ui/MySpinner';
 import { MyButton } from '../components/ui/MyButton';
+import { UnsavedBadge } from '../components/ui/UnsavedBadge';
+import { UnsavedChangesDialog } from '../components/shop/UnsavedChangesDialog';
 import { MyInput } from '../components/ui/MyInput';
 import { MySelect } from '../components/ui/MySelect';
 import { stateFieldFor } from '../features/shops/addressState';
@@ -63,6 +65,17 @@ type OpeningHoursState = Record<DayKey, TimeSlot[]>;
 
 const ALL_DAYS: DayKey[] = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
 const DEFAULT_SLOT: TimeSlot = { open: '09:00', close: '17:00' };
+
+const DIRTY_CARD_IDS = [
+  'orderAlerts',
+  'autoAccept',
+  'kitchenTiming',
+  'scheduledOrders',
+  'minOrder',
+  'delivery',
+  'dineIn',
+  'closures',
+] as const;
 
 function buildInitialHours(shopHours: Record<string, unknown> | undefined): OpeningHoursState {
   const result = {} as OpeningHoursState;
@@ -149,6 +162,47 @@ export function ShopSettingsPage() {
   const [languagesState, setLanguagesState] = useState<MenuLanguage[] | null>(null);
   const [isSavingLanguages, setIsSavingLanguages] = useState(false);
 
+  // Cards report their own unsaved drafts; the inline sections below compute theirs each render.
+  const [dirtyIds, setDirtyIds] = useState<Set<string>>(new Set());
+  const setDirty = useCallback((id: string, dirty: boolean) => {
+    setDirtyIds((prev) => {
+      if (dirty === prev.has(id)) return prev;
+      const next = new Set(prev);
+      if (dirty) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+  }, []);
+  // Stable per-card callbacks: the cards re-run their report effect whenever the callback identity changes.
+  const dirtyHandlers = useMemo(
+    () =>
+      Object.fromEntries(DIRTY_CARD_IDS.map((id) => [id, (dirty: boolean) => setDirty(id, dirty)])) as Record<
+        (typeof DIRTY_CARD_IDS)[number],
+        (dirty: boolean) => void
+      >,
+    [setDirty],
+  );
+  const hasUnsavedRef = useRef(false);
+
+  // Reload / close tab.
+  useEffect(() => {
+    const handler = (e: BeforeUnloadEvent) => {
+      if (hasUnsavedRef.current) {
+        e.preventDefault();
+        e.returnValue = '';
+      }
+    };
+    window.addEventListener('beforeunload', handler);
+    return () => window.removeEventListener('beforeunload', handler);
+  }, []);
+
+  // In-app navigation away (sidebar links, browser back/forward). Switching Settings tabs only changes the
+  // ?section= param (same pathname): that is a router navigation too, but selectSection asks for it itself.
+  const blocker = useBlocker(
+    ({ currentLocation, nextLocation }) =>
+      hasUnsavedRef.current && currentLocation.pathname !== nextLocation.pathname,
+  );
+
   if (isLoading) return <MySpinner label={t('shops.loadingSettings')} />;
   if (isError || !shop) return <p className="text-[#b42318]">{t('shops.failedToLoadShop')}</p>;
 
@@ -181,10 +235,31 @@ export function ShopSettingsPage() {
     country: shop.address?.country ?? '',
   };
 
+  const addressDirty =
+    JSON.stringify(currentAddress) !==
+    JSON.stringify({
+      street: shop.address?.street ?? '',
+      city: shop.address?.city ?? '',
+      state: shop.address?.state ?? '',
+      postcode: shop.address?.postcode ?? '',
+      country: shop.address?.country ?? '',
+    });
+  const colorsDirty = currentAccent !== (shop.branding?.accentColor ?? '#C2410C');
+  const hoursDirty =
+    JSON.stringify(currentHours) !==
+    JSON.stringify(buildInitialHours(shop.openingHours as Record<string, unknown> | undefined));
+
   const originalLanguage: MenuLanguage = menuLanguagesOf(shop)[0];
   // The backend go-live gate keys the state rule off shop.countryCode, not the free-text country.
   const stateField = stateFieldFor(shop.countryCode, currentAddress.state);
   const currentLanguages = languagesState ?? menuLanguagesOf(shop);
+  const languagesDirty =
+    JSON.stringify([...currentLanguages].sort()) !== JSON.stringify([...menuLanguagesOf(shop)].sort());
+  const hasUnsaved = dirtyIds.size > 0 || addressDirty || colorsDirty || languagesDirty || hoursDirty;
+  // Read by the beforeunload / router guards at the moment they fire. hasUnsaved only exists after the early
+  // returns above, so it cannot be synced from a hook declared before them.
+  // eslint-disable-next-line react-hooks/refs
+  hasUnsavedRef.current = hasUnsaved;
 
   const handleSaveLanguages = async () => {
     setIsSavingLanguages(true);
@@ -490,6 +565,7 @@ export function ShopSettingsPage() {
   const requested = parseSettingsSection(searchParams.get('section'));
   const active: SettingsSectionKey = sections.some((s) => s.key === requested) ? requested : 'status';
   const selectSection = (key: SettingsSectionKey) => {
+    if (hasUnsaved && !window.confirm(t('shops.unsavedChangesText'))) return;
     setSearchParams({ section: key }, { replace: true });
   };
 
@@ -690,6 +766,7 @@ export function ShopSettingsPage() {
                 <MyButton onClick={handleSaveAddress} isPending={isSavingAddress}>
                   {isSavingAddress ? t('shops.addressSaving') : t('shops.addressSave')}
                 </MyButton>
+                <UnsavedBadge show={addressDirty} />
               </div>
             )}
           </Section>
@@ -916,6 +993,7 @@ export function ShopSettingsPage() {
               <MyButton onClick={handleSaveColors} isPending={isSavingColors} disabled={!accentCheck?.ok}>
                 {isSavingColors ? t('shops.colorsSaving') : t('shops.colorsSave')}
               </MyButton>
+              <UnsavedBadge show={colorsDirty} />
             </div>
           </Section>
 
@@ -950,6 +1028,7 @@ export function ShopSettingsPage() {
               <MyButton onClick={handleSaveLanguages} isPending={isSavingLanguages}>
                 {isSavingLanguages ? t('shops.menuLanguagesSaving') : t('shops.menuLanguagesSave')}
               </MyButton>
+              <UnsavedBadge show={languagesDirty} />
             </div>
           </Section>
             </>
@@ -1027,23 +1106,26 @@ export function ShopSettingsPage() {
           </div>
           <div className="border-t border-line-soft p-4 sm:px-5">
             {hoursError && <p className={`mb-3 ${ERROR_CLASS}`}>{hoursError}</p>}
-            <MyButton onClick={handleSaveHours} isPending={isSavingHours}>
-              {isSavingHours ? t('shops.ohSavingHours') : t('shops.ohSaveHours')}
-            </MyButton>
+            <div className="flex flex-wrap items-center gap-2">
+              <MyButton onClick={handleSaveHours} isPending={isSavingHours}>
+                {isSavingHours ? t('shops.ohSavingHours') : t('shops.ohSaveHours')}
+              </MyButton>
+              <UnsavedBadge show={hoursDirty} />
+            </div>
           </div>
         </Section>
-              <ClosuresCard shop={shop} onRefetch={refetch} />
+              <ClosuresCard shop={shop} onRefetch={refetch} onDirtyChange={dirtyHandlers.closures} />
             </>
           )}
           {active === 'orders' && (
             <>
-          <OrderAlertsCard shop={shop} onRefetch={refetch} />
-          <AutoAcceptCard shop={shop} onRefetch={refetch} />
-          <KitchenTimingCard shop={shop} onRefetch={refetch} />
-          <ScheduledOrdersCard shop={shop} onRefetch={refetch} />
-          <MinOrderCard shop={shop} onRefetch={refetch} />
-          <DeliveryCard shop={shop} refs={refs} onRefetch={refetch} />
-          <DineInCard shop={shop} onRefetch={refetch} />
+          <OrderAlertsCard shop={shop} onRefetch={refetch} onDirtyChange={dirtyHandlers.orderAlerts} />
+          <AutoAcceptCard shop={shop} onRefetch={refetch} onDirtyChange={dirtyHandlers.autoAccept} />
+          <KitchenTimingCard shop={shop} onRefetch={refetch} onDirtyChange={dirtyHandlers.kitchenTiming} />
+          <ScheduledOrdersCard shop={shop} onRefetch={refetch} onDirtyChange={dirtyHandlers.scheduledOrders} />
+          <MinOrderCard shop={shop} onRefetch={refetch} onDirtyChange={dirtyHandlers.minOrder} />
+          <DeliveryCard shop={shop} refs={refs} onRefetch={refetch} onDirtyChange={dirtyHandlers.delivery} />
+          <DineInCard shop={shop} onRefetch={refetch} onDirtyChange={dirtyHandlers.dineIn} />
             </>
           )}
           {active === 'pay' && (
@@ -1122,6 +1204,9 @@ export function ShopSettingsPage() {
         )}
         </div>
       </div>
+      {blocker.state === 'blocked' && (
+        <UnsavedChangesDialog onStay={() => blocker.reset()} onDiscard={() => blocker.proceed()} />
+      )}
     </div>
   );
 }

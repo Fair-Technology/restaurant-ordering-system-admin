@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { RouterProvider, createMemoryRouter, useLocation } from 'react-router-dom';
 import { ShopSettingsPage } from './ShopSettingsPage';
 import en from '../../public/locales/en/common.json';
 
@@ -28,11 +28,11 @@ const shop = {
   callerPermissions: ['manage_shop'],
   openingHours: { mon: [{ open: '09:00', close: '17:00' }], tue: [{ open: '09:00', close: '17:00' }] },
 };
-const h = vi.hoisted(() => ({ lang: 'en', library: [] as unknown[], shop: null as unknown, updateShop: null as unknown as ReturnType<typeof vi.fn> }));
+const h = vi.hoisted(() => ({ refetch: () => {}, lang: 'en', library: [] as unknown[], shop: null as unknown, updateShop: null as unknown as ReturnType<typeof vi.fn> }));
 vi.mock('../services/api', () => {
   const mut = () => [vi.fn(), { isLoading: false }];
   return {
-    useGetShopByIdQuery: () => ({ data: h.shop, isLoading: false, isError: false, refetch: vi.fn() }),
+    useGetShopByIdQuery: () => ({ data: h.shop, isLoading: false, isError: false, refetch: () => h.refetch() }),
     useUpdateShopMutation: () => [h.updateShop, { isLoading: false }],
     useGenerateShopLogoUploadUrlMutation: mut,
     useSetShopLogoMutation: mut,
@@ -51,7 +51,14 @@ vi.mock('../services/api', () => {
 // The cards have their own tests and API hooks; here they only mark where they render.
 vi.mock('../components/shop/ShopStatusCard', () => ({ ShopStatusCard: () => <section data-testid="card-status" /> }));
 vi.mock('../components/shop/PaymentsCard', () => ({ PaymentsCard: () => <section data-testid="card-payments" /> }));
-vi.mock('../components/shop/OrderAlertsCard', () => ({ OrderAlertsCard: () => <section data-testid="card-alerts" /> }));
+vi.mock('../components/shop/OrderAlertsCard', () => ({
+  OrderAlertsCard: ({ onDirtyChange }: { onDirtyChange: (d: boolean) => void }) => (
+    <section data-testid="card-alerts">
+      <button onClick={() => onDirtyChange(true)}>make-alerts-dirty</button>
+      <button onClick={() => onDirtyChange(false)}>make-alerts-clean</button>
+    </section>
+  ),
+}));
 vi.mock('../components/shop/AutoAcceptCard', () => ({ AutoAcceptCard: () => <section data-testid="card-autoaccept" /> }));
 vi.mock('../components/shop/KitchenTimingCard', () => ({ KitchenTimingCard: () => <section data-testid="card-kitchen" /> }));
 vi.mock('../components/shop/DeliveryCard', () => ({ DeliveryCard: () => <section data-testid="card-delivery" /> }));
@@ -63,14 +70,17 @@ function Where() {
   const loc = useLocation();
   return <output data-testid="where">{loc.search}</output>;
 }
-const renderAt = (url: string) =>
-  render(
-    <MemoryRouter initialEntries={[url]}>
-      <Routes>
-        <Route path="/shops/:shopId/settings" element={<><ShopSettingsPage /><Where /></>} />
-      </Routes>
-    </MemoryRouter>,
+const renderAt = (url: string) => {
+  const router = createMemoryRouter(
+    [
+      { path: '/shops/:shopId/settings', element: <><ShopSettingsPage /><Where /></> },
+      { path: '/elsewhere', element: <p>elsewhere</p> },
+    ],
+    { initialEntries: [url] },
   );
+  render(<RouterProvider router={router} />);
+  return router;
+};
 const nav = () => within(screen.getByRole('navigation', { name: en.shops.settingsPage.navLabel }));
 
 beforeEach(() => {
@@ -78,6 +88,7 @@ beforeEach(() => {
   h.lang = 'en';
   h.library = [];
   h.updateShop = vi.fn(() => ({ unwrap: () => Promise.resolve({}) }));
+  h.refetch = () => {};
 });
 afterEach(() => {
   cleanup();
@@ -278,5 +289,123 @@ describe('address card', () => {
     save();
     expect(await screen.findByText(en.shops.addressLockedError)).toBeTruthy();
     expect(screen.queryByText(en.shops.addressFailedToSave)).toBeNull();
+  });
+});
+
+describe('unsaved changes', () => {
+  const NOT_SAVED = en.shops.notSavedYet;
+  const street = () => screen.getByLabelText(en.shops.addressStreet) as HTMLInputElement;
+  const withAddress = () => {
+    h.shop = {
+      ...shop,
+      countryCode: 'GB',
+      addressLocked: false,
+      address: { street: '1 Main St', city: 'London', state: '', postcode: 'N1 1AA', country: 'United Kingdom' },
+    };
+  };
+  const dirtyViaCard = () => {
+    renderAt('/shops/s1/settings?section=orders');
+    fireEvent.click(screen.getByText('make-alerts-dirty'));
+  };
+
+  it('shows "Not saved yet" for an edited address and hides it when typed back', () => {
+    withAddress();
+    renderAt('/shops/s1/settings?section=details');
+    expect(screen.queryByText(NOT_SAVED)).toBeNull();
+    fireEvent.change(street(), { target: { value: '2 Side St' } });
+    expect(screen.getByText(NOT_SAVED)).toBeTruthy();
+    fireEvent.change(street(), { target: { value: '1 Main St' } });
+    expect(screen.queryByText(NOT_SAVED)).toBeNull();
+  });
+
+  it('hides the badge once the saved value comes back from the server', async () => {
+    withAddress();
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    const router = renderAt('/shops/s1/settings?section=details');
+    fireEvent.change(street(), { target: { value: '2 Side St' } });
+    h.refetch = () => {
+      h.shop = { ...(h.shop as object), address: { ...(h.shop as { address: object }).address, street: '2 Side St' } };
+      // Navigating to the same page re-renders it, which re-reads the mocked query.
+      void router.navigate('/shops/s1/settings?section=details&r=1', { replace: true });
+    };
+    fireEvent.click(screen.getByRole('button', { name: en.shops.addressSave }));
+    await waitFor(() => expect(screen.queryByText(NOT_SAVED)).toBeNull());
+  });
+
+  it('shows the badge for the colour, language and hours sections too', () => {
+    renderAt('/shops/s1/settings?section=look');
+    expect(screen.queryByText(NOT_SAVED)).toBeNull();
+    const boxes = screen.getAllByRole('checkbox') as HTMLInputElement[];
+    const box = boxes.find((b) => b.closest('div')?.textContent?.includes(en.shops.languageName.de))!;
+    fireEvent.click(box);
+    expect(screen.getByText(NOT_SAVED)).toBeTruthy();
+    fireEvent.click(box);
+    expect(screen.queryByText(NOT_SAVED)).toBeNull();
+  });
+
+  it('registers one beforeunload handler and removes it on unmount', () => {
+    const add = vi.spyOn(window, 'addEventListener');
+    const remove = vi.spyOn(window, 'removeEventListener');
+    renderAt('/shops/s1/settings');
+    const added = add.mock.calls.filter(([type]) => type === 'beforeunload');
+    expect(added).toHaveLength(1);
+    cleanup();
+    expect(remove.mock.calls.filter(([type]) => type === 'beforeunload').map((c) => c[1])).toEqual([added[0][1]]);
+  });
+
+  it('only blocks a reload while there are unsaved changes', () => {
+    renderAt('/shops/s1/settings?section=orders');
+    const fire = () => {
+      const e = new Event('beforeunload', { cancelable: true });
+      window.dispatchEvent(e);
+      return e.defaultPrevented;
+    };
+    expect(fire()).toBe(false);
+    fireEvent.click(screen.getByText('make-alerts-dirty'));
+    expect(fire()).toBe(true);
+    fireEvent.click(screen.getByText('make-alerts-clean'));
+    expect(fire()).toBe(false);
+  });
+
+  it('asks before switching Settings tabs with unsaved changes, and only switches when confirmed', () => {
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    dirtyViaCard();
+    fireEvent.click(nav().getByRole('button', { name: /Shop status/ }));
+    expect(confirm).toHaveBeenCalledWith(en.shops.unsavedChangesText);
+    expect(screen.getByTestId('where').textContent).toBe('?section=orders');
+    confirm.mockReturnValue(true);
+    fireEvent.click(nav().getByRole('button', { name: /Shop status/ }));
+    expect(screen.getByTestId('where').textContent).toBe('?section=status');
+  });
+
+  it('does not ask when switching tabs with nothing unsaved', () => {
+    const confirm = vi.spyOn(window, 'confirm');
+    renderAt('/shops/s1/settings');
+    fireEvent.click(nav().getByRole('button', { name: /^Orders/ }));
+    expect(confirm).not.toHaveBeenCalled();
+  });
+
+  it('lets in-app navigation through when nothing is unsaved', async () => {
+    const router = renderAt('/shops/s1/settings');
+    await act(() => router.navigate('/elsewhere'));
+    expect(screen.getByText('elsewhere')).toBeTruthy();
+  });
+
+  it('blocks in-app navigation with a dialog; Stay keeps the page, Discard leaves', async () => {
+    const router = renderAt('/shops/s1/settings?section=orders');
+    fireEvent.click(screen.getByText('make-alerts-dirty'));
+    await act(() => router.navigate('/elsewhere'));
+    const dialog = screen.getByRole('dialog', { name: en.shops.unsavedChangesTitle });
+    expect(within(dialog).getByText(en.shops.unsavedChangesText)).toBeTruthy();
+    expect(router.state.location.pathname).toBe('/shops/s1/settings');
+
+    fireEvent.click(within(dialog).getByRole('button', { name: en.shops.unsavedChangesStay }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(router.state.location.pathname).toBe('/shops/s1/settings');
+
+    await act(() => router.navigate('/elsewhere'));
+    fireEvent.click(screen.getByRole('button', { name: en.shops.unsavedChangesDiscard }));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/elsewhere'));
+    expect(screen.getByText('elsewhere')).toBeTruthy();
   });
 });

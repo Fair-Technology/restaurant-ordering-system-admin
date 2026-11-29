@@ -1,24 +1,33 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { GetShopResultDto } from '../../services/api';
 import { useUpdateShopMutation } from '../../services/api';
 import { Section } from '../layout/Page';
 import { MyButton } from '../ui/MyButton';
+import { UnsavedBadge } from '../ui/UnsavedBadge';
 import { CurrencyInput } from '../ui/CurrencyInput';
 import { getCurrencySymbolOrDefault } from '../../utils/currency';
 
 interface Props {
   shop: GetShopResultDto;
   onRefetch: () => void;
+  onDirtyChange: (dirty: boolean) => void;
 }
 
-export function MinOrderCard({ shop, onRefetch }: Props) {
+export function MinOrderCard({ shop, onRefetch, onDirtyChange }: Props) {
   const { t } = useTranslation();
   const [valueCents, setValueCents] = useState<number | null>(null);
   const [message, setMessage] = useState<{ kind: 'saved' | 'failed'; text: string } | null>(null);
   const [updateShop, { isLoading }] = useUpdateShopMutation();
 
   const current = valueCents ?? shop.minOrderAmountCents ?? 0;
+
+  const isDirty =
+    current !== (shop.minOrderAmountCents ?? 0);
+  useEffect(() => {
+    onDirtyChange(isDirty);
+    return () => onDirtyChange(false);
+  }, [isDirty, onDirtyChange]);
 
   const handleSave = async () => {
     if (!shop.id) return;
@@ -49,6 +58,7 @@ export function MinOrderCard({ shop, onRefetch }: Props) {
           <MyButton onClick={handleSave} isPending={isLoading}>
             {t('shops.minOrderSave')}
           </MyButton>
+          <UnsavedBadge show={isDirty} />
         </div>
       </div>
     </Section>
