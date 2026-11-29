@@ -60,7 +60,7 @@ export function defaultDeliveryFeeTaxClassId(
     : refs.defaultTaxClassId;
 }
 
-/** Class name and delivery rate for the read-only "Delivery fee VAT" line; null when the lists name no fee class. */
+/** Class name and delivery rate ("19% VAT" / "19 % MwSt.") for the read-only delivery fee line; null when the lists name no fee class. */
 export function deliveryFeeVat(
   refs: Pick<GetReferenceListsApiResponse, 'taxClasses' | 'defaultTaxClassId' | 'currentTaxRates'>,
   language: string,
@@ -72,5 +72,5 @@ export function deliveryFeeVat(
   if (bp === null) return { name: labelFor(cls.labels, language), rate: formatRate(null) };
   const de = language.startsWith('de');
   const percent = new Intl.NumberFormat(de ? 'de-DE' : 'en-GB', { maximumFractionDigits: 2 }).format(bp / 100);
-  return { name: labelFor(cls.labels, language), rate: `${percent}${de ? ' %' : '%'}` };
+  return { name: labelFor(cls.labels, language), rate: de ? `${percent} % MwSt.` : `${percent}% VAT` };
 }
