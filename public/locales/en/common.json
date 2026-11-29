@@ -601,7 +601,7 @@
       "groupPayments": "Payments & tax",
       "groupDanger": "Danger zone",
       "statusDescription": "Choose whether your shop is online and whether it is taking orders right now.",
-      "detailsDescription": "Your shop's basic details and the minimum order value.",
+      "detailsDescription": "Your shop's basic details.",
       "addressDescription": "Your restaurant's address as customers see it.",
       "qrDescription": "Print this code so guests can open your shop straight on their phone.",
       "logoDescription": "Shown at the top of your shop. JPG, PNG or WebP.",

@@ -601,7 +601,7 @@
       "groupPayments": "Zahlungen & Steuern",
       "groupDanger": "Gefahrenzone",
       "statusDescription": "Legen Sie fest, ob Ihr Shop online ist und ob gerade Bestellungen angenommen werden.",
-      "detailsDescription": "Grunddaten Ihres Shops und der Mindestbestellwert.",
+      "detailsDescription": "Grunddaten Ihres Shops.",
       "addressDescription": "Die Anschrift Ihres Restaurants, wie Kunden sie sehen.",
       "qrDescription": "Drucken Sie den Code aus, damit Gäste Ihren Shop direkt am Handy öffnen.",
       "logoDescription": "Erscheint oben in Ihrem Shop. JPG, PNG oder WebP.",
