@@ -27,7 +27,7 @@ const state = (over: Partial<DishFormState> = {}): DishFormState => ({
   form: { name: 'Peperoncino', description: 'Chili', price: 1150 },
   nameTranslations: {},
   descriptionTranslations: { en: 'Chilli' },
-  categoryIds: [],
+  categoryIds: ['c1'],
   foodInfo: { ...EMPTY_FOOD_INFO, allergenIds: [], additiveIds: [] },
   variantGroups: [],
   addonGroups: [],
@@ -45,6 +45,12 @@ describe('navStatus', () => {
       language: 'en',
     });
     expect(navStatus('basics', state({ descriptionTranslations: {} }), 'en', 0, 0).key).toBe('translationMissing');
+  });
+
+  it('basics: incomplete (not "Complete") while the name or category is missing, even with no description', () => {
+    expect(navStatus('basics', state({ form: { name: '', description: '', price: 1150 } }), 'en', 0, 0)).toEqual({ key: 'incomplete', tone: 'warn' });
+    expect(navStatus('basics', state({ categoryIds: [] }), 'en', 0, 0)).toEqual({ key: 'incomplete', tone: 'warn' });
+    expect(navStatus('basics', state({ form: { name: 'Peperoncino', description: '', price: 1150 } }), undefined, 0, 0)).toEqual({ key: 'complete', tone: 'ok' });
   });
 
   it('basics: a one-language shop has nothing to translate', () => {

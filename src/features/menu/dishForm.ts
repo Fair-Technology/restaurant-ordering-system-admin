@@ -57,7 +57,7 @@ export function foodInfoComplete(f: Pick<FoodInfo, 'allergenIds' | 'additiveIds'
 export interface NavStatus {
   /** i18n key suffix under `dishForm.nav.` */
   key:
-    | 'complete' | 'translationMissing' | 'confirmAllergens' | 'variantExtras' | 'onMenu' | 'hidden'
+    | 'complete' | 'incomplete' | 'translationMissing' | 'confirmAllergens' | 'variantExtras' | 'onMenu' | 'hidden'
     // Add mode only
     | 'requiredLeft' | 'confirmFood' | 'everywhere' | 'customised';
   tone: NavTone;
@@ -78,10 +78,14 @@ export function navStatus(
   extraCount: number,
 ): NavStatus {
   switch (section) {
-    case 'basics':
+    case 'basics': {
+      if (state.form.name.trim() === '' || state.categoryIds.length === 0) {
+        return { key: 'incomplete', tone: 'warn' };
+      }
       return translationMissing(state, extraLanguage)
         ? { key: 'translationMissing', tone: 'warn', language: extraLanguage }
         : { key: 'complete', tone: 'ok' };
+    }
     case 'food':
       return foodInfoComplete(state.foodInfo) ? { key: 'complete', tone: 'ok' } : { key: 'confirmAllergens', tone: 'warn' };
     case 'options':

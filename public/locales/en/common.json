@@ -1912,6 +1912,7 @@
       "availability": "Availability"
     },
     "nav": {
+      "incomplete": "Incomplete",
       "complete": "Complete",
       "confirmAllergens": "Confirm allergens",
       "groups_one": "{{count}} group",

@@ -276,7 +276,7 @@ describe('DishForm header and nav', () => {
   it('the English labels carry no required/optional badges in edit mode', () => {
     render(<Harness start={initial()} />);
     expect(screen.getByLabelText('Name (German)')).toBeTruthy();
-    expect(screen.getByLabelText('Description (German)')).toBeTruthy();
+    expect(screen.getByLabelText(`Description (German) · ${lookup('dishForm.optionalBadge')}`)).toBeTruthy();
   });
 
   it('caps the description at 160 characters and counts live', () => {
@@ -294,6 +294,28 @@ describe('DishForm header and nav', () => {
 });
 
 describe('DishForm basics', () => {
+  it('description is optional in edit mode too: a blank description saves fine and never blocks, with the "optional" hint shown', () => {
+    const onSave = vi.fn();
+    render(<Harness start={initial({ form: { name: 'Peperoncino', description: '', price: 1150 } })} props={{ languages: ['de'] }} onSave={onSave} />);
+    expect(screen.getByLabelText(/^Description/)).toBeTruthy();
+    expect(screen.getByText(new RegExp(`^Description · ${lookup('dishForm.optionalBadge')}$`))).toBeTruthy();
+    expect(nav('Basics').textContent).toContain('Complete');
+    fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: 'Peperoncino XL' } });
+    fireEvent.click(saveBtn());
+    expect(onSave).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText(lookup('dishes.editor.descriptionRequired'))).toBeNull();
+  });
+
+  it('the Basics nav never says "Complete" while the name blocks Save', () => {
+    const onSave = vi.fn();
+    render(<Harness start={initial({ form: { name: 'Peperoncino', description: '', price: 1150 } })} props={{ languages: ['de'] }} onSave={onSave} />);
+    fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: '' } });
+    fireEvent.click(saveBtn());
+    expect(onSave).not.toHaveBeenCalled();
+    expect(nav('Basics').textContent).not.toContain('Complete');
+    expect(nav('Basics').textContent).toContain('Incomplete');
+  });
+
   it('breaks the gross price into VAT and net using the effective tax class (category-inherited too)', () => {
     render(<Harness start={initial({ foodInfo: { ...EMPTY_FOOD_INFO, taxClassId: null } })} />);
     // no override: the category's class (food, 7%) applies
