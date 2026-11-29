@@ -530,7 +530,7 @@
     "deliveryLabel": "Offer delivery",
     "deliveryLabelHelp": "Customers see a Delivery button and enter their postcode before ordering.",
     "deliveryNoZones": "Add at least one postcode — until then customers cannot choose delivery.",
-    "deliveryFeeVat": "Delivery fee VAT: {{name}} ({{rate}})",
+    "deliveryFeeVat": "Delivery fee: {{name}} ({{rate}})",
     "deliveryFeeVatHelp": "The fee is printed on the invoice as its own line at this rate. The rate is set for the whole country, so you cannot change it here.",
     "deliveryPostcode": "Postcode",
     "deliveryFee": "Delivery fee",

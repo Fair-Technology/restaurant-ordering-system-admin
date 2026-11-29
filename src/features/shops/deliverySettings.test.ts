@@ -77,8 +77,8 @@ describe('delivery settings helpers', () => {
         { taxClassId: 'delivery', rates: { collection: 1900, delivery: 1900, dine_in: 1900 } },
       ],
     };
-    expect(deliveryFeeVat(refs, 'de')).toEqual({ name: 'Lieferung', rate: '19 %' });
-    expect(deliveryFeeVat(refs, 'en')).toEqual({ name: 'Delivery', rate: '19%' });
+    expect(deliveryFeeVat(refs, 'de')).toEqual({ name: 'Lieferung', rate: '19 % MwSt.' });
+    expect(deliveryFeeVat(refs, 'en')).toEqual({ name: 'Delivery', rate: '19% VAT' });
     expect(deliveryFeeVat({ ...refs, taxClasses: [], defaultTaxClassId: null }, 'en')).toBeNull();
   });
 

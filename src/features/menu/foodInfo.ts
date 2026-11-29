@@ -111,7 +111,7 @@ export function formatRate(bp: number | null): string {
   return bp === null ? '—' : `${bp / 100}%`;
 }
 
-/** Tax option name with its current collection rate beside it ("Speisen — 7 %"); the bare name when the rate isn't a single known number. */
+/** Tax option name with its current collection rate beside it ("Food (7% VAT)" / "Speisen (7 % MwSt.)"); the bare name when the rate isn't a single known number. */
 export function taxClassOptionLabel(
   name: string,
   taxClassId: string,
@@ -123,5 +123,5 @@ export function taxClassOptionLabel(
   if (typeof rate !== 'number') return name;
   const de = language.startsWith('de');
   const percent = new Intl.NumberFormat(de ? 'de-DE' : 'en-GB', { maximumFractionDigits: 2 }).format(rate / 100);
-  return `${name} — ${percent}${de ? ' %' : '%'}`;
+  return de ? `${name} (${percent} % MwSt.)` : `${name} (${percent}% VAT)`;
 }

@@ -81,12 +81,12 @@ describe('taxClassOptionLabel', () => {
     ],
   };
 
-  it('German food shows 7 %', () => {
-    expect(taxClassOptionLabel('Speisen', 'food', refs, 'de')).toBe('Speisen — 7 %');
+  it('German food shows (7 % MwSt.)', () => {
+    expect(taxClassOptionLabel('Speisen', 'food', refs, 'de')).toBe('Speisen (7 % MwSt.)');
   });
 
-  it('English beverage shows 19%', () => {
-    expect(taxClassOptionLabel('Beverages', 'beverage', refs, 'en')).toBe('Beverages — 19%');
+  it('English beverage shows (19% VAT)', () => {
+    expect(taxClassOptionLabel('Beverages', 'beverage', refs, 'en')).toBe('Beverages (19% VAT)');
   });
 
   it('non-uniform rates show the name only', () => {
