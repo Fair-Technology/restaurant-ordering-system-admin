@@ -14,6 +14,8 @@ import {
   useUpdateShopMutation,
   useRequestShopNameChangeMutation,
   useRejectShopNameChangeMutation,
+  useRejectShopAddressChangeMutation,
+  useRequestShopAddressChangeMutation,
 } from '../services/api';
 import { checkCoverImageFile, uploadCoverImage } from '../features/shops/coverImage';
 import { COVER_IMAGE_RULE, isWrongSizeError } from '../features/images/imageRules';
@@ -58,7 +60,7 @@ import type { MenuLanguage } from '../services/api';
 import { menuLanguagesOf } from '../features/menu/translations';
 import { nameChangeValidationError, SHOP_NAME_MAX_LENGTH } from '../features/shops/nameChange';
 import { usePageTitle } from '../features/layout/usePageTitle';
-import { translateServerError } from '../features/api/serverErrorMessage';
+import { serverErrorInfo, translateServerError } from '../features/api/serverErrorMessage';
 
 const MENU_LANGUAGES: MenuLanguage[] = ['de', 'en'];
 
@@ -93,6 +95,27 @@ const inputClass = 'h-10 w-full rounded-[10px] border border-[#e3d9ce] bg-white 
 
 const FOOTER_CLASS = 'mt-5 flex flex-wrap items-center gap-2 border-t border-line-soft pt-4';
 const ERROR_CLASS = 'text-sm text-[#b42318]';
+
+interface AddressLinesProps {
+  address?: { street?: string; city?: string; state?: string; postcode?: string; country?: string };
+  countryCode?: string | null;
+  className?: string;
+}
+
+/** Plain-text address: street / "postcode city" / "state, country" (state omitted when absent). */
+function AddressLines({ address, countryCode, className }: AddressLinesProps) {
+  const { i18n } = useTranslation();
+  if (!address) return null;
+  const country = countryDisplayName(countryCode, i18n.language) || (address.country ?? '');
+  const state = stateFieldFor(countryCode, address.state).kind === 'select' ? address.state?.trim() : '';
+  return (
+    <address className={`text-sm not-italic ${className ?? ''}`}>
+      <div>{address.street}</div>
+      <div>{`${address.postcode} ${address.city}`}</div>
+      <div>{state ? `${state}, ${country}` : country}</div>
+    </address>
+  );
+}
 const PICK_BUTTON_CLASS =
   'h-9 flex-shrink-0 self-start rounded-full border-[1.5px] border-control bg-white px-4 text-sm font-semibold hover:bg-cream focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2563eb] disabled:cursor-not-allowed disabled:opacity-50';
 
@@ -124,6 +147,8 @@ export function ShopSettingsPage() {
   const [updateShop] = useUpdateShopMutation();
   const [requestShopNameChange] = useRequestShopNameChangeMutation();
   const [cancelShopNameChange, { isLoading: isCancellingNameChange }] = useRejectShopNameChangeMutation();
+  const [requestShopAddressChange] = useRequestShopAddressChangeMutation();
+  const [cancelShopAddressChange, { isLoading: isCancellingAddressChange }] = useRejectShopAddressChangeMutation();
   const { refs } = useShopReferenceLists(shopId!);
 
   const [logoFile, setLogoFile] = useState<File | null>(null);
@@ -151,6 +176,15 @@ export function ShopSettingsPage() {
   const [nameChangeState, setNameChangeState] = useState<{ requestedName: string } | null>(null);
   const [isRequestingNameChange, setIsRequestingNameChange] = useState(false);
   const [nameChangeError, setNameChangeError] = useState<string | null>(null);
+
+  const [addressChangeState, setAddressChangeState] = useState<{
+    street: string;
+    city: string;
+    state: string;
+    postcode: string;
+  } | null>(null);
+  const [isRequestingAddressChange, setIsRequestingAddressChange] = useState(false);
+  const [addressChangeError, setAddressChangeError] = useState<string | null>(null);
 
   const [addressState, setAddressState] = useState<{
     street: string;
@@ -389,6 +423,60 @@ export function ShopSettingsPage() {
       refetch();
     } catch (err) {
       toast.error(translateServerError(err, t, t('shops.nameChangeCancelFailed'), shopFieldLabel));
+    }
+  };
+
+  const changeStateField = addressChangeState
+    ? stateFieldFor(shop.countryCode, addressChangeState.state)
+    : null;
+
+  const handleRequestAddressChange = async () => {
+    if (!addressChangeState || !changeStateField) return;
+    const d = addressChangeState;
+    if (!d.street.trim() || !d.postcode.trim() || !d.city.trim()) {
+      setAddressChangeError(t('shops.addressChangeIncomplete'));
+      return;
+    }
+    if (changeStateField.kind === 'select' && !d.state.trim()) {
+      setAddressChangeError(t('shops.addressStateRequired'));
+      return;
+    }
+    setIsRequestingAddressChange(true);
+    setAddressChangeError(null);
+    try {
+      await requestShopAddressChange({
+        shopId: shopId!,
+        body: {
+          street: d.street.trim(),
+          city: d.city.trim(),
+          ...(changeStateField.kind === 'select' ? { state: d.state.trim() } : {}),
+          postcode: d.postcode.trim(),
+          country: shop.address?.country ?? '',
+        },
+      }).unwrap();
+      setAddressChangeState(null);
+      toast.success(t('shops.addressChangeSubmitted'));
+      refetch();
+    } catch (err) {
+      if (serverErrorInfo(err).code === 'SHOP_ADDRESS_COUNTRY_LOCKED') {
+        setAddressChangeError(t('shops.addressChangeCountryLocked'));
+      } else {
+        setAddressChangeError(translateServerError(err, t, t('shops.addressChangeFailed'), shopFieldLabel));
+        // A pending request that already exists (CONFLICT) resolves itself on refetch.
+        refetch();
+      }
+    } finally {
+      setIsRequestingAddressChange(false);
+    }
+  };
+
+  const handleCancelAddressChange = async () => {
+    try {
+      await cancelShopAddressChange({ shopId: shopId! }).unwrap();
+      toast.success(t('shops.addressChangeCancelled'));
+      refetch();
+    } catch (err) {
+      toast.error(translateServerError(err, t, t('shops.addressChangeCancelFailed'), shopFieldLabel));
     }
   };
 
@@ -710,25 +798,141 @@ export function ShopSettingsPage() {
             description={t('shops.settingsPage.addressDescription')}
             padded
           >
-            {!shop.addressLocked && <p className="mb-3 text-xs text-muted">{t('shops.addressOneTimeNotice')}</p>}
+            {shop.addressLocked ? (
+              <>
+                {shop.pendingAddressChange ? (
+                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#f1dfae] bg-[#fff6e0] px-4 py-3">
+                    <div className="text-sm text-[#8a5a00]">
+                      <p>{t('shops.addressChangePending')}</p>
+                      <AddressLines
+                        address={shop.pendingAddressChange.requestedAddress}
+                        countryCode={shop.countryCode}
+                        className="mt-1 font-medium"
+                      />
+                    </div>
+                    <MyButton
+                      variant="secondary"
+                      size="sm"
+                      isPending={isCancellingAddressChange}
+                      onClick={handleCancelAddressChange}
+                    >
+                      {t('shops.addressChangeCancelRequest')}
+                    </MyButton>
+                  </div>
+                ) : addressChangeState && changeStateField ? (
+                  <div className="space-y-3 rounded-xl border border-line bg-cream p-4">
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <div className="sm:col-span-2">
+                        <MyInput
+                          label={t('shops.addressStreet')}
+                          value={addressChangeState.street}
+                          onChange={(e) => {
+                            setAddressChangeState({ ...addressChangeState, street: e.target.value });
+                            setAddressChangeError(null);
+                          }}
+                        />
+                      </div>
+                      <MyInput
+                        label={t('shops.addressPostcode')}
+                        value={addressChangeState.postcode}
+                        onChange={(e) => {
+                          setAddressChangeState({ ...addressChangeState, postcode: e.target.value });
+                          setAddressChangeError(null);
+                        }}
+                      />
+                      <MyInput
+                        label={t('shops.addressCity')}
+                        value={addressChangeState.city}
+                        onChange={(e) => {
+                          setAddressChangeState({ ...addressChangeState, city: e.target.value });
+                          setAddressChangeError(null);
+                        }}
+                      />
+                      {changeStateField.kind === 'select' && (
+                        <MySelect
+                          label={t('shops.addressState')}
+                          value={changeStateField.value}
+                          onChange={(e) => {
+                            setAddressChangeState({ ...addressChangeState, state: e.target.value });
+                            setAddressChangeError(null);
+                          }}
+                        >
+                          <option value="">{t('shops.addressStatePlaceholder')}</option>
+                          {changeStateField.options.map((o) => (
+                            <option key={o.value} value={o.value}>
+                              {o.label}
+                            </option>
+                          ))}
+                        </MySelect>
+                      )}
+                      <div className={changeStateField.kind === 'hidden' ? 'sm:col-span-2' : ''}>
+                        <MyInput
+                          label={t('shops.addressCountry')}
+                          value={countryDisplayName(shop.countryCode, i18n.language) || (shop.address?.country ?? '')}
+                          disabled
+                        />
+                      </div>
+                    </div>
+                    {addressChangeError && <p className={ERROR_CLASS}>{addressChangeError}</p>}
+                    <div className="flex flex-wrap gap-2">
+                      <MyButton size="sm" onClick={handleRequestAddressChange} isPending={isRequestingAddressChange}>
+                        {isRequestingAddressChange ? t('shops.addressChangeSubmitting') : t('shops.addressChangeSubmit')}
+                      </MyButton>
+                      <MyButton
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => {
+                          setAddressChangeState(null);
+                          setAddressChangeError(null);
+                        }}
+                        disabled={isRequestingAddressChange}
+                      >
+                        {t('shops.detailsCancel')}
+                      </MyButton>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <AddressLines
+                      address={shop.address ?? undefined}
+                      countryCode={shop.countryCode}
+                      className="text-ink"
+                    />
+                    <MyButton
+                      variant="secondary"
+                      size="sm"
+                      onClick={() =>
+                        setAddressChangeState({
+                          street: shop.address?.street ?? '',
+                          city: shop.address?.city ?? '',
+                          state: shop.address?.state ?? '',
+                          postcode: shop.address?.postcode ?? '',
+                        })
+                      }
+                    >
+                      {t('shops.addressChangeRequest')}
+                    </MyButton>
+                  </div>
+                )}
+              </>
+            ) : (
+              <>
+            <p className="mb-3 text-xs text-muted">{t('shops.addressOneTimeNotice')}</p>
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="sm:col-span-2">
                 <MyInput
                   label={t('shops.addressStreet')}
-                  disabled={shop.addressLocked}
                   value={currentAddress.street}
                   onChange={(e) => setAddressState({ ...currentAddress, street: e.target.value })}
                 />
               </div>
               <MyInput
                 label={t('shops.addressPostcode')}
-                disabled={shop.addressLocked}
                 value={currentAddress.postcode}
                 onChange={(e) => setAddressState({ ...currentAddress, postcode: e.target.value })}
               />
               <MyInput
                 label={t('shops.addressCity')}
-                disabled={shop.addressLocked}
                 value={currentAddress.city}
                 onChange={(e) => setAddressState({ ...currentAddress, city: e.target.value })}
               />
@@ -737,7 +941,6 @@ export function ShopSettingsPage() {
                   <MySelect
                     label={t('shops.addressState')}
                     value={stateField.value}
-                    disabled={shop.addressLocked}
                     aria-describedby={stateField.isLegacy ? 'address-state-legacy-hint' : undefined}
                     onChange={(e) => setAddressState({ ...currentAddress, state: e.target.value })}
                   >
@@ -764,15 +967,13 @@ export function ShopSettingsPage() {
               </div>
             </div>
             {addressError && <p className={`mt-3 ${ERROR_CLASS}`}>{addressError}</p>}
-            {shop.addressLocked ? (
-              <p className="mt-3 text-xs text-muted">{t('shops.addressLockedNotice')}</p>
-            ) : (
-              <div className={FOOTER_CLASS}>
-                <MyButton onClick={handleSaveAddress} isPending={isSavingAddress}>
-                  {isSavingAddress ? t('shops.addressSaving') : t('shops.addressSave')}
-                </MyButton>
-                <UnsavedBadge show={addressDirty} />
-              </div>
+            <div className={FOOTER_CLASS}>
+              <MyButton onClick={handleSaveAddress} isPending={isSavingAddress}>
+                {isSavingAddress ? t('shops.addressSaving') : t('shops.addressSave')}
+              </MyButton>
+              <UnsavedBadge show={addressDirty} />
+            </div>
+              </>
             )}
           </Section>
 

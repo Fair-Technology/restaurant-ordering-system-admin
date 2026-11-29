@@ -28,7 +28,7 @@ const shop = {
   callerPermissions: ['manage_shop'],
   openingHours: { mon: [{ open: '09:00', close: '17:00' }], tue: [{ open: '09:00', close: '17:00' }] },
 };
-const h = vi.hoisted(() => ({ refetch: () => {}, lang: 'en', library: [] as unknown[], shop: null as unknown, updateShop: null as unknown as ReturnType<typeof vi.fn> }));
+const h = vi.hoisted(() => ({ refetch: () => {}, lang: 'en', library: [] as unknown[], shop: null as unknown, updateShop: null as unknown as ReturnType<typeof vi.fn>, requestAddress: null as unknown as ReturnType<typeof vi.fn>, rejectAddress: null as unknown as ReturnType<typeof vi.fn> }));
 vi.mock('../services/api', () => {
   const mut = () => [vi.fn(), { isLoading: false }];
   return {
@@ -44,6 +44,8 @@ vi.mock('../services/api', () => {
     useExecuteUseLibraryCoverImageForShopMutation: mut,
     useRequestShopNameChangeMutation: mut,
     useRejectShopNameChangeMutation: mut,
+    useRequestShopAddressChangeMutation: () => [h.requestAddress, { isLoading: false }],
+    useRejectShopAddressChangeMutation: () => [h.rejectAddress, { isLoading: false }],
     useDeleteShopMutation: mut,
   };
 });
@@ -289,15 +291,80 @@ describe('address card', () => {
     expect(confirm).not.toHaveBeenCalled();
   });
 
-  it('renders a locked address read-only with no save button', () => {
-    withAddress({ addressLocked: true });
-    open();
-    expect(screen.queryByRole('button', { name: en.shops.addressSave })).toBeNull();
-    for (const label of [en.shops.addressStreet, en.shops.addressPostcode, en.shops.addressCity, en.shops.addressCountry]) {
-      expect(input(label).disabled, label).toBe(true);
-    }
-    expect(screen.getByText(en.shops.addressLockedNotice)).toBeTruthy();
-    expect(screen.queryByText(en.shops.addressOneTimeNotice)).toBeNull();
+  describe('locked address', () => {
+    const ok = () => vi.fn(() => ({ unwrap: () => Promise.resolve({}) }));
+    beforeEach(() => {
+      h.requestAddress = ok();
+      h.rejectAddress = ok();
+    });
+    const requestBtn = () => screen.getByRole('button', { name: en.shops.addressChangeRequest });
+
+    it('renders plain text lines and a request button, no disabled inputs or support notice', () => {
+      withAddress({ addressLocked: true, pendingAddressChange: null });
+      open();
+      expect(screen.getByText('1 Main St')).toBeTruthy();
+      expect(screen.getByText('N1 1AA London')).toBeTruthy();
+      expect(screen.getByText('United Kingdom')).toBeTruthy();
+      expect(requestBtn()).toBeTruthy();
+      expect(screen.queryByText(en.shops.addressLockedNotice)).toBeNull();
+      expect(screen.queryByLabelText(en.shops.addressStreet)).toBeNull();
+      expect(screen.queryByRole('button', { name: en.shops.addressSave })).toBeNull();
+      expect(screen.queryByText(en.shops.addressOneTimeNotice)).toBeNull();
+    });
+
+    it('opens a draft form and submits the request with the right body', async () => {
+      withAddress({ addressLocked: true, pendingAddressChange: null });
+      open();
+      fireEvent.click(requestBtn());
+      expect(input(en.shops.addressCountry).disabled).toBe(true);
+      fireEvent.change(input(en.shops.addressStreet), { target: { value: '2 High St' } });
+      fireEvent.change(input(en.shops.addressPostcode), { target: { value: 'E1 6AN' } });
+      fireEvent.change(input(en.shops.addressCity), { target: { value: 'Leeds' } });
+      fireEvent.click(screen.getByRole('button', { name: en.shops.addressChangeSubmit }));
+      await waitFor(() => expect(h.requestAddress).toHaveBeenCalledTimes(1));
+      expect(h.requestAddress).toHaveBeenCalledWith({
+        shopId: 's1',
+        body: { street: '2 High St', city: 'Leeds', postcode: 'E1 6AN', country: 'United Kingdom' },
+      });
+    });
+
+    it('does not submit an incomplete draft, and Cancel closes it', () => {
+      withAddress({ addressLocked: true, pendingAddressChange: null });
+      open();
+      fireEvent.click(requestBtn());
+      fireEvent.change(input(en.shops.addressStreet), { target: { value: '' } });
+      fireEvent.click(screen.getByRole('button', { name: en.shops.addressChangeSubmit }));
+      expect(h.requestAddress).not.toHaveBeenCalled();
+      expect(screen.getByText(en.shops.addressChangeIncomplete)).toBeTruthy();
+      fireEvent.click(screen.getByRole('button', { name: en.shops.detailsCancel }));
+      expect(requestBtn()).toBeTruthy();
+    });
+
+    it('shows the pending banner with the requested address and cancels it', async () => {
+      withAddress({
+        addressLocked: true,
+        pendingAddressChange: {
+          requestedAddress: { street: '9 New Rd', city: 'York', postcode: 'Y1 1AA', country: 'United Kingdom' },
+          requestedBy: 'u1',
+          requestedAt: '2026-01-01T00:00:00Z',
+        },
+      });
+      open();
+      expect(screen.getByText(en.shops.addressChangePending)).toBeTruthy();
+      expect(screen.getByText('9 New Rd')).toBeTruthy();
+      expect(screen.getByText('Y1 1AA York')).toBeTruthy();
+      expect(screen.queryByRole('button', { name: en.shops.addressChangeRequest })).toBeNull();
+      fireEvent.click(screen.getByRole('button', { name: en.shops.addressChangeCancelRequest }));
+      await waitFor(() => expect(h.rejectAddress).toHaveBeenCalledWith({ shopId: 's1' }));
+    });
+
+    it('leaves an unlocked address editable with a save button', () => {
+      withAddress({ addressLocked: false });
+      open();
+      expect(input(en.shops.addressStreet).disabled).toBe(false);
+      expect(screen.getByRole('button', { name: en.shops.addressSave })).toBeTruthy();
+      expect(screen.queryByRole('button', { name: en.shops.addressChangeRequest })).toBeNull();
+    });
   });
 
   it('shows the locked message when the server refuses with SHOP_ADDRESS_LOCKED', async () => {
