@@ -159,19 +159,65 @@ describe('ActivityPage', () => {
 
   it('groups by day and toggles the change details', () => {
     renderPage();
-    expect(screen.getByText(/Sunday.*5 January 2020/)).toBeTruthy();
-    expect(screen.getByText('No details')).toBeTruthy();
-    const btn = screen.getByRole('button', { name: '2 changes' });
+    const desktop = within(screen.getByTestId('activity-table'));
+    expect(desktop.getByText(/Sunday.*5 January 2020/)).toBeTruthy();
+    expect(desktop.getByText('No details')).toBeTruthy();
+    const btn = desktop.getByRole('button', { name: '2 changes' });
     expect(btn.getAttribute('aria-expanded')).toBe('false');
-    expect(screen.queryByText('Before')).toBeNull();
+    expect(desktop.queryByText('Before')).toBeNull();
     fireEvent.click(btn);
     expect(btn.getAttribute('aria-expanded')).toBe('true');
-    expect(screen.getByText('Field')).toBeTruthy();
-    expect(screen.getByText('Before')).toBeTruthy();
-    expect(screen.getByText('After')).toBeTruthy();
-    expect(screen.getByText('€9.00')).toBeTruthy();
-    expect(screen.getByText('Yes')).toBeTruthy();
+    expect(desktop.getByText('Field')).toBeTruthy();
+    expect(desktop.getByText('Before')).toBeTruthy();
+    expect(desktop.getByText('After')).toBeTruthy();
+    expect(desktop.getByText('€9.00')).toBeTruthy();
+    expect(desktop.getByText('Yes')).toBeTruthy();
     fireEvent.click(btn);
     expect(btn.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('keeps the desktop table with the same data', () => {
+    renderPage();
+    const table = screen.getByTestId('activity-table');
+    expect(table.tagName).toBe('TABLE');
+    expect(within(table).getByText('Dish e1')).toBeTruthy();
+    expect(within(table).getByText('Dish e2')).toBeTruthy();
+    expect(table.closest('div')!.className).toContain('hidden');
+    expect(table.closest('div')!.className).toContain('sm:block');
+  });
+
+  it('stacks every field in the mobile block, with stacked change rows and no table', () => {
+    renderPage();
+    const root = screen.getByTestId('activity-mobile');
+    expect(root.className).toContain('sm:hidden');
+    expect(root.querySelector('table')).toBeNull();
+    const mobile = within(root);
+    expect(mobile.getByText(/Sunday.*5 January 2020/)).toBeTruthy();
+    expect(mobile.getAllByText('Anna')).toHaveLength(2);
+    expect(mobile.getAllByText('Owner').length).toBe(2);
+    expect(mobile.getAllByText(/\d{2}:\d{2}/).length).toBe(2);
+    expect(mobile.getByText('Dish e1')).toBeTruthy();
+    expect(mobile.getByText('Dish e2')).toBeTruthy();
+    expect(mobile.getByText('No details')).toBeTruthy();
+    const btn = mobile.getByRole('button', { name: '2 changes' });
+    expect(btn.getAttribute('aria-expanded')).toBe('false');
+    expect(mobile.queryByTestId('activity-mobile-changes')).toBeNull();
+    fireEvent.click(btn);
+    expect(btn.getAttribute('aria-expanded')).toBe('true');
+    const changes = within(mobile.getByTestId('activity-mobile-changes'));
+    expect(changes.getByText('€9.00')).toBeTruthy();
+    expect(changes.getByText('€10.00')).toBeTruthy();
+    expect(changes.getByText('Yes')).toBeTruthy();
+    expect(changes.getAllByText('Before:')).toHaveLength(2);
+    expect(changes.getAllByText('After:')).toHaveLength(2);
+    expect(mobile.getByTestId('activity-mobile-changes').closest('table')).toBeNull();
+  });
+
+  it('shares expanded state between mobile and desktop', () => {
+    renderPage();
+    fireEvent.click(within(screen.getByTestId('activity-mobile')).getByRole('button', { name: '2 changes' }));
+    const desktop = screen.getByTestId('activity-table');
+    expect(within(desktop).getByRole('button', { name: '2 changes' }).getAttribute('aria-expanded')).toBe('true');
+    expect(screen.getByTestId('activity-changes-table')).toBeTruthy();
   });
 });
