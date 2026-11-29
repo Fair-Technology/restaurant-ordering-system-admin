@@ -164,7 +164,7 @@ export function ActivityPage() {
           <tr id={detailsId} className="border-b border-line-soft bg-cream">
             <td colSpan={COLUMNS.length} className="px-4 py-3">
               <div className="overflow-x-auto">
-                <table className="w-full min-w-[420px] border-collapse text-[13px]">
+                <table data-testid="activity-changes-table" className="w-full min-w-[420px] border-collapse text-[13px]">
                   <thead>
                     <tr>
                       <th scope="col" className={th}>{t('activity.changeField')}</th>
@@ -187,6 +187,70 @@ export function ActivityPage() {
           </tr>
         )}
       </Fragment>
+    );
+  };
+
+  const renderMobileEntry = (entry: AuditEntry) => {
+    const actorKey = `${entry.actorType}:${entry.actorId}`;
+    const actorLabel = resolveActorDisplayLabel(actorLabels[actorKey] ?? entry.actorId, entry.actorType, t);
+    const changes = entry.changes ?? [];
+    const open = expanded.has(entry.id);
+    const detailsId = `activity-details-mobile-${entry.id}`;
+    return (
+      <li key={entry.id} data-testid="activity-mobile-entry" className="border-b border-line-soft px-4 py-3 text-[13px]">
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <span
+              aria-hidden="true"
+              className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-sand text-xs font-bold text-[#4a413b]"
+            >
+              {actorLabel.charAt(0).toUpperCase() || '?'}
+            </span>
+            <div className="min-w-0">
+              <div className="font-bold break-words">{actorLabel}</div>
+              <div className="text-xs text-muted">{t(`activity.role.${entry.actorType}`)}</div>
+            </div>
+          </div>
+          <span className="flex-shrink-0 whitespace-nowrap text-[#4a413b]">
+            {formatShopDate(entry.timestamp, i18n.language, countryCode, { hour: '2-digit', minute: '2-digit' }, timeZone)}
+          </span>
+        </div>
+        <div className="mt-2 flex flex-wrap items-center gap-2">
+          <span className={`${badgeClass.neutral} whitespace-nowrap`}>{t(`activity.area.${areaOfAction(entry.action)}`)}</span>
+          <span>{resolveActionLabel(entry.action, t)}</span>
+        </div>
+        <div className="mt-1.5 font-semibold break-words">{resolveActorDisplayLabel(entry.entityName, entry.entityType, t)}</div>
+        <div className="mt-1.5">
+          {changes.length > 0 ? (
+            <button
+              type="button"
+              aria-expanded={open}
+              aria-controls={detailsId}
+              onClick={() => toggle(entry.id)}
+              className="inline-flex min-h-11 items-center rounded-full border border-[#e3d9ce] bg-white px-3.5 text-[13px] font-bold whitespace-nowrap hover:bg-sand focus-visible:outline-2 focus-visible:outline-ink"
+            >
+              {t('activity.changesCount', { count: changes.length })}
+            </button>
+          ) : (
+            <span className="text-muted">{t('activity.noDetails')}</span>
+          )}
+        </div>
+        {open && changes.length > 0 && (
+          <dl id={detailsId} data-testid="activity-mobile-changes" className="mt-2 space-y-2 rounded-[10px] bg-cream p-3">
+            {changes.map((c, i) => (
+              <div key={`${c.field}-${i}`}>
+                <dt className="font-semibold break-words">{resolveChangeFieldLabel(c.field, t)}</dt>
+                <dd className="break-words text-muted">
+                  <span className="font-semibold">{t('activity.changeBefore')}:</span> {formatChangeValue(c.from, c.field, ctx, t)}
+                </dd>
+                <dd className="break-words">
+                  <span className="font-semibold">{t('activity.changeAfter')}:</span> {formatChangeValue(c.to, c.field, ctx, t)}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        )}
+      </li>
     );
   };
 
@@ -244,8 +308,9 @@ export function ActivityPage() {
           {entries.length === 0 ? (
             <EmptyNote>{t('activity.noMatch')}</EmptyNote>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[820px] border-collapse text-[13px]">
+            <>
+            <div className="hidden overflow-x-auto sm:block">
+              <table data-testid="activity-table" className="w-full min-w-[820px] border-collapse text-[13px]">
                 <thead>
                   <tr className="border-b border-line-soft">
                     {COLUMNS.map((c) => (
@@ -267,6 +332,15 @@ export function ActivityPage() {
                 </tbody>
               </table>
             </div>
+            <div data-testid="activity-mobile" className="sm:hidden">
+              {groups.map((g) => (
+                <section key={g.key}>
+                  <h3 className="border-b border-line-soft bg-cream px-4 py-2 text-xs font-bold text-[#4a413b]">{dayTitle(g)}</h3>
+                  <ul>{g.entries.map(renderMobileEntry)}</ul>
+                </section>
+              ))}
+            </div>
+            </>
           )}
         </div>
 
