@@ -1,7 +1,7 @@
 import type { AccountInfo } from '@azure/msal-browser';
 import { useMsal } from '@azure/msal-react';
 import { X, LogOut } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useUpdateMyLanguageMutation } from '../../services/api';
 import { useModalA11y } from '../../hooks/useModalA11y';
@@ -22,6 +22,15 @@ export function AccountSettingsModal({ user, onClose }: AccountSettingsModalProp
   const toast = useToast();
   const [updateMyLanguage, { isLoading: savingLanguage }] = useUpdateMyLanguageMutation();
   const [signingOut, setSigningOut] = useState(false);
+  const [pendingLanguage, setPendingLanguage] = useState<'en' | 'de' | null>(null);
+  // The save outlives the window (closing it must not lose the save), so skip state updates once unmounted.
+  const isMountedRef = useRef(true);
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
   const { instance } = useMsal();
   const dialogRef = useRef<HTMLDivElement>(null);
   const onKeyDown = useModalA11y({ onClose, containerRef: dialogRef });
@@ -29,11 +38,24 @@ export function AccountSettingsModal({ user, onClose }: AccountSettingsModalProp
   const currentLanguage = (i18n.resolvedLanguage ?? i18n.language ?? '').split('-')[0];
 
   const chooseLanguage = async (lng: 'en' | 'de') => {
+    if (lng === currentLanguage) {
+      onClose();
+      return;
+    }
+    const previousLanguage = currentLanguage;
+    // Keep focus inside the dialog: a focused button that becomes disabled drops focus to <body>, outside the dialog, so Escape would stop working.
+    dialogRef.current?.focus();
+    setPendingLanguage(lng);
     void i18n.changeLanguage(lng);
     try {
       await updateMyLanguage({ updateMyLanguageRequestDto: { language: lng } }).unwrap();
+      onClose();
     } catch {
+      // Keep the displayed language consistent with the saved one.
+      void i18n.changeLanguage(previousLanguage);
       toast.error(t('common.genericError'));
+    } finally {
+      if (isMountedRef.current) setPendingLanguage(null);
     }
   };
 
@@ -50,8 +72,14 @@ export function AccountSettingsModal({ user, onClose }: AccountSettingsModalProp
 
   return (
     <>
-      <div className="fixed inset-0 z-50 bg-ink/30 backdrop-blur-sm" />
-      <div className="fixed inset-0 z-50 flex items-end justify-center p-4 sm:items-center">
+      <div className="fixed inset-0 z-50 bg-ink/30 backdrop-blur-sm" data-testid="account-backdrop" onClick={onClose} />
+      <div
+        className="fixed inset-0 z-50 flex items-end justify-center p-4 sm:items-center"
+        data-testid="account-wrapper"
+        onClick={(e) => {
+          if (e.target === e.currentTarget) onClose();
+        }}
+      >
         <div
           ref={dialogRef}
           tabIndex={-1}
@@ -92,10 +120,13 @@ export function AccountSettingsModal({ user, onClose }: AccountSettingsModalProp
             <div className="flex gap-1.5">
               {(['en', 'de'] as const).map((lng) => {
                 const selected = currentLanguage === lng;
+                const isThisPending = savingLanguage && pendingLanguage === lng;
+                const isOtherPending = savingLanguage && pendingLanguage !== lng;
                 return (
                   <PendingButton
                     key={lng}
-                    isPending={savingLanguage}
+                    isPending={isThisPending}
+                    disabled={isOtherPending}
                     aria-pressed={selected}
                     // Endonym, not translated: a language picker names each language in itself
                     aria-label={LANGUAGE_NAMES[lng]}
