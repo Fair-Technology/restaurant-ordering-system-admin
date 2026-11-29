@@ -1404,7 +1404,8 @@
       "owner": "Inhaber",
       "platform": "Plattform",
       "system": "System",
-      "staffDeleted": "Gelöschter Mitarbeiter-Zugang"
+      "staffDeleted": "Gelöschter Mitarbeiter-Zugang",
+      "nameDeleted": "{{name}} (gelöscht)"
     },
     "subtitle": "Jede Änderung an Ihrem Restaurant – von wem und wann.",
     "noMatch": "Keine Aktivität entspricht diesen Filtern.",
@@ -1501,7 +1502,7 @@
     "deactivate": "Deaktivieren",
     "activate": "Aktivieren",
     "delete": "Löschen",
-    "confirmDelete": "Diesen Zugang löschen?",
+    "confirmDelete": "Diesen Zugang löschen? Ihr Name bleibt im Aktivitätsprotokoll sichtbar.",
     "locked": "Gesperrt",
     "inactive": "Inaktiv",
     "loginUrl": "Anmeldeadresse für Mitarbeiter: {{url}}",

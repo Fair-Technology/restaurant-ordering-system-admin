@@ -115,7 +115,12 @@ export function ActivityPage() {
 
   const renderEntry = (entry: AuditEntry) => {
     const actorKey = `${entry.actorType}:${entry.actorId}`;
-    const actorLabel = resolveActorDisplayLabel(actorLabels[actorKey] ?? entry.actorId, entry.actorType, t);
+    const actorLabel = resolveActorDisplayLabel(
+      actorLabels[actorKey]?.label ?? entry.actorId,
+      entry.actorType,
+      t,
+      actorLabels[actorKey]?.deleted,
+    );
     const changes = entry.changes ?? [];
     const open = expanded.has(entry.id);
     const detailsId = `activity-details-${entry.id}`;
@@ -143,7 +148,7 @@ export function ActivityPage() {
             <span className={`${badgeClass.neutral} mr-2 whitespace-nowrap`}>{t(`activity.area.${areaOfAction(entry.action)}`)}</span>
             <span>{resolveActionLabel(entry.action, t)}</span>
           </td>
-          <td className="px-4 py-3 font-semibold break-words">{resolveActorDisplayLabel(entry.entityName, entry.entityType, t)}</td>
+          <td className="px-4 py-3 font-semibold break-words">{resolveActorDisplayLabel(entry.entityName, entry.entityType, t, entry.entityDeleted)}</td>
           <td className="px-4 py-1.5">
             {changes.length > 0 ? (
               <button
@@ -192,7 +197,12 @@ export function ActivityPage() {
 
   const renderMobileEntry = (entry: AuditEntry) => {
     const actorKey = `${entry.actorType}:${entry.actorId}`;
-    const actorLabel = resolveActorDisplayLabel(actorLabels[actorKey] ?? entry.actorId, entry.actorType, t);
+    const actorLabel = resolveActorDisplayLabel(
+      actorLabels[actorKey]?.label ?? entry.actorId,
+      entry.actorType,
+      t,
+      actorLabels[actorKey]?.deleted,
+    );
     const changes = entry.changes ?? [];
     const open = expanded.has(entry.id);
     const detailsId = `activity-details-mobile-${entry.id}`;
@@ -219,7 +229,7 @@ export function ActivityPage() {
           <span className={`${badgeClass.neutral} whitespace-nowrap`}>{t(`activity.area.${areaOfAction(entry.action)}`)}</span>
           <span>{resolveActionLabel(entry.action, t)}</span>
         </div>
-        <div className="mt-1.5 font-semibold break-words">{resolveActorDisplayLabel(entry.entityName, entry.entityType, t)}</div>
+        <div className="mt-1.5 font-semibold break-words">{resolveActorDisplayLabel(entry.entityName, entry.entityType, t, entry.entityDeleted)}</div>
         <div className="mt-1.5">
           {changes.length > 0 ? (
             <button
@@ -287,7 +297,7 @@ export function ActivityPage() {
                 <option value="">{t('activity.whoEveryone')}</option>
                 {actors.map((a) => (
                   <option key={a.key} value={a.key}>
-                    {resolveActorDisplayLabel(a.label, a.key.split(':')[0], t)}
+                    {resolveActorDisplayLabel(a.label, a.key.split(':')[0], t, a.deleted)}
                   </option>
                 ))}
               </select>

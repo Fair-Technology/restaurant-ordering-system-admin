@@ -1404,7 +1404,8 @@
       "owner": "Owner",
       "platform": "Platform",
       "system": "System",
-      "staffDeleted": "Deleted staff account"
+      "staffDeleted": "Deleted staff account",
+      "nameDeleted": "{{name}} (deleted)"
     },
     "subtitle": "Every change made to your restaurant, by whom and when.",
     "noMatch": "No activity matches these filters.",
@@ -1501,7 +1502,7 @@
     "deactivate": "Deactivate",
     "activate": "Activate",
     "delete": "Delete",
-    "confirmDelete": "Delete this login?",
+    "confirmDelete": "Delete this login? Their name will keep showing in the activity log.",
     "locked": "Locked",
     "inactive": "Inactive",
     "loginUrl": "Staff sign-in address: {{url}}",

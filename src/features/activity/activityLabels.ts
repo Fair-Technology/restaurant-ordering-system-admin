@@ -15,10 +15,14 @@ const GENERIC_ACTOR_KEY: Record<string, string> = {
   staff: 'staffDeleted',
 };
 
-/** Translates the backend's generic English actor fallbacks; real names pass through unchanged. */
-export function resolveActorDisplayLabel(label: string, actorType: string, t: TFunction): string {
+/** Translates the backend's generic English actor fallbacks; real names pass through unchanged
+ * (with a localised "(deleted)" suffix when the login was deleted but its name was kept). */
+export function resolveActorDisplayLabel(label: string, actorType: string, t: TFunction, deleted = false): string {
   if (GENERIC_ACTOR_FALLBACKS[actorType] === label) {
     return t(`activity.actor.${GENERIC_ACTOR_KEY[actorType]}`);
+  }
+  if (deleted) {
+    return t('activity.actor.nameDeleted', { name: label });
   }
   return label;
 }

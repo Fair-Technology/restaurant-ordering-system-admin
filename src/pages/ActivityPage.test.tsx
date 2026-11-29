@@ -53,10 +53,10 @@ const result = (over: Record<string, unknown> = {}) => ({
   total: 45,
   page: 1,
   pageSize: 20,
-  actorLabels: { 'owner:u1': 'Anna' },
+  actorLabels: { 'owner:u1': { label: 'Anna', deleted: false } },
   actors: [
-    { key: 'owner:u1', label: 'Anna' },
-    { key: 'system:system', label: 'System' },
+    { key: 'owner:u1', label: 'Anna', deleted: false },
+    { key: 'system:system', label: 'System', deleted: false },
   ],
   ...over,
 });
@@ -123,6 +123,40 @@ describe('ActivityPage', () => {
     expect(lastArgs().page).toBe(3);
     expect(loc()).toContain('page=3');
     expect(loc()).toContain('area=staff');
+  });
+
+  it('shows a deleted staff actor and entity with a kept name as "<name> (deleted)"', () => {
+    m.audit.current = {
+      data: result({
+        entries: [entry('e1', { actorType: 'staff', actorId: 's9', entityType: 'staff', entityName: 'Bob', entityDeleted: true })],
+        actorLabels: { 'staff:s9': { label: 'Bob', deleted: true } },
+        actors: [{ key: 'staff:s9', label: 'Bob', deleted: true }],
+      }),
+      isLoading: false,
+      isFetching: false,
+      isError: false,
+    };
+    renderPage();
+    expect(screen.getAllByText('Bob (deleted)').length).toBeGreaterThanOrEqual(2);
+    expect(within(screen.getByRole('combobox', { name: 'Who' })).getByRole('option', { name: 'Bob (deleted)' })).toBeTruthy();
+  });
+
+  it('keeps the translated generic phrase, with no suffix, for the old deleted-staff fallback', () => {
+    m.audit.current = {
+      data: result({
+        entries: [
+          entry('e1', { actorType: 'staff', actorId: 's9', entityType: 'staff', entityName: 'Deleted staff account', entityDeleted: true }),
+        ],
+        actorLabels: { 'staff:s9': { label: 'Deleted staff account', deleted: true } },
+        actors: [{ key: 'staff:s9', label: 'Deleted staff account', deleted: true }],
+      }),
+      isLoading: false,
+      isFetching: false,
+      isError: false,
+    };
+    renderPage();
+    expect(screen.getAllByText('Deleted staff account').length).toBeGreaterThanOrEqual(2);
+    expect(screen.queryByText(/\(deleted\)/)).toBeNull();
   });
 
   it('shows noMatch when there are no entries', () => {
