@@ -47,6 +47,7 @@ vi.mock('../services/api', () => {
     useRequestShopAddressChangeMutation: () => [h.requestAddress, { isLoading: false }],
     useRejectShopAddressChangeMutation: () => [h.rejectAddress, { isLoading: false }],
     useDeleteShopMutation: mut,
+    useGetPlatformSupportEmailQuery: () => ({ data: { supportEmail: '' } }),
   };
 });
 

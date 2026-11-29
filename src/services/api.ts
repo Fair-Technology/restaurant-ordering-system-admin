@@ -337,6 +337,13 @@ const injectedRtkApi = api
         }),
         invalidatesTags: ["Platform"],
       }),
+      getPlatformSupportEmail: build.query<
+        GetPlatformSupportEmailApiResponse,
+        GetPlatformSupportEmailApiArg
+      >({
+        query: () => ({ url: `/platform/support-email` }),
+        providesTags: ["Platform"],
+      }),
       updateUserLimits: build.mutation<
         UpdateUserLimitsApiResponse,
         UpdateUserLimitsApiArg
@@ -1615,6 +1622,9 @@ export type UpdateRolePermissionsApiResponse =
 export type UpdateRolePermissionsApiArg = {
   updateRolePermissionsRequestDto: UpdateRolePermissionsRequestDto;
 };
+export type GetPlatformSupportEmailApiResponse =
+  /** status 200 Success */ GetPlatformSupportEmailResultDto;
+export type GetPlatformSupportEmailApiArg = void;
 export type UpdateUserLimitsApiResponse =
   /** status 200 Success */ UpdateUserLimitsResultDto;
 export type UpdateUserLimitsApiArg = {
@@ -3095,6 +3105,9 @@ export type RolePermissionsResultDto = {
 export type UpdateRolePermissionsRequestDto = {
   manager: ShopPermission[];
   staff: ShopPermission[];
+};
+export type GetPlatformSupportEmailResultDto = {
+  supportEmail: string;
 };
 export type UpdateUserLimitsResultDto = {
   userId: string;
@@ -5201,6 +5214,8 @@ export const {
   useGetRolePermissionsQuery,
   useLazyGetRolePermissionsQuery,
   useUpdateRolePermissionsMutation,
+  useGetPlatformSupportEmailQuery,
+  useLazyGetPlatformSupportEmailQuery,
   useUpdateUserLimitsMutation,
   useCreateProductMutation,
   useGetProductsByShopQuery,

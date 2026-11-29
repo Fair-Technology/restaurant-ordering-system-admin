@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { useDeleteShopMutation } from '../../services/api';
+import { useDeleteShopMutation, useGetPlatformSupportEmailQuery } from '../../services/api';
 import { canDeleteShop, deleteShopErrorKind, isShopNameMatch } from '../../features/shops/deleteShop';
 import type { DeleteShopErrorKind } from '../../features/shops/deleteShop';
 import { Section } from '../layout/Page';
@@ -16,12 +16,36 @@ interface Props {
   callerRole: Parameters<typeof canDeleteShop>[0];
 }
 
+/** Explains what deleting does; names the real support address once it is known. */
+function DeleteShopExplain({ supportEmail }: { supportEmail: string }) {
+  const { t } = useTranslation();
+  return (
+    <p className="text-sm text-[#4a413b]">
+      {supportEmail ? (
+        <>
+          {t('shops.deleteShop.explainWithEmailPrefix')}
+          <a href={`mailto:${supportEmail}`} className="underline">
+            {supportEmail}
+          </a>
+          .
+        </>
+      ) : (
+        t('shops.deleteShop.explain')
+      )}
+    </p>
+  );
+}
+
 /** Danger card at the bottom of Shop Settings. Owner only. */
 export function DeleteShopCard({ shopId, shopName, callerRole }: Props) {
   const { t } = useTranslation();
   const toast = useToast();
   const navigate = useNavigate();
   const [deleteShop, { isLoading }] = useDeleteShopMutation();
+  const { data: supportEmailData } = useGetPlatformSupportEmailQuery(undefined, {
+    skip: !canDeleteShop(callerRole),
+  });
+  const supportEmail = supportEmailData?.supportEmail ?? '';
   const [open, setOpen] = useState(false);
   const [typed, setTyped] = useState('');
   const [errorKind, setErrorKind] = useState<DeleteShopErrorKind | null>(null);
@@ -50,7 +74,7 @@ export function DeleteShopCard({ shopId, shopName, callerRole }: Props) {
     <>
       <Section tone="danger" title={t('shops.deleteShop.title')} padded>
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-sm text-[#4a413b]">{t('shops.deleteShop.explain')}</p>
+          <DeleteShopExplain supportEmail={supportEmail} />
           <MyButton variant="danger" className="flex-shrink-0 self-start sm:self-auto" onClick={() => setOpen(true)}>
             {t('shops.deleteShop.open')}
           </MyButton>
@@ -68,7 +92,7 @@ export function DeleteShopCard({ shopId, shopName, callerRole }: Props) {
               className="bg-white rounded-2xl shadow-xl w-full max-w-md p-6 space-y-4"
             >
               <h2 className="font-display text-xl font-semibold text-ink">{t('shops.deleteShop.modalTitle')}</h2>
-              <p className="text-sm text-[#4a413b]">{t('shops.deleteShop.explain')}</p>
+              <DeleteShopExplain supportEmail={supportEmail} />
               <MyInput
                 label={t('shops.deleteShop.typeName', { name: shopName })}
                 value={typed}

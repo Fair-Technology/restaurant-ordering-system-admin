@@ -279,6 +279,7 @@
     "deleteShop": {
       "title": "Shop löschen",
       "explain": "Der Shop verschwindet für Sie und Ihre Kunden. Ihr Abo wird sofort gekündigt. Bestellungen und Rechnungen bleiben gesetzlich vorgeschrieben erhalten. Um den Shop wiederherzustellen, wenden Sie sich an den Support.",
+      "explainWithEmailPrefix": "Der Shop verschwindet für Sie und Ihre Kunden. Ihr Abo wird sofort gekündigt. Bestellungen und Rechnungen bleiben gesetzlich vorgeschrieben erhalten. Um den Shop wiederherzustellen, senden Sie eine E-Mail an ",
       "open": "Shop löschen",
       "modalTitle": "Diesen Shop löschen?",
       "typeName": "Geben Sie zur Bestätigung den Shop-Namen ein ({{name}})",

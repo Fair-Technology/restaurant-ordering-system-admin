@@ -279,6 +279,7 @@
     "deleteShop": {
       "title": "Delete shop",
       "explain": "The shop disappears for you and your customers. Your subscription is cancelled immediately. Orders and invoices are kept, as the law requires. To get the shop back, contact support.",
+      "explainWithEmailPrefix": "The shop disappears for you and your customers. Your subscription is cancelled immediately. Orders and invoices are kept, as the law requires. To get the shop back, email ",
       "open": "Delete shop",
       "modalTitle": "Delete this shop?",
       "typeName": "Type the shop name ({{name}}) to confirm",
