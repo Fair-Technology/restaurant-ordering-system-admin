@@ -231,7 +231,8 @@ describe('ShopSettingsPage sections', () => {
       renderAt('/shops/s1/settings?section=look');
       expect(screen.getByRole('button', { name: en.shops.replaceCoverPhoto })).toBeTruthy();
       expect(screen.queryByText(en.shops.coverDefaultLabel)).toBeNull();
-      expect(screen.getByText(en.shops.coverImageNote)).toBeTruthy();
+      expect(screen.getByText(en.shops.coverImageNoteOwn)).toBeTruthy();
+      expect(screen.queryByText(en.shops.coverImageNote)).toBeNull();
     });
 
     it('offers "Add logo" with no logo and "Replace logo" with one', () => {
@@ -244,11 +245,20 @@ describe('ShopSettingsPage sections', () => {
       expect(screen.getByRole('button', { name: en.shops.replaceLogo })).toBeTruthy();
     });
 
-    it('shows the own cover, with the note still present, even when a default exists', () => {
+    it('shows the own cover, with the own-photo note, even when a default exists', () => {
       h.shop = { ...shop, branding: branding({ heroImageUrl: 'https://cdn/own.jpg' }) };
       renderAt('/shops/s1/settings?section=look');
       expect(lookImg()?.src).toBe('https://cdn/own.jpg');
-      expect(screen.getByText(en.shops.coverImageNote)).toBeTruthy();
+      expect(screen.getByText(en.shops.coverImageNoteOwn)).toBeTruthy();
+      expect(screen.queryByText(en.shops.coverImageNote)).toBeNull();
+    });
+
+    it('accent hex input never carries w-full (would fight its narrow width)', () => {
+      h.shop = { ...shop, branding: branding({}) };
+      renderAt('/shops/s1/settings?section=look');
+      const input = screen.getAllByLabelText(en.shops.accentTitle).find((e) => (e as HTMLInputElement).type === 'text')!;
+      expect(input).toBeTruthy();
+      expect(input.className.includes('w-full')).toBe(false);
     });
   });
 

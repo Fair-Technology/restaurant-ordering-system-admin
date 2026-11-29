@@ -26,7 +26,7 @@ const sizeClasses: Record<Size, string> = {
 };
 
 const BASE =
-  'inline-flex items-center justify-center font-semibold transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 disabled:opacity-40 disabled:cursor-not-allowed';
+  'inline-flex items-center whitespace-nowrap justify-center font-semibold transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 disabled:opacity-40 disabled:cursor-not-allowed';
 
 export function MyButton({
   variant = 'primary',
