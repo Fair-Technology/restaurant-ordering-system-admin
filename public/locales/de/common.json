@@ -1211,6 +1211,13 @@
       "groupNewHint": "bitte annehmen",
       "undoHint": "Aktion ausstehend — zum Rückgängigmachen tippen",
       "actionSent": "Gesendet",
+      "pending": {
+        "markReady": "Wird als fertig markiert…",
+        "dispatch": "Wird als unterwegs markiert…",
+        "handOver": "Wird als übergeben markiert…",
+        "served": "Wird als serviert markiert…",
+        "delivered": "Wird als geliefert markiert…"
+      },
       "groupWork": "In Arbeit",
       "groupWorkHint": "nach Fälligkeit sortiert",
       "groupReady": "Fertig & unterwegs",

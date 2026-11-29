@@ -98,3 +98,11 @@ export function nextActionLabelKey(order: Pick<IntakeOrder, 'state' | 'fulfilmen
   if (action === 'handOver') return order.fulfilmentMode === 'dine_in' ? 'orders.served' : 'orders.handOver';
   return action ? `orders.${action}` : null;
 }
+
+/** i18n key of the pending-status line shown while that action is in flight. */
+export function pendingActionLabelKey(order: Pick<IntakeOrder, 'state' | 'fulfilmentMode'>): string | null {
+  const action = nextActionFor(order);
+  if (!action) return null;
+  if (action === 'handOver') return order.fulfilmentMode === 'dine_in' ? 'orders.live.pending.served' : 'orders.live.pending.handOver';
+  return `orders.live.pending.${action}`;
+}

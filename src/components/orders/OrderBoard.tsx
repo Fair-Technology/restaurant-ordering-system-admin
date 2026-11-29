@@ -18,12 +18,14 @@ interface Props {
   timeOf: (order: IntakeOrder) => { text: string; urgent: boolean; stale: boolean };
   moneyOf: (order: IntakeOrder) => string;
   actionFor: (order: IntakeOrder) => ReactNode;
+  /** Pending-status text while the order's advance action is in its undo window. */
+  pendingOf: (order: IntakeOrder) => string | undefined;
 }
 
 const DOT: Record<LiveGroupKey, string> = { new: 'bg-[#c2410c]', work: 'bg-ink', ready: 'bg-[#2f8a4c]' };
 
 /** The live queue as side-by-side columns. Presentational; every stage change is a button on the card. */
-export function OrderBoard({ columns, selectedId, onSelect, timeOf, moneyOf, actionFor }: Props) {
+export function OrderBoard({ columns, selectedId, onSelect, timeOf, moneyOf, actionFor, pendingOf }: Props) {
   const { t } = useTranslation();
   return (
     <div className="flex min-h-0 flex-1 gap-4">
@@ -41,6 +43,7 @@ export function OrderBoard({ columns, selectedId, onSelect, timeOf, moneyOf, act
               column.orders.map((order) => {
                 const selected = selectedId === order.id;
                 const time = timeOf(order);
+                const pendingLabel = pendingOf(order);
                 return (
                   <div
                     key={order.id}
@@ -61,7 +64,9 @@ export function OrderBoard({ columns, selectedId, onSelect, timeOf, moneyOf, act
                     </div>
                     <div className="mt-1 flex min-w-0 flex-col gap-[3px]">
                       <span className="truncate text-[14px] font-bold">{order.customerName}</span>
-                      <span className="truncate text-[13px] text-muted">{itemSummary(order.items)}</span>
+                      <span className="truncate text-[13px] text-muted">
+                        {pendingLabel ? <span aria-hidden="true">{pendingLabel}</span> : itemSummary(order.items)}
+                      </span>
                     </div>
                     <div className="mt-2 flex items-center justify-between gap-2">
                       <button

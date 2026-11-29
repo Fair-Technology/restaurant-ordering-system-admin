@@ -26,7 +26,7 @@ import {
 import { dayRange, clampDayRange, parseDaySearch, MAX_RANGE_MONTHS, type DaySelection } from '../features/orders/dayRange';
 import { useMediaQuery } from '../features/orders/mediaQuery';
 import { useLiveQueue } from '../features/orders/useLiveQueue';
-import { nextActionLabelKey, useOrderActions } from '../features/orders/useOrderActions';
+import { nextActionLabelKey, pendingActionLabelKey, useOrderActions } from '../features/orders/useOrderActions';
 import { useUndoableAction } from '../features/orders/useUndoableAction';
 import { chargedCents } from '../features/orders/refunds';
 import { formatCents } from '../utils/money';
@@ -102,10 +102,12 @@ interface RowProps {
   stale?: boolean;
   money: (order: IntakeOrder) => string;
   action?: ReactNode;
+  /** Shown in place of the item summary while the advance action is pending. */
+  pendingLabel?: string;
 }
 
 /** One order in the list: number, guest, what they ordered, the clock, the total and one button. */
-function OrderRow({ order, selected, onSelect, time, urgent = false, stale = false, money, action }: RowProps) {
+function OrderRow({ order, selected, onSelect, time, urgent = false, stale = false, money, action, pendingLabel }: RowProps) {
   const { t } = useTranslation();
   return (
     <div
@@ -133,7 +135,9 @@ function OrderRow({ order, selected, onSelect, time, urgent = false, stale = fal
             <span className="rounded-full bg-[#fff6e0] px-[7px] py-0.5 text-[11px] font-bold text-[#8a5a00]">{t('orders.notes')}</span>
           )}
         </div>
-        <span className="truncate text-[13px] text-muted">{itemSummary(order.items)}</span>
+        <span className="truncate text-[13px] text-muted">
+          {pendingLabel ? <span aria-hidden="true">{pendingLabel}</span> : itemSummary(order.items)}
+        </span>
         <span className={`inline-flex items-center gap-1.5 text-[13px] font-semibold md:hidden ${urgent ? 'text-[#b42318]' : 'text-[#4a413b]'}`}>
           {time}
           {stale && <span className="rounded-full bg-[#fdeceb] px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-[#b42318]">{t('orders.live.stale')}</span>}
@@ -531,6 +535,11 @@ export function OrdersPage() {
 
   const undoableAdvance = useUndoableAction<IntakeOrder>(actions.advance, orders);
 
+  const pendingLabelFor = (order: IntakeOrder): string | undefined => {
+    const key = undoableAdvance.isPending(order.id) ? pendingActionLabelKey(order) : null;
+    return key ? t(key) : undefined;
+  };
+
   const rowAction = (order: IntakeOrder) => {
     const working = actions.isWorking(order.id) || queue.isPendingAccept(order);
     const stop = (fn: () => void) => (e: React.MouseEvent) => {
@@ -552,6 +561,7 @@ export function OrdersPage() {
         working={working}
         nextLabel={t(key)}
         undoLabel={t('orders.undo')}
+        pendingLabel={pendingLabelFor(order)}
         onStart={() => undoableAdvance.start(order)}
         onUndo={() => undoableAdvance.undo(order.id)}
         idleClassName={pill(false)}
@@ -732,6 +742,7 @@ export function OrdersPage() {
                 timeOf={liveTime}
                 moneyOf={money}
                 actionFor={rowAction}
+                pendingOf={pendingLabelFor}
               />
             )}
             </div>
@@ -832,6 +843,7 @@ export function OrdersPage() {
                           stale={time.stale}
                           money={money}
                           action={rowAction(order)}
+                          pendingLabel={pendingLabelFor(order)}
                         />
                       );
                     })
