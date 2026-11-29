@@ -1265,6 +1265,7 @@ function OptionsSection({
             addonGroups={value.addonGroups}
             {...addonHelpers}
             refs={refs}
+            currencySymbol={formatCents(0, currency, 'en').replace(/[\d.,\s]/g, '')}
             translation={translating ? { language: translating, setGroup: setGroupTranslation, setOption: setOptionTranslation } : undefined}
           />
         </div>

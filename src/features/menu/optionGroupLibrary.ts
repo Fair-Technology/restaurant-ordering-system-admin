@@ -42,6 +42,10 @@ export function emptyGroupForm(kind: OptionGroupKind = 'addon'): OptionGroupForm
   return { kind, name: '', minSelectable: 0, maxSelectable: 1, options: [blankOption()] };
 }
 
+export function invalidPriceOptionKeys(options: readonly OptionGroupFormOption[]): string[] {
+  return options.filter((o) => !Number.isInteger(o.priceDelta) || o.priceDelta < 0).map((o) => o.key);
+}
+
 export function newOptionRow(): OptionGroupFormOption {
   return blankOption();
 }
@@ -109,7 +113,7 @@ export function validateGroupForm(form: OptionGroupForm): string[] {
   ) {
     errors.push('rangeInvalid');
   }
-  if (form.options.some((o) => !Number.isInteger(o.priceDelta) || o.priceDelta < 0)) errors.push('priceInvalid');
+  if (invalidPriceOptionKeys(form.options).length > 0) errors.push('priceInvalid');
   return errors;
 }
 

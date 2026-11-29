@@ -9,6 +9,7 @@ import {
   parseKindFilter,
   unavailableOptionCount,
   groupFormFromLibrary,
+  invalidPriceOptionKeys,
   libraryGroupsForPicker,
   optionGroupBodyFromForm,
   validateGroupForm,
@@ -100,6 +101,19 @@ describe('validateGroupForm', () => {
       f.options[0].priceDelta = bad;
       expect(validateGroupForm(f)).toContain('priceInvalid');
     }
+  });
+});
+
+describe('invalidPriceOptionKeys', () => {
+  const row = (key: string, priceDelta: number) => ({ key, name: key, priceDelta, isAvailable: true });
+
+  it('is empty when every price is valid', () => {
+    expect(invalidPriceOptionKeys([row('a', 0), row('b', 250)])).toEqual([]);
+    expect(invalidPriceOptionKeys([])).toEqual([]);
+  });
+
+  it('returns only the keys of negative or non-integer rows', () => {
+    expect(invalidPriceOptionKeys([row('a', 100), row('b', -1), row('c', 5), row('d', 1.5)])).toEqual(['b', 'd']);
   });
 });
 
