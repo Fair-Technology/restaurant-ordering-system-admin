@@ -11,6 +11,7 @@ import {
   isCodeFormDirty,
   loyaltyStatus,
   loyaltyVoucherStatus,
+  parseLoyaltyForm,
   matchesCodeFilter,
   validLabel,
   CODE_FILTERS,
@@ -157,5 +158,31 @@ describe('loyaltyVoucherStatus', () => {
   it('is still active on expiresOn itself (inclusive) and before', () => {
     expect(loyaltyVoucherStatus({ used: false, expiresOn: today }, today)).toBe('active');
     expect(loyaltyVoucherStatus({ used: false, expiresOn: '2026-11-01' }, today)).toBe('active');
+  });
+});
+
+describe('parseLoyaltyForm', () => {
+  it('returns the parsed numbers when all fields are valid', () => {
+    expect(parseLoyaltyForm('5', '5.00', '30')).toEqual({ everyOrders: 5, rewardCents: 500, validDays: 30 });
+    expect(parseLoyaltyForm(' 5 ', '2,50', ' 30 ')).toEqual({ everyOrders: 5, rewardCents: 250, validDays: 30 });
+  });
+  it('accepts the boundary values', () => {
+    expect(parseLoyaltyForm('2', '1', '7')).toEqual({ everyOrders: 2, rewardCents: 100, validDays: 7 });
+    expect(parseLoyaltyForm('20', '50', '365')).toEqual({ everyOrders: 20, rewardCents: 5000, validDays: 365 });
+  });
+  it('flags each field individually', () => {
+    expect(parseLoyaltyForm('21', '5', '30')).toEqual({ errors: { everyOrders: true } });
+    expect(parseLoyaltyForm('1', '5', '30')).toEqual({ errors: { everyOrders: true } });
+    expect(parseLoyaltyForm('2.5', '5', '30')).toEqual({ errors: { everyOrders: true } });
+    expect(parseLoyaltyForm('5', '0.99', '30')).toEqual({ errors: { reward: true } });
+    expect(parseLoyaltyForm('5', '50.01', '30')).toEqual({ errors: { reward: true } });
+    expect(parseLoyaltyForm('5', 'abc', '30')).toEqual({ errors: { reward: true } });
+    expect(parseLoyaltyForm('5', '5', '6')).toEqual({ errors: { validDays: true } });
+    expect(parseLoyaltyForm('5', '5', '366')).toEqual({ errors: { validDays: true } });
+    expect(parseLoyaltyForm('5', '5', '')).toEqual({ errors: { validDays: true } });
+  });
+  it('reports every bad field at once', () => {
+    expect(parseLoyaltyForm('1', '99', '1000')).toEqual({ errors: { everyOrders: true, reward: true, validDays: true } });
+    expect(parseLoyaltyForm('x', '5', 'y')).toEqual({ errors: { everyOrders: true, validDays: true } });
   });
 });
