@@ -787,6 +787,7 @@
     "newCode": "New code",
     "code": "Code",
     "codeHint": "(3–20 letters, digits or dashes)",
+    "codeExists": "This code already exists. Choose a different one.",
     "kindPercent": "Percentage",
     "kindAmount": "Fixed amount",
     "valuePercent": "Percent off",
