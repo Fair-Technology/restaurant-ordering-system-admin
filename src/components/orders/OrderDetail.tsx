@@ -5,7 +5,7 @@ import { useLazyGetOrderDocumentQuery } from '../../services/api';
 import { type IntakeOrder, type RejectReason } from '../../services/ordersApi';
 import { REJECT_REASONS, formatCountdown, prepChoices, scheduledReadyMs, type SlotLoad } from '../../features/orders/intake';
 import { orderTiming, overdueLabel } from '../../features/orders/orderView';
-import { nextActionLabelKey } from '../../features/orders/useOrderActions';
+import { nextActionLabelKey, pendingActionLabelKey } from '../../features/orders/useOrderActions';
 import { canCancelOrder, canRefund, chargedCents } from '../../features/orders/refunds';
 import { downloadBase64File } from '../../features/files/downloadBase64';
 import { useToast } from '../../contexts/ToastContext';
@@ -140,6 +140,8 @@ export function OrderDetail({
     if (actions && (await actions.accept(order, prepMinutes))) onAccepted?.();
   };
   const nextKey = live ? nextActionLabelKey(order) : null;
+  const pendingKey = live && undoableAdvance?.isPending(order.id) ? pendingActionLabelKey(order) : null;
+  const pendingLabel = pendingKey ? t(pendingKey) : undefined;
   const canReject =
     !!actions &&
     (live ? order.state === 'PLACED' : kind === 'upcoming' && order.state !== 'REJECTED' && order.state !== 'CANCELLED');
@@ -444,12 +446,18 @@ export function OrderDetail({
         )}
 
         {pendingAccept && <p className="text-[13px] text-muted">{t('orders.acceptPending')}</p>}
+        {pendingLabel && (
+          <p aria-hidden="true" className="text-[13px] text-muted">
+            {pendingLabel}
+          </p>
+        )}
         {nextKey && actions && (
           <OrderAdvanceButton
             pending={undoableAdvance?.isPending(order.id) ?? false}
             working={working || pendingAccept}
             nextLabel={t(nextKey)}
             undoLabel={t('orders.undo')}
+            pendingLabel={pendingLabel}
             onStart={() => (undoableAdvance ? undoableAdvance.start(order) : void actions.advance(order))}
             onUndo={() => undoableAdvance?.undo(order.id)}
             idleClassName="h-12 rounded-full bg-ink text-[15px] font-bold text-white disabled:opacity-50"

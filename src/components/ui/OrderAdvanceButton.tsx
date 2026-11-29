@@ -14,6 +14,8 @@ interface OrderAdvanceButtonProps {
   nextLabel: string;
   /** Must stay the exact accessible name while pending. */
   undoLabel: string;
+  /** Translated "what is happening" text; folded into the single sr-only description while pending. */
+  pendingLabel?: string;
   onStart: () => void;
   onUndo: () => void;
   /** Full className of the idle button (colors included). */
@@ -31,6 +33,7 @@ export function OrderAdvanceButton({
   working,
   nextLabel,
   undoLabel,
+  pendingLabel,
   onStart,
   onUndo,
   idleClassName,
@@ -87,7 +90,7 @@ export function OrderAdvanceButton({
           </span>
         </button>
         <span id={hintId} className="sr-only">
-          {t('orders.live.undoHint')}
+          {pendingLabel ? `${pendingLabel} ${t('orders.live.undoHint')}` : t('orders.live.undoHint')}
         </span>
       </>
     );

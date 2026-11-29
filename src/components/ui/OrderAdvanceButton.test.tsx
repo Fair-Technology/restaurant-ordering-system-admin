@@ -5,7 +5,7 @@ import { OrderAdvanceButton } from './OrderAdvanceButton';
 
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
-    t: (key: string) => ({ 'orders.live.undoHint': 'Action pending — tap to undo', 'orders.live.actionSent': 'Sent' })[key] ?? key,
+    t: (key: string) => ({ 'orders.live.undoHint': 'Action pending — tap to undo', 'orders.live.actionSent': 'Sent', 'orders.live.pending.markReady': 'Marking as ready…' })[key] ?? key,
   }),
 }));
 
@@ -44,6 +44,14 @@ describe('OrderAdvanceButton', () => {
     expect(button.textContent).toContain('Undo');
     expect(document.getElementById(button.getAttribute('aria-describedby') ?? '')?.textContent).toBe('Action pending — tap to undo');
     expect(screen.queryByRole('button', { name: 'Ready' })).toBeNull();
+  });
+
+  it('pending: pendingLabel is folded into the single description', () => {
+    render(<OrderAdvanceButton {...base} pending pendingLabel="Marking as ready…" onStart={vi.fn()} onUndo={vi.fn()} />);
+    const button = screen.getByRole('button', { name: 'Undo' });
+    expect(document.getElementById(button.getAttribute('aria-describedby') ?? '')?.textContent).toBe(
+      'Marking as ready… Action pending — tap to undo',
+    );
   });
 
   it('swallows taps in the first 600ms and undoes afterwards', () => {
