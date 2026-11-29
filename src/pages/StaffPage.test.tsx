@@ -115,7 +115,7 @@ describe('StaffPage', () => {
     setStaff({ rolePermissions: { manager: ['view_audit'], staff: ['manage_stock', 'refund_orders'] } });
     renderPage();
     fireEvent.click(screen.getByRole('button', { name: '+ New login' }));
-    expect(screen.getByText('Staff can: mark dishes sold out for today (stock only), refund orders.')).toBeTruthy();
+    expect(screen.getByText('Staff can: switch dishes on and off (sold out), refund orders.')).toBeTruthy();
     expect(screen.queryByText("They can't give refunds.")).toBeNull();
   });
 

@@ -11,7 +11,7 @@ export const PERMISSION_LABELS: Record<ShopPermission, { en: string; de: string 
   refund_orders: { en: 'refund orders', de: 'Bestellungen erstatten' },
   view_reports: { en: 'view reports and takings', de: 'Berichte und Einnahmen ansehen' },
   manage_menu: { en: 'edit menu and prices', de: 'Speisekarte und Preise bearbeiten' },
-  manage_stock: { en: 'mark dishes sold out for today (stock only)', de: 'Gerichte für heute als ausverkauft markieren (nur Bestand)' },
+  manage_stock: { en: 'switch dishes on and off (sold out)', de: 'Gerichte an- und ausschalten (ausverkauft)' },
   manage_shop: { en: 'change restaurant settings', de: 'Restaurant-Einstellungen ändern' },
   manage_staff: { en: 'manage staff logins', de: 'Mitarbeiter-Zugänge verwalten' },
   manage_billing: { en: 'manage billing and payments', de: 'Abrechnung und Zahlungen verwalten' },
