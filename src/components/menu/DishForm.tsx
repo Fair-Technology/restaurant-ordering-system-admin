@@ -191,7 +191,6 @@ export function DishForm({
   const patchFood = (p: Partial<DishFormState['foodInfo']>) => setValue((v) => ({ ...v, foodInfo: { ...v.foodInfo, ...p } }));
 
   const nameMissing = value.form.name.trim() === '';
-  const descMissing = value.form.description.trim() === '';
   const photoMissing = dishPhotoMissing(imageFile, existingImageUrl);
   const categoryMissing = value.categoryIds.length === 0;
   const extraMissing = translationMissing(value, extraLanguage);
@@ -200,7 +199,7 @@ export function DishForm({
 
   const save = () => {
     setTried(true);
-    if (nameMissing || descMissing || categoryMissing) {
+    if (nameMissing || categoryMissing) {
       setPickedLanguage(originalLanguage);
       setSection('basics');
       return;
@@ -455,7 +454,6 @@ export function DishForm({
             enableBlocked={enableBlocked && photoMissing}
             photoCopyError={photoMissing ? photoCopyError : undefined}
             nameMissing={nameMissing}
-            descMissing={descMissing}
             photoMissing={photoMissing}
             categoryMissing={categoryMissing}
           />
@@ -530,14 +528,13 @@ interface BasicsProps {
   enableBlocked: boolean;
   photoCopyError?: string;
   nameMissing: boolean;
-  descMissing: boolean;
   photoMissing: boolean;
   categoryMissing: boolean;
 }
 
 function BasicsSection({
   mode, value, patch, patchFood, shopId, imageFile, setImageFile, existingImageUrl, categoriesList, refs, currency, currencySymbol,
-  translating, originalLanguage, labelLanguage, langName, tried, enableBlocked, photoCopyError, nameMissing, descMissing, photoMissing, categoryMissing,
+  translating, originalLanguage, labelLanguage, langName, tried, enableBlocked, photoCopyError, nameMissing, photoMissing, categoryMissing,
 }: BasicsProps) {
   const { t, i18n } = useTranslation();
   const adding = mode === 'add';
@@ -607,10 +604,7 @@ function BasicsSection({
           </div>
           <div>
             <MyTextarea
-              label={withBadge(
-                labelLanguage ? t('dishForm.descriptionLabel', { language: langName(labelLanguage) }) : t('products.description'),
-                t('dishForm.optionalBadge'),
-              )}
+              label={`${labelLanguage ? t('dishForm.descriptionLabel', { language: langName(labelLanguage) }) : t('products.description')} · ${t('dishForm.optionalBadge')}`}
               rows={3}
               maxLength={DESCRIPTION_LIMIT}
               value={descValue}
@@ -622,8 +616,6 @@ function BasicsSection({
             <div className="mt-1.5 flex justify-between gap-3 text-[13px] leading-[18px] text-muted">
               {missingHere ? (
                 <span className="font-semibold text-warn">{t('dishForm.missingTranslation')}</span>
-              ) : mode === 'edit' && tried && descMissing && !translating ? (
-                <span role="alert" className="text-[#b42318]">{t('dishes.editor.descriptionRequired')}</span>
               ) : null}
               {translating && descEmptyHere && (
                 <button
