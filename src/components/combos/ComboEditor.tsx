@@ -31,7 +31,6 @@ import {
 } from '../../features/combos/comboForm';
 import { DiscardSaveButtons, EditorShell, LanguageToggle, SaveStatus, editorFocusRing, type EditorSection } from '../editor/EditorShell';
 import { PendingButton } from '../ui/PendingButton';
-import { PillSwitch } from '../ui/PillSwitch';
 import { MyInput, MyTextarea } from '../ui/MyInput';
 import { DishPhotoField } from '../menu/DishPhotoField';
 import { selectClass } from '../../features/menu/useIsWide';
@@ -68,8 +67,6 @@ export function ComboEditor({ shop, shopId, combo, products, categories, onDone,
   const [updateProduct] = useUpdateProductMutation();
   const uploadProductImage = useUploadProductImage();
   const [imageFile, setImageFile] = useState<File | null>(null);
-  // The owner tried to turn the combo on without a photo; shown only while the combo still has none.
-  const [photoEnableBlocked, setPhotoEnableBlocked] = useState(false);
   const [uploading, setUploading] = useState(false);
   const existingImageUrl = comboPhotoUrl(combo);
   const isGermany = shop.countryCode === 'DE';
@@ -113,27 +110,11 @@ export function ComboEditor({ shop, shopId, combo, products, categories, onDone,
     translateServerError(err, t, t('combos.saveFailed'), (k) => (k === 'name' ? t('combos.name') : undefined));
 
   const photoMissing = comboPhotoMissing(imageFile, existingImageUrl);
-  const photoError = photoEnableBlocked && photoMissing;
   const enableNeedsPhotoToast = () => t('combos.enableNeedsPhoto', { name: form.name.trim() || t('combos.name') });
-  const blockEnableWithoutPhoto = () => {
-    setPhotoEnableBlocked(true);
-    setPickedLanguage(originalLanguage);
-    setSection('basics');
-    toast.error(enableNeedsPhotoToast());
-  };
-  const setAvailable = (on: boolean) => {
-    if (on && photoMissing) {
-      blockEnableWithoutPhoto();
-      return;
-    }
-    setPhotoEnableBlocked(false);
-    set({ isAvailable: on });
-  };
   const discard = () => {
     setForm(saved);
     setImageFile(null);
     setFormError(null);
-    setPhotoEnableBlocked(false);
   };
 
   const remove = async () => {
@@ -212,9 +193,6 @@ export function ComboEditor({ shop, shopId, combo, products, categories, onDone,
 
   const headerExtra = (
     <>
-      <PillSwitch checked={form.isAvailable && !photoMissing} onChange={setAvailable}>
-        {form.isAvailable ? t('combos.menuOn') : t('combos.menuOff')}
-      </PillSwitch>
       {extraLanguage && activeLanguage && (
         <LanguageToggle
           languages={languages}
@@ -292,10 +270,8 @@ export function ComboEditor({ shop, shopId, combo, products, categories, onDone,
           imageFile={imageFile}
           setImageFile={setImageFile}
           existingImageUrl={existingImageUrl}
-          photoError={photoError}
           label={t('combos.photo')}
           requiredNote={t('combos.photoNote')}
-          errorText={t('combos.enableNeedsPhotoInline')}
         />
         <div className="flex min-w-0 flex-1 flex-col gap-[18px]">
           <div>
@@ -389,13 +365,10 @@ export function ComboEditor({ shop, shopId, combo, products, categories, onDone,
           <span className="text-[13px] leading-[19px] text-muted">
             {t(photoMissing ? 'combos.availableHelpNoPhoto' : 'combos.availableHelp')}
           </span>
-          {photoError && (
-            <span role="alert" className="text-[13px] font-semibold text-[#b42318]">
-              {t('combos.enableNeedsPhotoInline')}
-            </span>
-          )}
         </div>
-        <PillSwitch checked={form.isAvailable && !photoMissing} onChange={setAvailable} label={t('combos.available')} />
+        <span className="text-[13px] font-semibold text-muted">
+          {form.isAvailable && !photoMissing ? t('combos.nav.onMenu') : t('combos.nav.off')}
+        </span>
       </div>
     </>
   );

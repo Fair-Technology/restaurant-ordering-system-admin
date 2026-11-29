@@ -12,7 +12,6 @@ import { CurrencyInput } from '../ui/CurrencyInput';
 import { PendingButton } from '../ui/PendingButton';
 import { PillSwitch } from '../ui/PillSwitch';
 import { DiscardSaveButtons, EditorShell, LanguageToggle, SaveStatus, editorFocusRing, type EditorSection } from '../editor/EditorShell';
-import { useToast } from '../../contexts/ToastContext';
 import { DishPhotoField } from './DishPhotoField';
 import { OptionGroupDialog } from './OptionGroupDialog';
 import {
@@ -164,7 +163,6 @@ export function DishForm({
   onAddAnother,
 }: DishFormProps) {
   const { t } = useTranslation();
-  const toast = useToast();
   const { data: libraryGroups } = useGetOptionGroupsQuery({ shopId });
   const library = libraryGroups ?? [];
 
@@ -179,8 +177,6 @@ export function DishForm({
     el?.select();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only when first opened
   }, []);
-  // The owner tried to turn the dish on (or add it to the menu) without a photo; clears itself once a photo is there.
-  const [enableBlocked, setEnableBlocked] = useState(false);
 
   const originalLanguage = languages[0];
   const extraLanguage = languages[1];
@@ -211,15 +207,8 @@ export function DishForm({
     }
     onSave();
   };
-  const blockEnableWithoutPhoto = () => {
-    setPickedLanguage(originalLanguage);
-    setSection('basics');
-    setEnableBlocked(true);
-    toast.error(t('products.enableNeedsPhoto', { name: value.form.name.trim() || t(mode === 'add' ? 'dishForm.newDish' : 'dishes.editor.untitledDish') }));
-  };
   const discard = () => {
     setTried(false);
-    setEnableBlocked(false);
     onDiscard();
   };
 
@@ -270,21 +259,6 @@ export function DishForm({
 
   const headerExtra = (
     <>
-      {mode === 'edit' && (
-        <PillSwitch
-          checked={value.isAvailable}
-          onChange={(on) => {
-            if (on && photoMissing) {
-              blockEnableWithoutPhoto();
-              return;
-            }
-            setEnableBlocked(false);
-            patch({ isAvailable: on });
-          }}
-        >
-          {value.isAvailable ? t('dishForm.menuOn') : t('dishForm.menuOff')}
-        </PillSwitch>
-      )}
       {extraLanguage && activeLanguage && (
         <LanguageToggle
           languages={languages}
@@ -451,10 +425,8 @@ export function DishForm({
             labelLanguage={extraLanguage ? activeLanguage : undefined}
             langName={langName}
             tried={tried}
-            enableBlocked={enableBlocked && photoMissing}
             photoCopyError={photoMissing ? photoCopyError : undefined}
             nameMissing={nameMissing}
-            photoMissing={photoMissing}
             categoryMissing={categoryMissing}
           />
         </>
@@ -524,17 +496,14 @@ interface BasicsProps {
   labelLanguage: MenuLanguage | undefined;
   langName: (l: MenuLanguage) => string;
   tried: boolean;
-  /** The owner tried to turn the dish on without a photo. */
-  enableBlocked: boolean;
   photoCopyError?: string;
   nameMissing: boolean;
-  photoMissing: boolean;
   categoryMissing: boolean;
 }
 
 function BasicsSection({
   mode, value, patch, patchFood, shopId, imageFile, setImageFile, existingImageUrl, categoriesList, refs, currency, currencySymbol,
-  translating, originalLanguage, labelLanguage, langName, tried, enableBlocked, photoCopyError, nameMissing, photoMissing, categoryMissing,
+  translating, originalLanguage, labelLanguage, langName, tried, photoCopyError, nameMissing, categoryMissing,
 }: BasicsProps) {
   const { t, i18n } = useTranslation();
   const adding = mode === 'add';
@@ -578,7 +547,7 @@ function BasicsSection({
           imageFile={imageFile}
           setImageFile={setImageFile}
           existingImageUrl={existingImageUrl}
-          photoError={(enableBlocked && photoMissing) || !!photoCopyError}
+          photoError={!!photoCopyError}
           label={t('dishes.editor.dishPhoto')}
           errorText={photoCopyError ?? t('products.enableNeedsPhotoInline')}
           {...(adding ? { requiredNote: t('dishForm.optionalBadge') } : {})}

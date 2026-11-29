@@ -202,30 +202,20 @@ describe('DishForm negative option prices', () => {
 });
 
 describe('DishForm header and nav', () => {
-  it('shows the German name, "Edit dish · categories", and the on-the-menu switch drives isAvailable and the nav', () => {
+  it('shows the German name and "Edit dish · categories"; there is no on-the-menu switch', () => {
     render(<Harness start={initial()} />);
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Peperoncino');
     expect(screen.getByText('Edit dish · Pasta')).toBeTruthy();
-    const sw = screen.getByRole('switch', { name: 'On the menu' });
-    expect(sw.getAttribute('aria-checked')).toBe('true');
-    expect(nav('Availability').textContent).toContain('On the menu');
-    fireEvent.click(sw);
-    expect(screen.getByRole('switch', { name: 'Hidden' }).getAttribute('aria-checked')).toBe('false');
-    expect(nav('Availability').textContent).toContain('Hidden from the menu');
+    expect(screen.queryByRole('switch', { name: /On the menu|Hidden/ })).toBeNull();
   });
 
-  it('refuses to turn the dish on without a photo: stays off, toasts, and shows the hint in Basics; turning on with a photo works', () => {
-    const { unmount } = render(<Harness start={initial({ isAvailable: false })} props={{ existingImageUrl: null }} />);
-    fireEvent.click(screen.getByRole('switch', { name: 'Hidden' }));
-    expect(screen.getByRole('switch', { name: 'Hidden' }).getAttribute('aria-checked')).toBe('false');
-    expect(toastError).toHaveBeenCalledWith("Peperoncino can't be turned on without a photo.");
-    expect(screen.getByRole('alert').textContent).toBe("Can't be turned on without a photo. Add a photo first, then turn it on.");
+  it('the nav Availability line truthfully reads On the menu / Hidden from the menu', () => {
+    const { unmount } = render(<Harness start={initial({ isAvailable: true })} />);
+    expect(nav('Availability').textContent).toContain('On the menu');
     unmount();
-    toastError.mockClear();
     render(<Harness start={initial({ isAvailable: false })} />);
-    fireEvent.click(screen.getByRole('switch', { name: 'Hidden' }));
-    expect(screen.getByRole('switch', { name: 'On the menu' }).getAttribute('aria-checked')).toBe('true');
-    expect(toastError).not.toHaveBeenCalled();
+    expect(nav('Availability').textContent).toContain('Hidden from the menu');
+    expect(screen.queryByRole('switch', { name: /On the menu|Hidden/ })).toBeNull();
   });
 
   it('saves a photo-less dish that stays off', () => {
@@ -657,7 +647,7 @@ describe('DishForm availability', () => {
     render(<Harness start={initial()} />);
     go('availability');
     const switches = screen.getAllByRole('switch');
-    expect(switches.length).toBe(5); // on the menu + 3 modes + age restriction
+    expect(switches.length).toBe(4); // 3 modes + age restriction
     for (const s of switches) {
       expect(s.tagName).toBe('BUTTON');
       expect(['true', 'false']).toContain(s.getAttribute('aria-checked'));

@@ -77,7 +77,6 @@ function setup(existing: ComboDto, shop = shopWith()) {
     </ToastContext.Provider>,
   );
 }
-const headerSwitch = () => screen.getByRole('switch', { name: /^combos\.menu(On|Off)$/ });
 const goTo = (name: string) => fireEvent.click(screen.getByRole('button', { name: new RegExp(`^combos\\.sections\\.${name}`) }));
 const save = () => fireEvent.click(screen.getByRole('button', { name: /^combos\.(save|create|retryPhotoUpload)/ }));
 beforeEach(() => {
@@ -96,26 +95,25 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe('ComboEditor — photo is optional, turning on needs one', () => {
-  it('switching on without a photo does not switch on and shows the inline message; a photo clears it', () => {
+  it('has no on/off switch anywhere in the editor, header or Availability section', () => {
     setup(combo());
-    expect(headerSwitch().getAttribute('aria-checked')).toBe('false');
-    fireEvent.click(headerSwitch());
-    expect(headerSwitch().getAttribute('aria-checked')).toBe('false');
-    expect(screen.getByRole('alert').textContent).toBe('combos.enableNeedsPhotoInline');
-    expect(toast.error).toHaveBeenCalledWith('combos.enableNeedsPhoto:Lunch');
-    fireEvent.click(screen.getByRole('button', { name: 'pick photo' }));
-    expect(screen.queryByRole('alert')).toBeNull();
-    fireEvent.click(headerSwitch());
-    expect(headerSwitch().getAttribute('aria-checked')).toBe('true');
+    expect(screen.queryByRole('switch', { name: /^combos\.menu(On|Off)$/ })).toBeNull();
+    goTo('availability');
+    expect(screen.queryByRole('switch', { name: 'combos.available' })).toBeNull();
+    expect(screen.queryByRole('switch', { name: /^combos\.menu(On|Off)$/ })).toBeNull();
   });
 
-  it('the Availability switch shares state with the header switch', () => {
+  it('the Availability section reads the state as plain text, explaining a missing photo', () => {
+    setup(combo());
+    goTo('availability');
+    expect(screen.getByText('combos.available')).toBeTruthy();
+    expect(screen.getByText('combos.availableHelpNoPhoto')).toBeTruthy();
+    expect(screen.getAllByText('combos.nav.off').length).toBeGreaterThan(0);
+    cleanup();
     setup(combo({ isAvailable: true, images: [{ id: 'i1', url: 'https://img/old.jpg' } as ComboDto['images'][number]] }));
     goTo('availability');
-    const inSection = screen.getByRole('switch', { name: 'combos.available' });
-    expect(inSection.getAttribute('aria-checked')).toBe('true');
-    fireEvent.click(inSection);
-    expect(headerSwitch().getAttribute('aria-checked')).toBe('false');
+    expect(screen.getByText('combos.availableHelp')).toBeTruthy();
+    expect(screen.getAllByText('combos.nav.onMenu').length).toBeGreaterThan(0);
   });
 
   it('saves a photo-less combo that stays off', async () => {
