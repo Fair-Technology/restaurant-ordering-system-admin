@@ -206,7 +206,7 @@ export function OptionGroupDialog({
                 <h3 className="mb-2 text-[13px] font-semibold text-[#4a413b]">{t('optionGroups.options')}</h3>
                 <ul className="space-y-2">
                   {form.options.map((o) => (
-                    <li key={o.key} className="flex flex-wrap items-end gap-2 sm:flex-nowrap">
+                    <li key={o.key} className="flex flex-wrap items-start gap-2 sm:flex-nowrap">
                       <div className="min-w-[10rem] flex-1">
                         <MyInput
                           label={t('optionGroups.name')}
@@ -245,14 +245,17 @@ export function OptionGroupDialog({
                           </p>
                         )}
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => setForm((f) => ({ ...f, options: f.options.filter((x) => x.key !== o.key) }))}
-                        aria-label={t('optionGroups.removeOption')}
-                        className="mb-1 flex-shrink-0 rounded-full p-1.5 text-[#8a7f77] transition-colors hover:bg-sand hover:text-ink"
-                      >
-                        <X size={16} aria-hidden="true" />
-                      </button>
+                      <div className="flex flex-shrink-0 flex-col items-center gap-1.5">
+                        <span aria-hidden="true" className="invisible text-[13px] font-semibold leading-snug">&times;</span>
+                        <button
+                          type="button"
+                          onClick={() => setForm((f) => ({ ...f, options: f.options.filter((x) => x.key !== o.key) }))}
+                          aria-label={t('optionGroups.removeOption')}
+                          className="rounded-full p-1.5 text-[#8a7f77] transition-colors hover:bg-sand hover:text-ink"
+                        >
+                          <X size={16} aria-hidden="true" />
+                        </button>
+                      </div>
                     </li>
                   ))}
                 </ul>

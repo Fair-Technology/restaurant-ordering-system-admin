@@ -126,4 +126,22 @@ describe('CurrencyInput', () => {
       expect(last()).toBe(950);
     });
   });
+
+  it('invalid and normal state classes are mutually exclusive', () => {
+    const grey = ['border-gray-200', 'focus:border-gray-400', 'focus:ring-gray-900/20'];
+    const red = ['border-[#b42318]', 'focus:border-[#b42318]', 'focus:ring-[#b42318]/30'];
+    const { rerender } = render(<CurrencyInput ariaLabel="p" valueCents={0} onChange={() => {}} invalid />);
+    let cls = screen.getByLabelText('p').className.split(' ');
+    red.forEach((c) => expect(cls).toContain(c));
+    grey.forEach((c) => expect(cls).not.toContain(c));
+    rerender(<CurrencyInput ariaLabel="p" valueCents={0} onChange={() => {}} />);
+    cls = screen.getByLabelText('p').className.split(' ');
+    grey.forEach((c) => expect(cls).toContain(c));
+    red.forEach((c) => expect(cls).not.toContain(c));
+  });
+
+  it('default label style matches MyInput', () => {
+    render(<CurrencyInput label="Price" valueCents={0} onChange={() => {}} />);
+    expect(screen.getByText('Price').className).toBe('text-[13px] font-semibold text-[#4a413b]');
+  });
 });
