@@ -4,6 +4,8 @@ import {
   canToggleOrdersPause,
   isOfflineBySuperadminError,
   formatPauseEnd,
+  nextPeriodKey,
+  formatPeriodReset,
   autoPausedCount,
   shopPauseOutOfDate,
   cleanOrdersPausedMessage,
@@ -114,5 +116,18 @@ describe('isOrdersPausedAt (drives the inverted Accepting orders switch)', () =>
   });
   it('is false with no pause', () => {
     expect(isOrdersPausedAt({ ordersPaused: false, ordersPausedUntil: null }, 0)).toBe(false);
+  });
+});
+
+describe('nextPeriodKey / formatPeriodReset', () => {
+  it('moves to the next month and rolls the year over at December', () => {
+    expect(nextPeriodKey('2026-11')).toBe('2026-12');
+    expect(nextPeriodKey('2026-01')).toBe('2026-02');
+    expect(nextPeriodKey('2026-12')).toBe('2027-01');
+  });
+  it('formats the first day of the next month in English and German', () => {
+    expect(formatPeriodReset('2026-11', 'en')).toBe('1 December 2026');
+    expect(formatPeriodReset('2026-11', 'de')).toBe('1. Dezember 2026');
+    expect(formatPeriodReset('2026-12', 'de-DE')).toBe('1. Januar 2027');
   });
 });

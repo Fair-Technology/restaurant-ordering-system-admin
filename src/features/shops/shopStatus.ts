@@ -35,6 +35,18 @@ export function formatPauseEnd(untilIso: string, timeZone: string, language: str
   }).format(new Date(untilIso));
 }
 
+/** The month after a 'YYYY-MM' period key, rolling the year over at December. */
+export function nextPeriodKey(periodKey: string): string {
+  const [year, month] = periodKey.split('-').map(Number);
+  return month >= 12 ? `${year + 1}-01` : `${year}-${String(month + 1).padStart(2, '0')}`;
+}
+
+/** The first day of the period after periodKey (when the monthly order limit resets) as a long date. UTC noon keeps any time zone on the same calendar day. */
+export function formatPeriodReset(periodKey: string, language: string): string {
+  const date = new Date(`${nextPeriodKey(periodKey)}-01T12:00:00Z`);
+  return new Intl.DateTimeFormat(language.startsWith('de') ? 'de-DE' : 'en-GB', { dateStyle: 'long' }).format(date);
+}
+
 /** How many missed orders paused the shop, while that automatic pause is in force; otherwise null. */
 export function autoPausedCount(shop: PauseFields | undefined, nowMs: number): number | null {
   return shop && isOrdersPausedAt(shop, nowMs) ? shop.ordersAutoPaused?.missedOrders ?? null : null;
