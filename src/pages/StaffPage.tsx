@@ -239,7 +239,7 @@ export function StaffPage() {
       />
 
       {shopId && showForm && (
-        <AddStaffPanel shopId={shopId} canGrantManager={canGrantManager} onClose={() => setShowForm(false)} />
+        <AddStaffPanel shopId={shopId} canGrantManager={canGrantManager} rolePermissions={data.rolePermissions} onClose={() => setShowForm(false)} />
       )}
 
       <Section title={t('staff.listTitle')} count={data.staff.length}>

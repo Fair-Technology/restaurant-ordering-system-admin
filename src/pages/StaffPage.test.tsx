@@ -44,9 +44,11 @@ const account = (id: string, username: string) => ({
   isLocked: false,
 });
 
+const ROLE_PERMISSIONS = { manager: ['view_orders', 'manage_menu', 'manage_staff'], staff: ['view_orders'] };
+
 const setStaff = (over: Record<string, unknown> = {}) => {
   m.staff.current = {
-    data: { staff: [account('a1', 'anna')], limit: 5, activeCount: 1, ...over },
+    data: { staff: [account('a1', 'anna')], limit: 5, activeCount: 1, rolePermissions: ROLE_PERMISSIONS, ...over },
     isLoading: false,
     isError: false,
   };
@@ -95,6 +97,31 @@ describe('StaffPage', () => {
     renderPage();
     fireEvent.click(screen.getByRole('button', { name: '+ New login' }));
     expect(screen.getByText('At least 8 characters')).toBeTruthy();
+  });
+
+  it('explains what the selected role may do, live from rolePermissions', () => {
+    renderPage();
+    fireEvent.click(screen.getByRole('button', { name: '+ New login' }));
+    expect(screen.getByText('Staff can: view orders.')).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('Role'), { target: { value: 'manager' } });
+    expect(screen.getByText('Manager can: view orders, edit menu and prices, manage staff logins.')).toBeTruthy();
+    expect(screen.queryByText('Staff can: view orders.')).toBeNull();
+    fireEvent.change(screen.getByLabelText('Role'), { target: { value: 'staff' } });
+    expect(screen.getByText('Staff can: view orders.')).toBeTruthy();
+  });
+
+  it('follows whatever the server says each role may do', () => {
+    setStaff({ rolePermissions: { manager: ['view_audit'], staff: ['manage_stock', 'refund_orders'] } });
+    renderPage();
+    fireEvent.click(screen.getByRole('button', { name: '+ New login' }));
+    expect(screen.getByText('Staff can: mark dishes sold out for today (stock only), refund orders.')).toBeTruthy();
+  });
+
+  it('shows no explanation line when the role has no permissions', () => {
+    setStaff({ rolePermissions: { manager: [], staff: [] } });
+    renderPage();
+    fireEvent.click(screen.getByRole('button', { name: '+ New login' }));
+    expect(screen.queryByText(/ can: /)).toBeNull();
   });
 
   it('creates a login with the right body and closes the drawer', async () => {

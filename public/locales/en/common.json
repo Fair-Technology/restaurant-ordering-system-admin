@@ -1438,6 +1438,7 @@
     "newLogin": "+ New login",
     "limitReached": "You've reached the limit of {{limit}} logins.",
     "passwordHint": "At least {{min}} characters",
+    "roleExplanation": "{{role}} can: {{permissions}}.",
     "discardConfirm": "Discard this new login?",
     "copyLoginUrl": "Copy",
     "loginUrlCopied": "Address copied",

@@ -459,6 +459,40 @@ const injectedRtkApi = api
         }),
         invalidatesTags: ["Shops"],
       }),
+      rejectShopAddressChange: build.mutation<
+        RejectShopAddressChangeApiResponse,
+        RejectShopAddressChangeApiArg
+      >({
+        query: (queryArg) => ({
+          url: `/shops/${queryArg.shopId}/address-change-request`,
+          method: "DELETE",
+          params: {
+            reason: queryArg.reason,
+          },
+        }),
+        invalidatesTags: ["Shops"],
+      }),
+      requestShopAddressChange: build.mutation<
+        RequestShopAddressChangeApiResponse,
+        RequestShopAddressChangeApiArg
+      >({
+        query: (queryArg) => ({
+          url: `/shops/${queryArg.shopId}/address-change-request`,
+          method: "POST",
+          body: queryArg.body,
+        }),
+        invalidatesTags: ["Shops"],
+      }),
+      approveShopAddressChange: build.mutation<
+        ApproveShopAddressChangeApiResponse,
+        ApproveShopAddressChangeApiArg
+      >({
+        query: (queryArg) => ({
+          url: `/shops/${queryArg.shopId}/address-change-request/approve`,
+          method: "POST",
+        }),
+        invalidatesTags: ["Shops"],
+      }),
       getAuditEntries: build.query<
         GetAuditEntriesApiResponse,
         GetAuditEntriesApiArg
@@ -1731,6 +1765,29 @@ export type UpdateShopApiArg = {
       reason?: string;
     }[];
   };
+};
+export type RejectShopAddressChangeApiResponse =
+  /** status 200 Success */ RejectShopAddressChangeResultDto;
+export type RejectShopAddressChangeApiArg = {
+  shopId: string;
+  reason?: string;
+};
+export type RequestShopAddressChangeApiResponse =
+  /** status 200 Success */ RequestShopAddressChangeResultDto;
+export type RequestShopAddressChangeApiArg = {
+  shopId: string;
+  body: {
+    street: string;
+    city: string;
+    state?: string;
+    postcode: string;
+    country: string;
+  };
+};
+export type ApproveShopAddressChangeApiResponse =
+  /** status 200 Success */ ApproveShopAddressChangeResultDto;
+export type ApproveShopAddressChangeApiArg = {
+  shopId: string;
 };
 export type GetAuditEntriesApiResponse =
   /** status 200 Success */ GetAuditEntriesResultDto;
@@ -3387,6 +3444,17 @@ export type ShopSummaryDto = {
     requestedBy: string;
     requestedAt: string;
   } | null;
+  pendingAddressChange: {
+    requestedAddress: {
+      street: string;
+      city: string;
+      state?: string;
+      postcode: string;
+      country: string;
+    };
+    requestedBy: string;
+    requestedAt: string;
+  } | null;
   createdAt: string;
   updatedAt: string;
 };
@@ -3534,6 +3602,17 @@ export type GetShopResultDto = {
     requestedBy: string;
     requestedAt: string;
   } | null;
+  pendingAddressChange: {
+    requestedAddress: {
+      street: string;
+      city: string;
+      state?: string;
+      postcode: string;
+      country: string;
+    };
+    requestedBy: string;
+    requestedAt: string;
+  } | null;
   stripe: {
     connectAccountId: string | null;
     connectOnboardingStatus: ("not_started" | "pending" | "complete") | null;
@@ -3553,6 +3632,35 @@ export type UpdateShopResultDto = {
 };
 export type OrdersPauseDuration =
   "minutes_30" | "rest_of_day" | "until_switched_back";
+export type RejectShopAddressChangeResultDto = {
+  id: string;
+  updatedAt: string;
+};
+export type RequestShopAddressChangeResultDto = {
+  id: string;
+  pendingAddressChange?: {
+    requestedAddress: {
+      street: string;
+      city: string;
+      state?: string;
+      postcode: string;
+      country: string;
+    };
+    requestedBy: string;
+    requestedAt: string;
+  } | null;
+};
+export type ApproveShopAddressChangeResultDto = {
+  id: string;
+  address: {
+    street?: string;
+    city?: string;
+    state?: string;
+    postcode?: string;
+    country?: string;
+  };
+  updatedAt: string;
+};
 export type AuditActorType = "owner" | "staff" | "superadmin" | "system";
 export type AuditChange = {
   field: string;
@@ -4654,6 +4762,10 @@ export type ListStaffResultDto = {
   staff: StaffAccountDto[];
   limit: number | null;
   activeCount: number;
+  rolePermissions: {
+    manager: ShopPermission[];
+    staff: ShopPermission[];
+  };
 };
 export type DeleteStaffResultDto = {
   id: string;
@@ -5107,6 +5219,9 @@ export const {
   useGetShopByIdQuery,
   useLazyGetShopByIdQuery,
   useUpdateShopMutation,
+  useRejectShopAddressChangeMutation,
+  useRequestShopAddressChangeMutation,
+  useApproveShopAddressChangeMutation,
   useGetAuditEntriesQuery,
   useLazyGetAuditEntriesQuery,
   useSetBusyModeMutation,

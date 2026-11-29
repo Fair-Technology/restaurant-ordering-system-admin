@@ -2,9 +2,10 @@ import { useState } from 'react';
 import { X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useCreateStaffMutation } from '../../services/api';
-import type { StaffRole } from '../../services/api';
+import type { ShopPermission, StaffRole } from '../../services/api';
 import { useToast } from '../../contexts/ToastContext';
 import { serverErrorInfo } from '../../features/api/serverErrorMessage';
+import { describePermissions } from '../../features/staff/permissionLabels';
 import { staffServerErrorText } from '../../features/staff/staffServerError';
 import { EMPTY_STAFF_FORM, STAFF_PASSWORD_MIN, isStaffFormDirty, type StaffForm } from '../../features/staff/staff';
 import { Drawer } from '../ui/Drawer';
@@ -14,11 +15,12 @@ import { MyInput } from '../ui/MyInput';
 interface AddStaffPanelProps {
   shopId: string;
   canGrantManager: boolean;
+  rolePermissions: { manager: ShopPermission[]; staff: ShopPermission[] };
   onClose: () => void;
 }
 
-export function AddStaffPanel({ shopId, canGrantManager, onClose }: AddStaffPanelProps) {
-  const { t } = useTranslation();
+export function AddStaffPanel({ shopId, canGrantManager, rolePermissions, onClose }: AddStaffPanelProps) {
+  const { t, i18n } = useTranslation();
   const toast = useToast();
   const [createStaff, { isLoading }] = useCreateStaffMutation();
   const [form, setForm] = useState<StaffForm>(EMPTY_STAFF_FORM);
@@ -29,6 +31,8 @@ export function AddStaffPanel({ shopId, canGrantManager, onClose }: AddStaffPane
     if ('username' in patch) setUsernameError(null);
     setForm((f) => ({ ...f, ...patch }));
   };
+
+  const permissionList = describePermissions(rolePermissions[form.role] ?? [], i18n.language);
 
   const close = () => {
     if (isStaffFormDirty(form) && !window.confirm(t('staff.discardConfirm'))) return;
@@ -126,7 +130,14 @@ export function AddStaffPanel({ shopId, canGrantManager, onClose }: AddStaffPane
               <option value="staff">{t('staff.roleStaff')}</option>
             </select>
           </label>
-          {/* TODO(t_635d241a): role explanation line once rolePermissions is in ListStaffResultDto */}
+          {permissionList && (
+            <p className="text-xs text-[#8a7f77]">
+              {t('staff.roleExplanation', {
+                role: form.role === 'manager' ? t('staff.roleManager') : t('staff.roleStaff'),
+                permissions: permissionList,
+              })}
+            </p>
+          )}
         </div>
         <div className="flex gap-2 border-t border-line-soft p-4">
           <MyButton type="submit" isPending={isLoading}>
