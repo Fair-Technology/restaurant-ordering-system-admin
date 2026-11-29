@@ -53,8 +53,9 @@ export function LoyaltyVouchersCard({ shopId, shop, loyaltyEnabled }: LoyaltyVou
       ) : data.vouchers.length === 0 ? (
         <EmptyNote>{t('promotions.loyaltyVouchersEmpty')}</EmptyNote>
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[640px] border-collapse text-[13px]">
+        <>
+        <div className="hidden overflow-x-auto sm:block">
+          <table data-testid="loyalty-vouchers-table" className="w-full min-w-[640px] border-collapse text-[13px]">
             <thead>
               <tr className="border-b border-line-soft">
                 {COLUMNS.map((c) => (
@@ -87,6 +88,39 @@ export function LoyaltyVouchersCard({ shopId, shop, loyaltyEnabled }: LoyaltyVou
             </tbody>
           </table>
         </div>
+        <div data-testid="loyalty-vouchers-mobile" className="divide-y divide-line-soft border-t border-line-soft sm:hidden">
+          {data.vouchers.map(({ code, amountCents, issuedAt, expiresOn, used, orderRef }) => {
+            const status = loyaltyVoucherStatus({ used, expiresOn }, today);
+            const row = 'flex items-center justify-between gap-3 py-1 text-[13px]';
+            return (
+              <div key={code} className="px-4 py-3">
+                <div className="flex items-center justify-between">
+                  <span className="font-mono font-semibold">{code}</span>
+                  <span className={badgeClass[VOUCHER_TONE[status]]}>
+                    {t(`promotions.loyaltyVoucherStatus.${status}`)}
+                  </span>
+                </div>
+                <div className={row}>
+                  <span className="text-muted">{t('promotions.loyaltyVoucherColumn.value')}</span>
+                  <span>{formatCents(amountCents, shop.currency ?? 'EUR', i18n.language)}</span>
+                </div>
+                <div className={row}>
+                  <span className="text-muted">{t('promotions.loyaltyVoucherColumn.issued')}</span>
+                  <span>{formatShopDate(issuedAt, i18n.language, shop.countryCode, undefined, timeZone)}</span>
+                </div>
+                <div className={row}>
+                  <span className="text-muted">{t('promotions.loyaltyVoucherColumn.validUntil')}</span>
+                  <span>{formatShopCalendarDate(expiresOn, i18n.language, shop.countryCode)}</span>
+                </div>
+                <div className={row}>
+                  <span className="text-muted">{t('promotions.loyaltyVoucherColumn.order')}</span>
+                  <span>{orderRef ?? <span className="text-muted">{t('promotions.loyaltyVoucherNoOrder')}</span>}</span>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+        </>
       )}
       {data && total > data.pageSize && (
         <div className="flex flex-col gap-2 border-t border-line-soft px-4 py-3">
