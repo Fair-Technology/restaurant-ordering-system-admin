@@ -1145,8 +1145,7 @@ export function ShopSettingsPage() {
             }
             footer={
               <>
-                <p id="banner-switch-help" className="text-[13px] text-muted">{t('shops.bannerShowHelp')}</p>
-                {defaultCoverUrl && <p className="mt-1 text-[13px] text-muted">{t('shops.coverDefaultNote')}</p>}
+                <p id="banner-switch-help" className="text-[13px] text-muted">{t('shops.coverImageNote')}</p>
                 {coverError && <p className={`mt-2 ${ERROR_CLASS}`}>{coverError}</p>}
                 {libraryOpen && (
                   <CoverImageLibraryDialog
@@ -1184,6 +1183,7 @@ export function ShopSettingsPage() {
           <CompactSettingsRow
             title={t('shops.accentTitle')}
             description={t('shops.accentHelp')}
+            controlsClassName="sm:flex-nowrap sm:gap-x-2"
             leading={
               <input
                 type="color"
@@ -1206,11 +1206,11 @@ export function ShopSettingsPage() {
                       setAccentState(val);
                     }
                   }}
-                  className={`${inputClass} w-28 shrink-0 font-mono`}
+                  className={`${inputClass} w-24 shrink-0 font-mono`}
                 />
                 <span
                   aria-hidden="true"
-                  className="inline-flex h-10 items-center rounded-[8px] px-4 text-sm font-medium"
+                  className="inline-flex h-10 shrink-0 items-center rounded-[8px] px-4 text-sm font-medium"
                   style={{ backgroundColor: currentAccent, color: accentOnColor }}
                 >
                   {t('shops.accentPreviewSample')}

@@ -211,7 +211,7 @@ describe('ShopSettingsPage sections', () => {
       h.shop = { ...shop, branding: branding({}) };
       renderAt('/shops/s1/settings?section=look');
       expect(lookImg()?.src).toBe('https://cdn/default.jpg');
-      expect(screen.getByText(en.shops.coverDefaultNote)).toBeTruthy();
+      expect(screen.getByText(en.shops.coverImageNote)).toBeTruthy();
       expect(screen.getByText(en.shops.coverDefaultLabel)).toBeTruthy();
       expect(screen.getByRole('button', { name: en.shops.addCoverPhoto })).toBeTruthy();
     });
@@ -222,7 +222,7 @@ describe('ShopSettingsPage sections', () => {
       expect(lookImg()?.getAttribute('src')).toBeTruthy();
       expect(screen.queryByText(en.shops.coverImagePlaceholder)).toBeNull();
       expect(screen.getByText(en.shops.coverDefaultLabel)).toBeTruthy();
-      expect(screen.getByText(en.shops.coverDefaultNote)).toBeTruthy();
+      expect(screen.getByText(en.shops.coverImageNote)).toBeTruthy();
       expect(screen.getByRole('button', { name: en.shops.addCoverPhoto })).toBeTruthy();
     });
 
@@ -231,6 +231,7 @@ describe('ShopSettingsPage sections', () => {
       renderAt('/shops/s1/settings?section=look');
       expect(screen.getByRole('button', { name: en.shops.replaceCoverPhoto })).toBeTruthy();
       expect(screen.queryByText(en.shops.coverDefaultLabel)).toBeNull();
+      expect(screen.getByText(en.shops.coverImageNote)).toBeTruthy();
     });
 
     it('offers "Add logo" with no logo and "Replace logo" with one', () => {
@@ -243,11 +244,11 @@ describe('ShopSettingsPage sections', () => {
       expect(screen.getByRole('button', { name: en.shops.replaceLogo })).toBeTruthy();
     });
 
-    it('shows the own cover and no note even when a default exists', () => {
+    it('shows the own cover, with the note still present, even when a default exists', () => {
       h.shop = { ...shop, branding: branding({ heroImageUrl: 'https://cdn/own.jpg' }) };
       renderAt('/shops/s1/settings?section=look');
       expect(lookImg()?.src).toBe('https://cdn/own.jpg');
-      expect(screen.queryByText(en.shops.coverDefaultNote)).toBeNull();
+      expect(screen.getByText(en.shops.coverImageNote)).toBeTruthy();
     });
   });
 
