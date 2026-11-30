@@ -674,7 +674,7 @@ export function OrdersPage() {
         {/* Search and chips */}
         <div className="flex flex-wrap items-center gap-2 px-4 pb-3.5 sm:px-7">
           <DayPicker label={dayLabel} selection={daySelection} rangeCapped={rangeCapped} onPick={(day) => update({ day, order: null })} />
-          <label className="flex h-10 w-full items-center gap-2 rounded-[10px] border border-[#e3d9ce] bg-white px-3 sm:w-[220px]">
+          <label className="flex h-10 w-full items-center gap-2 rounded-[10px] border border-[#e3d9ce] bg-white px-3 sm:w-[260px]">
             <Search size={16} className="text-[#8a7f77]" aria-hidden="true" />
             <input
               value={query}
