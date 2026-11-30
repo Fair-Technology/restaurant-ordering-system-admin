@@ -1255,7 +1255,7 @@
       "busy": "Hochbetrieb",
       "busyOn": "Hochbetrieb · +{{minutes}} Min.",
       "search": "Bestellung suchen",
-      "searchPlaceholder": "Nr. oder Name suchen",
+      "searchPlaceholder": "Nr., Name oder Telefon suchen",
       "filters": "Bestellungen filtern",
       "views": "Weitere Ansichten",
       "filter": {

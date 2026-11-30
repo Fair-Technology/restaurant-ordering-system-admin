@@ -93,6 +93,10 @@ export function matchesOrderSearch(order: IntakeOrder, query: string): boolean {
   if ([order.orderRef, order.customerName, order.table?.label ?? ''].some((field) => field.toLowerCase().includes(q))) {
     return true;
   }
+  // Order numbers are shown as "2FY-1EN" but often typed without the dash or with spaces.
+  const compact = (value: string) => value.toLowerCase().replace(/[\s-]/g, '');
+  const qCompact = compact(q);
+  if (qCompact && compact(order.orderRef).includes(qCompact)) return true;
   const digits = q.replace(/\D/g, '');
   const looksLikePhoneQuery = /^[\d\s+\-()/]+$/.test(q) && digits.length >= 3;
   return looksLikePhoneQuery && (order.customerPhone ?? '').replace(/\D/g, '').includes(digits);
