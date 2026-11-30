@@ -1033,6 +1033,20 @@ const injectedRtkApi = api
         }),
         providesTags: ["Orders"],
       }),
+      searchOrdersByShop: build.query<
+        SearchOrdersByShopApiResponse,
+        SearchOrdersByShopApiArg
+      >({
+        query: (queryArg) => ({
+          url: `/shops/${queryArg.shopId}/orders/search`,
+          params: {
+            q: queryArg.q,
+            page: queryArg.page,
+            pageSize: queryArg.pageSize,
+          },
+        }),
+        providesTags: ["Orders"],
+      }),
       acceptOrder: build.mutation<AcceptOrderApiResponse, AcceptOrderApiArg>({
         query: (queryArg) => ({
           url: `/shops/${queryArg.shopId}/orders/${queryArg.orderId}/accept`,
@@ -2283,6 +2297,17 @@ export type GetOrdersByShopApiArg = {
   finishedFrom?: string;
   /** Exclusive upper bound on the same finished-at instant, an ISO-8601 UTC instant. Cannot be combined with from/to. */
   finishedTo?: string;
+};
+export type SearchOrdersByShopApiResponse =
+  /** status 200 Matching orders, newest first */ SearchOrdersByShopResultDto;
+export type SearchOrdersByShopApiArg = {
+  shopId: string;
+  /** Search text, trimmed; at least 3 characters. Matches order number (exact, ignoring dashes/hashes/case), customer name (case-insensitive substring) or customer phone (digits-only substring, needs 3+ digits). */
+  q: string;
+  /** 1-based page number (default: 1) */
+  page?: number;
+  /** Number of orders per page (default: 20, max: 100) */
+  pageSize?: number;
 };
 export type AcceptOrderApiResponse = /** status 200 Success */ OrderDto;
 export type AcceptOrderApiArg = {
@@ -4872,6 +4897,20 @@ export type GetOrdersByShopResultDto = {
   page: number;
   pageSize: number;
 };
+export type OrderSearchRowDto = {
+  id: string;
+  orderRef: string;
+  createdAt: string;
+  state: StoredOrderState;
+  displayState: OrderState;
+};
+export type SearchOrdersByShopResultDto = {
+  query: string;
+  total: number;
+  page: number;
+  pageSize: number;
+  orders: OrderSearchRowDto[];
+};
 export type AcceptOrderBody = {
   prepMinutes?: number;
 };
@@ -5524,6 +5563,8 @@ export const {
   useUpdateOrderSettingsMutation,
   useGetOrdersByShopQuery,
   useLazyGetOrdersByShopQuery,
+  useSearchOrdersByShopQuery,
+  useLazySearchOrdersByShopQuery,
   useAcceptOrderMutation,
   useCancelOrderMutation,
   useCompleteOrderMutation,

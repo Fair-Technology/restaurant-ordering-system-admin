@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { CalendarDays, ChevronDown, Search, Volume2, VolumeX } from 'lucide-react';
-import { useGetShopByIdQuery } from '../services/api';
+import { useGetShopByIdQuery, useLazySearchOrdersByShopQuery } from '../services/api';
 import { useGetOrdersByShopQuery, useSetBusyModeMutation, type IntakeOrder, type UpcomingOrder } from '../services/ordersApi';
 import { useToast } from '../contexts/ToastContext';
 import { formatCountdown, slotLoadOf, upcomingByDay } from '../features/orders/intake';
@@ -24,6 +24,15 @@ import {
   type OrderFilter,
 } from '../features/orders/orderView';
 import { dayRange, clampDayRange, parseDaySearch, MAX_RANGE_MONTHS, type DaySelection } from '../features/orders/dayRange';
+import {
+  SEARCH_ALL_PAGE_SIZE,
+  activeSearchAll,
+  appendSearchPage,
+  createdAtWindow,
+  hasMoreSearchAll,
+  viewFoundNothing,
+  type SearchAllState,
+} from '../features/orders/searchAll';
 import { useMediaQuery } from '../features/orders/mediaQuery';
 import { useLiveQueue } from '../features/orders/useLiveQueue';
 import { nextActionLabelKey, pendingActionLabelKey, useOrderActions } from '../features/orders/useOrderActions';
@@ -63,11 +72,14 @@ function FinishedTodaySection({
   total,
   orders,
   query,
+  hideNoMatch,
   renderRow,
 }: {
   total: number;
   orders: IntakeOrder[];
   query: string;
+  /** The whole view found nothing: one message for it is shown above, not one per section */
+  hideNoMatch: boolean;
   renderRow: (order: IntakeOrder) => ReactNode;
 }) {
   const { t } = useTranslation();
@@ -87,7 +99,7 @@ function FinishedTodaySection({
         <ChevronDown className="ml-auto h-4 w-4 text-[#8a7f77] transition-transform group-open:rotate-180" aria-hidden="true" />
       </summary>
       <div className="max-h-[40vh] overflow-y-auto">
-        {orders.length === 0 ? <p className="p-4 text-sm text-[#8a7f77]">{t('orders.live.noMatch')}</p> : orders.map(renderRow)}
+        {orders.length === 0 ? hideNoMatch ? null : <p className="p-4 text-sm text-[#8a7f77]">{t('orders.live.noMatch')}</p> : orders.map(renderRow)}
       </div>
     </details>
   );
@@ -445,6 +457,51 @@ export function OrdersPage() {
     daySelection === 'lastMonth' ||
     (typeof daySelection === 'object' && 'from' in daySelection);
 
+  // "Search all orders": only offered when the in-view search found nothing anywhere in the current view.
+  const zeroMatch = viewFoundNothing({
+    query,
+    loading: kind === 'history' ? dayQuery.isLoading : kind === 'live' ? queue.isLoading || finishedTodayQuery.isLoading : queue.isLoading,
+    kind,
+    groupCounts: groups.map((g) => g.orders.length),
+    finishedTodayCount: finishedTodayShown.length,
+    dayCount: dayOrders.length,
+    upcomingCount: upcoming.length,
+  });
+  const [searchAllState, setSearchAllState] = useState<SearchAllState | null>(null);
+  const [searchAllError, setSearchAllError] = useState<string | null>(null);
+  const [searchAllTrigger, { isFetching: searchAllFetching }] = useLazySearchOrdersByShopQuery();
+  // Keyed by the exact query + day it was fetched for: any edit/clear/range change just stops matching.
+  const searchAll = activeSearchAll(searchAllState, query, dayKey);
+  const searchAllErrorShown = searchAllError === JSON.stringify([query, dayKey]);
+  const runSearchAll = async (page: number) => {
+    const key = JSON.stringify([query, dayKey]);
+    const asked = { query, dayKey };
+    setSearchAllError(null);
+    try {
+      const res = await searchAllTrigger({ shopId: shopId!, q: query, page, pageSize: SEARCH_ALL_PAGE_SIZE }).unwrap();
+      setSearchAllState((prev) =>
+        page === 1
+          ? { ...asked, rows: res.orders, page: res.page, pageSize: res.pageSize, total: res.total }
+          : prev && prev.query === asked.query && prev.dayKey === asked.dayKey
+            ? appendSearchPage(prev, res)
+            : prev,
+      );
+    } catch {
+      setSearchAllError(key);
+    }
+  };
+  // A row from the panel can be from any date, so the open-order lookup cannot find it in the local lists.
+  // No get-order-by-id endpoint exists: read it from the order list via a one-second createdAt window.
+  const searchAllRow = searchAll?.rows.find((r) => r.id === selectedParam);
+  const searchAllWindow = searchAllRow ? createdAtWindow(searchAllRow.createdAt) : null;
+  const searchAllOrderQuery = useGetOrdersByShopQuery(
+    { shopId: shopId!, page: 1, pageSize: DAY_PAGE_SIZE, from: searchAllWindow?.from, to: searchAllWindow?.to },
+    { skip: !searchAllWindow },
+  );
+  const searchAllOrder = searchAllRow
+    ? ((searchAllOrderQuery.data?.orders ?? []) as IntakeOrder[]).find((o) => o.id === searchAllRow.id)
+    : undefined;
+
   const listed: IntakeOrder[] =
     kind === 'upcoming'
       ? upcomingByDay(upcoming, timeZone).flatMap((d) => d.orders)
@@ -452,10 +509,13 @@ export function OrdersPage() {
         ? dayOrders
         : groups.flatMap((g) => g.orders);
   // Nothing is open until an order is clicked
-  const selected = [...listed, ...(isToday && kind === 'live' ? finishedToday : [])].find((o) => o.id === selectedParam);
+  const selected =
+    [...listed, ...(isToday && kind === 'live' ? finishedToday : [])].find((o) => o.id === selectedParam) ??
+    (searchAll ? searchAllOrder : undefined);
   // Opened from the handed-over section: behaves like history (invoice, refund), not live actions
   const finishedTodaySelected = isToday && kind === 'live' && !!selected && finishedToday.some((o) => o.id === selected.id);
-  const detailKind: DetailKind = finishedTodaySelected ? 'history' : kind;
+  const openedFromSearchAll = !!searchAll && !!selected && selected === searchAllOrder;
+  const detailKind: DetailKind = finishedTodaySelected || openedFromSearchAll ? 'history' : kind;
   const columns = boardColumns(shown);
 
   const update = (changes: Record<string, string | null>) => {
@@ -488,7 +548,7 @@ export function OrdersPage() {
   };
   const finishedTodaySection =
     isToday && kind === 'live' && finishedToday.length > 0 ? (
-      <FinishedTodaySection total={finishedToday.length} orders={finishedTodayShown} query={query} renderRow={renderFinishedTodayRow} />
+      <FinishedTodaySection hideNoMatch={zeroMatch} total={finishedToday.length} orders={finishedTodayShown} query={query} renderRow={renderFinishedTodayRow} />
     ) : null;
 
   const toggleBusy = async () => {
@@ -582,7 +642,7 @@ export function OrdersPage() {
 
   const dayTotal = dayQuery.data?.total ?? dayOrders.length;
   const dayTotalPages = Math.max(1, Math.ceil(dayTotal / DAY_PAGE_SIZE));
-  const selectedUpcoming = kind === 'upcoming' && selected ? (selected as UpcomingOrder) : null;
+  const selectedUpcoming = kind === 'upcoming' && selected && !openedFromSearchAll ? (selected as UpcomingOrder) : null;
 
   const detail = selected ? (
     <OrderDetail
@@ -732,8 +792,80 @@ export function OrdersPage() {
           )}
         </div>
 
-        {/* The list, or the board for the live view at lg+ */}
-        {showBoard ? (
+        {/* Nothing matched anywhere in this view: one message, one way to look further */}
+        {zeroMatch && !searchAll && (
+          <div className="flex flex-wrap items-center gap-3 px-4 pb-3.5 sm:px-7">
+            <p className="text-sm text-[#8a7f77]">{t('orders.live.noMatch')}</p>
+            <PendingButton isPending={searchAllFetching} className={pill(false)} onClick={() => void runSearchAll(1)}>
+              {t('orders.live.searchAll')}
+            </PendingButton>
+            {searchAllErrorShown && (
+              <p role="alert" className="text-sm text-[#b42318]">
+                {t('orders.live.searchAllError')}
+              </p>
+            )}
+          </div>
+        )}
+
+        {/* The list, or the board for the live view at lg+; all-orders results replace only this area */}
+        {searchAll ? (
+          <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-7 sm:px-7">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+              <h2 className="text-[15px] font-bold">{t('orders.live.searchAllHeader', { query: searchAll.query, count: searchAll.total })}</h2>
+              <button type="button" className={pill(false)} onClick={() => setSearchAllState(null)}>
+                {t('orders.live.backToRange', { range: dayLabel })}
+              </button>
+            </div>
+            {searchAll.total === 0 ? (
+              <p className="p-4 text-sm text-[#8a7f77]">{t('orders.live.noMatchAnyDate')}</p>
+            ) : (
+              <>
+                <section className="mb-3 overflow-hidden rounded-2xl border border-line bg-white">
+                  {searchAll.rows.map((row) => (
+                    <div
+                      key={row.id}
+                      role="button"
+                      tabIndex={0}
+                      aria-current={selectedParam === row.id ? 'true' : undefined}
+                      onClick={() => update({ order: row.id })}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          update({ order: row.id });
+                        }
+                      }}
+                      className={`flex cursor-pointer items-center justify-between gap-3 border-b border-line-soft px-4 py-3 text-[14px] transition-colors last:border-b-0 hover:bg-cream focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink ${
+                        selectedParam === row.id ? 'bg-cream shadow-[inset_3px_0_0_#1f1a17]' : ''
+                      }`}
+                    >
+                      <span className="font-semibold">
+                        {new Date(row.createdAt).toLocaleString(i18n.language, {
+                          day: 'numeric',
+                          month: 'short',
+                          year: 'numeric',
+                          hour: '2-digit',
+                          minute: '2-digit',
+                          timeZone,
+                        })}
+                      </span>
+                      <StateBadge order={{ displayState: row.displayState, paymentStatus: 'paid', refundedCents: 0, refunds: [] }} />
+                    </div>
+                  ))}
+                </section>
+                {searchAllErrorShown && (
+                  <p role="alert" className="mb-2 text-sm text-[#b42318]">
+                    {t('orders.live.searchAllError')}
+                  </p>
+                )}
+                {hasMoreSearchAll(searchAll) && (
+                  <PendingButton isPending={searchAllFetching} className={pill(false)} onClick={() => void runSearchAll(searchAll.page + 1)}>
+                    {t('orders.live.loadMore')}
+                  </PendingButton>
+                )}
+              </>
+            )}
+          </div>
+        ) : showBoard ? (
           <div className="flex min-h-0 flex-1 flex-col px-4 pb-4 sm:px-7">
             <div className="flex min-h-0 flex-1">
             {queue.isLoading ? (
@@ -742,7 +874,7 @@ export function OrdersPage() {
               <p className="text-sm text-[#b42318]">{t('orders.queueLoadError')}</p>
             ) : (
               <OrderBoard
-                columns={columns.map((c) => ({ ...c, title: groupText[c.key].title, empty: !query.trim() ? groupText[c.key].empty : showsNoSearchMatch(query, finishedTodayShown.length) ? t('orders.live.noMatch') : '' }))}
+                columns={columns.map((c) => ({ ...c, title: groupText[c.key].title, empty: !query.trim() ? groupText[c.key].empty : !zeroMatch && showsNoSearchMatch(query, finishedTodayShown.length) ? t('orders.live.noMatch') : '' }))}
                 selectedId={selected?.id}
                 onSelect={select}
                 timeOf={liveTime}
@@ -769,7 +901,7 @@ export function OrdersPage() {
                   count={dayOrders.length}
                 >
                   {dayOrders.length === 0 ? (
-                    <p className="p-4 text-sm text-[#8a7f77]">{query ? t('orders.live.noMatch') : t('orders.empty')}</p>
+                    zeroMatch ? null : <p className="p-4 text-sm text-[#8a7f77]">{query ? t('orders.live.noMatch') : t('orders.empty')}</p>
                   ) : (
                     dayOrders.map((order) => (
                       <OrderRow
@@ -827,7 +959,7 @@ export function OrdersPage() {
                   {group.orders.length === 0 ? (
                     !query.trim() ? (
                       <p className="p-4 text-sm text-[#8a7f77]">{groupText[group.key].empty}</p>
-                    ) : showsNoSearchMatch(query, finishedTodayShown.length) ? (
+                    ) : !zeroMatch && showsNoSearchMatch(query, finishedTodayShown.length) ? (
                       <p className="p-4 text-sm text-[#8a7f77]">{t('orders.live.noMatch')}</p>
                     ) : null
                   ) : (
@@ -858,7 +990,7 @@ export function OrdersPage() {
             kind === 'upcoming' &&
             (upcoming.length === 0 ? (
               <Section dot="bg-[#8a7f77]" title={t('orders.live.filter.upcoming')}>
-                <p className="p-4 text-sm text-[#8a7f77]">{query ? t('orders.live.noMatch') : t('orders.upcomingEmpty')}</p>
+                {zeroMatch ? null : <p className="p-4 text-sm text-[#8a7f77]">{query ? t('orders.live.noMatch') : t('orders.upcomingEmpty')}</p>}
               </Section>
             ) : (
               upcomingByDay(upcoming, timeZone).map((day) => (
@@ -898,10 +1030,20 @@ export function OrdersPage() {
       </div>
 
       {/* Detail: a floating panel over the page at every width, opened by clicking an order */}
-      {detail && (
+      {detail ? (
         <OrderDetailPanel label={t('orders.live.detail')} onClose={() => update({ order: null })}>
           {detail}
         </OrderDetailPanel>
+      ) : (
+        searchAllRow && (
+          <OrderDetailPanel label={t('orders.live.detail')} onClose={() => update({ order: null })}>
+            {searchAllOrderQuery.isError || (!searchAllOrderQuery.isFetching && searchAllOrderQuery.data) ? (
+              <p className="p-4 text-sm text-[#b42318]">{t('orders.loadError')}</p>
+            ) : (
+              <MySpinner label={t('orders.loading')} />
+            )}
+          </OrderDetailPanel>
+        )
       )}
     </div>
   );
