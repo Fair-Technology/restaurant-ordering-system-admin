@@ -28,6 +28,7 @@ const m = vi.hoisted(() => ({
   loyaltyPending: { current: false },
   createCode: vi.fn(),
   setActive: vi.fn(),
+  deleteCode: vi.fn(),
   switching: { current: { isLoading: false, originalArgs: undefined as unknown } },
   shop: { current: { data: undefined as unknown, isLoading: false, isError: false } },
   vouchers: { current: { data: undefined as unknown, isLoading: false, isError: false } },
@@ -45,6 +46,7 @@ vi.mock('../services/promotionsApi', () => ({
     (...a: unknown[]) => ({ unwrap: () => m.setActive(...a) }),
     m.switching.current,
   ],
+  useDeleteDiscountCodeMutation: () => [(...a: unknown[]) => ({ unwrap: () => m.deleteCode(...a) }), { isLoading: false }],
   // LoyaltyCard calls this hook twice per render: 1st = switch, 2nd = Save.
   useUpdateLoyaltyMutation: () => {
     const isSwitch = m.loyaltyCalls.n++ % 2 === 0;
@@ -103,6 +105,7 @@ beforeEach(() => {
   m.loyaltyPending.current = false;
   m.createCode.mockReset().mockResolvedValue({});
   m.setActive.mockReset().mockResolvedValue({});
+  m.deleteCode.mockReset().mockResolvedValue({});
   m.switching.current = { isLoading: false, originalArgs: undefined };
   m.shop.current = {
     data: { id: 's1', currency: 'EUR', timezone: 'Europe/Berlin', callerPermissions: ['manage_shop'] },
@@ -218,6 +221,15 @@ describe('PromotionsPage', () => {
     fireEvent.click(within(screen.getByTestId('discount-codes-table')).getByRole('switch', { name: 'Switch off SUMMER10' }));
     await waitFor(() => expect(m.setActive).toHaveBeenCalledTimes(1));
     expect(m.setActive.mock.calls[0][0]).toEqual({ shopId: 's1', codeId: 'k1', active: false });
+  });
+
+  it('deletes an unused code after confirming', async () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    m.promotions.current = { data: { codes: [...codes(), code('k6', 'FRESH', { uses: 0 })], loyalty }, isLoading: false, isError: false };
+    renderPage();
+    fireEvent.click(within(screen.getByTestId('discount-codes-table')).getByRole('button', { name: 'Delete FRESH' }));
+    await waitFor(() => expect(m.deleteCode).toHaveBeenCalledTimes(1));
+    expect(m.deleteCode.mock.calls[0][0]).toEqual({ shopId: 's1', codeId: 'k6' });
   });
 
   it('shows a pending switch for the code being saved', () => {

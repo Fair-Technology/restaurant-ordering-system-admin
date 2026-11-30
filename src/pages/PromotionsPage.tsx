@@ -57,6 +57,7 @@ export function PromotionsPage() {
         }
       />
       <DiscountCodesCard
+        onRefetch={promotions.refetch}
         shopId={shopId!}
         shop={shop}
         data={promotions.data}

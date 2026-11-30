@@ -89,6 +89,13 @@ export const promotionsApi = api.injectEndpoints({
       }),
       invalidatesTags: promotionsTags,
     }),
+    deleteDiscountCode: build.mutation<PromotionsDto, { shopId: string; codeId: string }>({
+      query: ({ shopId, codeId }) => ({
+        url: `/shops/${shopId}/discount-codes/${codeId}`,
+        method: 'DELETE',
+      }),
+      invalidatesTags: promotionsTags,
+    }),
     updateLoyalty: build.mutation<
       PromotionsDto,
       { shopId: string; body: Partial<Omit<LoyaltyRuleDto, 'since'>> }
@@ -109,5 +116,6 @@ export const {
   useGetLoyaltyVouchersQuery,
   useCreateDiscountCodeMutation,
   useSetDiscountCodeActiveMutation,
+  useDeleteDiscountCodeMutation,
   useUpdateLoyaltyMutation,
 } = promotionsApi;
