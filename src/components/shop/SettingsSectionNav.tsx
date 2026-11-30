@@ -1,10 +1,13 @@
 import { Fragment } from 'react';
+import { useTranslation } from 'react-i18next';
 
 export interface SectionNavItem<K extends string = string> {
   key: K;
   title: string;
   status?: string;
   danger?: boolean;
+  /** Shows a red "!" badge after the title: the owner has something to do here. */
+  needsAction?: boolean;
   /** Human-readable group label; a heading is rendered whenever it changes between consecutive items. */
   group?: string;
 }
@@ -20,6 +23,7 @@ const FOCUS = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visi
 
 /** Section picker for the settings page: a vertical list from `md`, a scrolling chip row below. */
 export function SettingsSectionNav<K extends string>({ label, sections, activeKey, onSelect }: Props<K>) {
+  const { t } = useTranslation();
   return (
     <nav aria-label={label} className="mb-4 md:mb-0 md:w-[232px] md:flex-shrink-0">
       <ul className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 md:mx-0 md:flex-col md:gap-0.5 md:overflow-visible md:px-0 md:pb-0">
@@ -49,8 +53,19 @@ export function SettingsSectionNav<K extends string>({ label, sections, activeKe
                       : 'border-[#e3d9ce] bg-white text-ink hover:bg-sand md:border-transparent md:bg-transparent md:hover:bg-cream'
                   }`}
                 >
-                  <span className={`text-sm ${active ? 'font-bold' : 'font-medium'} ${s.danger ? (active ? 'text-white md:text-[#b42318]' : 'text-[#b42318]') : ''}`}>
-                    {s.title}
+                  <span className="flex items-center gap-1.5">
+                    <span className={`text-sm ${active ? 'font-bold' : 'font-medium'} ${s.danger ? (active ? 'text-white md:text-[#b42318]' : 'text-[#b42318]') : ''}`}>
+                      {s.title}
+                    </span>
+                    {s.needsAction && (
+                      <span
+                        role="img"
+                        aria-label={t('legal.needsAction')}
+                        className="inline-flex h-4 w-4 flex-shrink-0 items-center justify-center rounded-full bg-[#b42318] text-[11px] leading-none font-bold text-white"
+                      >
+                        <span aria-hidden="true">!</span>
+                      </span>
+                    )}
                   </span>
                   {s.status && <span className="hidden truncate text-[13px] text-muted md:block">{s.status}</span>}
                 </button>

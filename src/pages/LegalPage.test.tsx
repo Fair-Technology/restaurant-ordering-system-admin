@@ -195,19 +195,15 @@ describe('LegalPage invoice extras card', () => {
 });
 
 describe('LegalPage shell', () => {
-  it('shows the go-live summary with clickable missing items that switch section', () => {
+  it('shows the "Needs action" badge only on sections that need an owner action', () => {
     renderPage(null, '/shops/s1/legal', { completeness: { dpa: true, impressum: false, terms: true, withdrawal: true, privacyNotice: false } });
-    expect(screen.getByText('legal.summary.title|3/5')).toBeTruthy();
-    expect(screen.getByRole('heading', { name: 'legal.dpaTitle' })).toBeTruthy();
-    const link = screen.getByRole('button', { name: /legal\.sections\.impressum: legal\.status\.impressumMissing/ });
-    fireEvent.click(link);
-    expect(screen.getByRole('heading', { name: 'legal.impressumTitle' })).toBeTruthy();
-    expect(screen.queryByRole('heading', { name: 'legal.dpaTitle' })).toBeNull();
-  });
-
-  it('shows Ready when everything required is complete', () => {
-    renderPage(null, '/shops/s1/legal', { completeness: { dpa: true, impressum: true, terms: true, withdrawal: true, privacyNotice: true } });
-    expect(screen.getByText('legal.summary.ready')).toBeTruthy();
+    const nav = within(screen.getByRole('navigation'));
+    const badged = (name: RegExp) => within(nav.getByRole('button', { name })).queryByRole('img', { name: 'legal.needsAction' });
+    expect(badged(/legal\.sections\.impressum/)).toBeTruthy();
+    expect(badged(/legal\.sections\.terms/)).toBeNull();
+    expect(badged(/legal\.sections\.invoiceExtras/)).toBeNull();
+    expect(badged(/legal\.sections\.data/)).toBeNull();
+    expect(screen.queryByText('legal.summary.ready')).toBeNull();
   });
 
   it('honours ?section= and falls back to dpa for unknown values', () => {
@@ -585,9 +581,10 @@ describe('LegalPage platform terms card', () => {
     expect(within(document.getElementById('platformTerms') as HTMLElement).getByText('legal.complete').className).toContain(badgeClass.good);
   });
 
-  it('does not count platform terms in the go-live total while nothing is published', () => {
+  it('does not badge platform terms while nothing is published', () => {
     renderPage(null, '/shops/s1/legal', { completeness: { dpa: true, impressum: true, terms: true, withdrawal: true, privacyNotice: false, platformTermsAccepted: true } });
-    expect(screen.getByText('legal.summary.title|4/5')).toBeTruthy();
+    const btn = within(screen.getByRole('navigation')).getByRole('button', { name: /legal\.sections\.platformTerms/ });
+    expect(within(btn).queryByRole('img', { name: 'legal.needsAction' })).toBeNull();
   });
 
   it('lets the owner read, confirm and accept an unaccepted version', async () => {

@@ -39,3 +39,15 @@ describe('SettingsSectionNav groups', () => {
     expect(within(nav()).getAllByRole('button')).toHaveLength(3);
   });
 });
+
+describe('SettingsSectionNav needsAction badge', () => {
+  it('renders an accessible "!" badge only on items with needsAction', () => {
+    renderNav([{ key: 'a', title: 'A', needsAction: true }, { key: 'b', title: 'B' }, { key: 'c', title: 'C', needsAction: false }]);
+    const [a, b, c] = within(nav()).getAllByRole('button');
+    const badge = within(a).getByRole('img');
+    expect(badge.getAttribute('aria-label')).toBe('legal.needsAction');
+    expect(badge.querySelector('[aria-hidden="true"]')?.textContent).toBe('!');
+    expect(within(b).queryByRole('img')).toBeNull();
+    expect(within(c).queryByRole('img')).toBeNull();
+  });
+});
