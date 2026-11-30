@@ -1250,7 +1250,7 @@
       "busy": "Busy mode",
       "busyOn": "Busy · +{{minutes}} min",
       "search": "Search orders",
-      "searchPlaceholder": "Search number, name or phone",
+      "searchPlaceholder": "Number, name or phone",
       "filters": "Filter orders",
       "views": "Other views",
       "filter": {
