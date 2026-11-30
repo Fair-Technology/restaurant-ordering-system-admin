@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Download, Receipt } from 'lucide-react';
 import { useLazyGetInvoiceArchiveQuery } from '../../services/ordersApi';
@@ -38,6 +38,8 @@ export function ReceiptsButton({ shopId, timeZone, callerRole }: Props) {
   const [now] = useState(() => new Date());
   const wrapperRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
+  // Viewport-relative placement of the panel (position: fixed), so it can never run off-screen.
+  const [panelStyle, setPanelStyle] = useState<{ top: number; left: number; width: number } | null>(null);
 
   // Did the shop have a previous month? Asked only while the panel is open, for calendar
   // last month regardless of the Dashboard's own date range. Errors are ignored on purpose.
@@ -49,6 +51,23 @@ export function ReceiptsButton({ shopId, timeZone, callerRole }: Props) {
   const hadPreviousMonth = lastMonthReport ? lastMonthReport.totals.orderCount > 0 : true;
   const month =
     picked ?? (hadPreviousMonth ? previousReceiptMonthIn(timeZone, now) : receiptMonthIn(timeZone, now));
+
+  useLayoutEffect(() => {
+    if (!open) return;
+    const place = () => {
+      const trigger = triggerRef.current;
+      if (!trigger) return;
+      const margin = 12;
+      const rect = trigger.getBoundingClientRect();
+      const width = Math.min(320, window.innerWidth - margin * 2);
+      let left = rect.right - width; // panel's right edge under the trigger's right edge
+      left = Math.max(margin, Math.min(left, window.innerWidth - width - margin));
+      setPanelStyle({ top: rect.bottom + 8, left, width });
+    };
+    place();
+    window.addEventListener('resize', place);
+    return () => window.removeEventListener('resize', place);
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -96,11 +115,12 @@ export function ReceiptsButton({ shopId, timeZone, callerRole }: Props) {
         <Receipt size={16} aria-hidden="true" />
         {t('reports.receipts.button')}
       </MyButton>
-      {open && (
+      {open && panelStyle && (
         <div
           role="dialog"
           aria-label={t('reports.receipts.panelTitle')}
-          className="absolute right-0 top-full z-20 mt-2 w-80 max-w-[calc(100vw-2rem)] rounded-2xl border border-line bg-white p-4 shadow-lg"
+          style={{ position: 'fixed', top: panelStyle.top, left: panelStyle.left, width: panelStyle.width }}
+          className="z-20 rounded-2xl border border-line bg-white p-4 shadow-lg"
         >
           <h2 className="text-sm font-semibold text-ink">{t('reports.receipts.panelTitle')}</h2>
           <label className="mt-3 flex items-center gap-1.5 text-[13px] text-muted">
