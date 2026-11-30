@@ -285,11 +285,11 @@ export const ordersApi = api.injectEndpoints({
         body,
       }),
     }),
-    setBusyMode: build.mutation<BusyStateDto, { shopId: string; on: boolean }>({
-      query: ({ shopId, on }) => ({
+    setBusyMode: build.mutation<BusyStateDto, { shopId: string; on: boolean; minutes?: number }>({
+      query: ({ shopId, on, minutes }) => ({
         url: `/shops/${shopId}/busy-mode`,
         method: 'PUT',
-        body: { on },
+        body: on && minutes !== undefined ? { on, minutes } : { on },
       }),
       invalidatesTags: (_r, _e, { shopId }) => [{ type: 'Orders' as const, id: `QUEUE-${shopId}` }],
       onQueryStarted: async ({ shopId }, { dispatch, queryFulfilled }) => {

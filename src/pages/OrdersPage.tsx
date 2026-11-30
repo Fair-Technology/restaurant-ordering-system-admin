@@ -3,6 +3,7 @@ import { useParams, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { CalendarDays, ChevronDown, Search, Volume2, VolumeX } from 'lucide-react';
 import { useGetShopByIdQuery, useLazySearchOrdersByShopQuery } from '../services/api';
+import { BusyModeDialog } from '../components/orders/BusyModeDialog';
 import { useGetOrdersByShopQuery, useSetBusyModeMutation, type IntakeOrder, type UpcomingOrder } from '../services/ordersApi';
 import { useToast } from '../contexts/ToastContext';
 import { formatCountdown, slotLoadOf, upcomingByDay } from '../features/orders/intake';
@@ -337,6 +338,7 @@ export function OrdersPage() {
     onSucceeded: () => queue.refetch(),
   });
   const [setBusyMode, { isLoading: busySwitching }] = useSetBusyModeMutation();
+  const [busyDialogOpen, setBusyDialogOpen] = useState(false);
   // History is gone. An old `?filter=history` / `?tab=history` link lands on the last 7 days: the day
   // the page shows is derived from the legacy param, so the FIRST render is already the dated list (no
   // blank frame), and the effect below then rewrites the address to `?day=last7`.
@@ -551,10 +553,10 @@ export function OrdersPage() {
       <FinishedTodaySection hideNoMatch={zeroMatch} total={finishedToday.length} orders={finishedTodayShown} query={query} renderRow={renderFinishedTodayRow} />
     ) : null;
 
-  const toggleBusy = async () => {
+  const turnBusyOff = async () => {
     if (!data?.busy) return;
     try {
-      await setBusyMode({ shopId: shopId!, on: !data.busy.active }).unwrap();
+      await setBusyMode({ shopId: shopId!, on: false }).unwrap();
     } catch {
       toast.error(t('orders.busyFailed'));
     }
@@ -704,10 +706,15 @@ export function OrdersPage() {
                 isPending={busySwitching}
                 aria-pressed={data.busy.active}
                 className={chip(data.busy.active)}
-                onClick={() => void toggleBusy()}
+                onClick={() => (data.busy?.active ? void turnBusyOff() : setBusyDialogOpen(true))}
               >
                 {data.busy.active ? t('orders.live.busyOn', { minutes: data.busy.extraMinutes }) : t('orders.live.busy')}
               </PendingButton>
+            )}
+            {data?.busy?.active && (
+              <button type="button" className="text-xs font-medium text-muted underline" onClick={() => setBusyDialogOpen(true)}>
+                {t('orders.live.busyChangeDelay')}
+              </button>
             )}
           </div>
         </div>
@@ -1044,6 +1051,22 @@ export function OrdersPage() {
             )}
           </OrderDetailPanel>
         )
+      )}
+      {busyDialogOpen && shop && (
+        <BusyModeDialog
+          shopId={shopId!}
+          wasActive={!!data?.busy?.active}
+          defaultMinutes={shop.orderSettings?.busyExtraMinutes ?? 20}
+          prepMinutes={{
+            collection: shop.orderSettings?.prepMinutes?.collection ?? 20,
+            delivery: shop.orderSettings?.prepMinutes?.delivery ?? 45,
+            dine_in: shop.orderSettings?.prepMinutes?.dine_in ?? 20,
+          }}
+          offersDelivery={!!shop.orderSettings?.delivery}
+          offersDineIn={!!shop.orderSettings?.dineIn}
+          onClose={() => setBusyDialogOpen(false)}
+          onConfirmed={() => setBusyDialogOpen(false)}
+        />
       )}
     </div>
   );
