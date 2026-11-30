@@ -1199,16 +1199,6 @@
       "correction": "Correction invoice {{number}}"
     },
     "documentDownloadFailed": "Could not download the document.",
-    "receipts": {
-      "title": "Receipts",
-      "month": "Month",
-      "download": "Download ZIP",
-      "downloading": "Preparing download…",
-      "hint": "Every invoice and correction invoice issued that month, one PDF each, in a ZIP.",
-      "empty": "No invoices or correction invoices were issued in that month.",
-      "forbidden": "Only the owner can download the receipts.",
-      "downloadFailed": "The download didn't work. Please try again."
-    },
     "refund": "Refund",
     "refundAmount": "Amount",
     "refundReason": "Reason (for your records)",
@@ -1884,6 +1874,17 @@
     "paymentDropped": "Payment still missing: your shop is on the free plan. Pay to restore everything at once."
   },
   "reports": {
+    "receipts": {
+      "button": "Receipts",
+      "month": "Month",
+      "download": "Download ZIP",
+      "downloading": "Preparing download…",
+      "hint": "Every invoice and correction invoice issued that month, one PDF each, in a ZIP.",
+      "empty": "No invoices or correction invoices were issued in that month.",
+      "forbidden": "Only the owner can download the receipts.",
+      "downloadFailed": "The download didn't work. Please try again.",
+      "panelTitle": "Download receipts"
+    },
     "setupChecklist": {
       "oneLiner_one": "{{count}} step left before you can go live",
       "oneLiner_other": "{{count}} steps left before you can go live",

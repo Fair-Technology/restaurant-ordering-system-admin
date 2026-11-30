@@ -85,10 +85,10 @@ const ASYNC_CONTROLS: Array<{ file: string; control: string; min: number }> = [
   { file: 'src/components/menu/ScheduleOfferModal.tsx', control: 'save schedule', min: 1 },
   { file: 'src/components/orders/OrderDetail.tsx', control: 'accept, reject, next step, document download', min: 5 },
   { file: 'src/components/orders/OrderHistoryList.tsx', control: 'document download', min: 1 },
-  { file: 'src/components/orders/ReceiptsArchiveButton.tsx', control: 'receipts archive download', min: 1 },
   { file: 'src/components/orders/RefundPanel.tsx', control: 'confirm refund', min: 1 },
   { file: 'src/components/promotions/DiscountCodesCard.tsx', control: 'create code, activate/deactivate code', min: 2 },
   { file: 'src/components/promotions/LoyaltyCard.tsx', control: 'save loyalty', min: 1 },
+  { file: 'src/components/reports/ReceiptsButton.tsx', control: 'receipts archive download', min: 1 },
   { file: 'src/components/shop/AutoAcceptCard.tsx', control: 'save auto-accept', min: 1 },
   { file: 'src/components/shop/DeleteShopCard.tsx', control: 'delete shop', min: 1 },
   { file: 'src/components/shop/DeliveryCard.tsx', control: 'save delivery', min: 1 },
@@ -127,7 +127,7 @@ const INSTANT_FILES: Array<{ file: string; control: string }> = [
 const ANCHORS: Array<{ file: string; anchor: string }> = [
   { file: 'src/components/shop/DeleteShopCard.tsx', anchor: '<PendingButton' },
   { file: 'src/components/shop/AutoAcceptCard.tsx', anchor: 'isPending={isLoading}' },
-  { file: 'src/components/orders/ReceiptsArchiveButton.tsx', anchor: 'isPending={isFetching}' },
+  { file: 'src/components/reports/ReceiptsButton.tsx', anchor: 'isPending={isFetching}' },
   { file: 'src/pages/TablesPage.tsx', anchor: "isPending={building === 'all'}" },
 ];
 
