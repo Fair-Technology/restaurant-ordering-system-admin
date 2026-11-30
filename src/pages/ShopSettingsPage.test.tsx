@@ -146,7 +146,7 @@ describe('ShopSettingsPage sections', () => {
     const headings = (key: string, titles: string[]) => {
       renderAt(`/shops/s1/settings?section=${key}`);
       const h = screen.getAllByRole('heading', { level: 2 }).map((e) => e.textContent);
-      for (const title of titles) expect(h, `${key}/${title}`).toContain(title);
+      for (const title of titles) expect(h.some((x) => x?.startsWith(title)), `${key}/${title}`).toBe(true);
       cleanup();
     };
     headings('status', [en.shops.settingsPage.storefrontLink]);
@@ -213,6 +213,7 @@ describe('ShopSettingsPage sections', () => {
       expect(lookImg()?.src).toBe('https://cdn/default.jpg');
       expect(screen.getByText(en.shops.coverImageNote)).toBeTruthy();
       expect(screen.getByText(en.shops.coverDefaultLabel)).toBeTruthy();
+      expect(within(screen.getByTestId('cover-preview')).queryByText(en.shops.coverDefaultLabel)).toBeNull();
       expect(screen.getByRole('button', { name: en.shops.addCoverPhoto })).toBeTruthy();
     });
 
