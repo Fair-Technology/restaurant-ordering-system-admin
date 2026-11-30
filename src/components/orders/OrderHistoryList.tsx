@@ -5,7 +5,7 @@ import { formatShopDateTime } from '../../utils/locale';
 import { useGetOrdersByShopQuery, useGetShopByIdQuery } from '../../services/api';
 import { useLazyGetOrderDocumentQuery } from '../../services/api';
 import { type IntakeOrder } from '../../services/ordersApi';
-import { canRefund, chargedCents, lastRefundFailed } from '../../features/orders/refunds';
+import { canRefund, chargedCents, lastRefundFailed, refundReasonLabel } from '../../features/orders/refunds';
 import { downloadBase64File } from '../../features/files/downloadBase64';
 import { useToast } from '../../contexts/ToastContext';
 import { RefundPanel } from './RefundPanel';
@@ -143,7 +143,7 @@ function OrderRow({ shopId, order, permissions, countryCode, timeZone }: OrderRo
                 {t('orders.refundLine', {
                   amount: formatCurrency(refund.amountCents, order.currency),
                   date: formatDate(refund.at, i18n.language, countryCode, timeZone),
-                  reason: refund.reason,
+                  reason: refundReasonLabel(t, refund),
                 })}
               </p>
               {refund.lines.length > 0 && (

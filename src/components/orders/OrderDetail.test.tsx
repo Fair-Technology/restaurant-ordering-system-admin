@@ -300,3 +300,23 @@ describe("OrderDetail header Accepted row", () => {
     ).not.toBeNull();
   });
 });
+
+describe("OrderDetail refund reason", () => {
+  const refund = (extra: Record<string, unknown>) => ({
+    amountCents: 500,
+    reason: "too_busy",
+    at: "2026-11-28T10:00:00.000Z",
+    lines: [],
+    ...extra,
+  });
+
+  it.each([
+    ["reasonCode set", { reasonCode: "too_busy" }],
+    ["legacy reason code, no reasonCode", {}],
+  ])("shows the translated reason (%s)", (_name, extra) => {
+    lang = "en";
+    setup("live", { state: "COMPLETED", refunds: [refund(extra)] } as Partial<IntakeOrder>);
+    expect(screen.getByText(/Too busy/)).not.toBeNull();
+    expect(screen.queryByText(/too_busy/)).toBeNull();
+  });
+});

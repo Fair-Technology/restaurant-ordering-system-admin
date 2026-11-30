@@ -1,3 +1,5 @@
+import { REJECT_REASONS } from './intake';
+
 export const PAYMENT_STATUSES = [
   'authorized',
   'paid',
@@ -148,4 +150,19 @@ export function setLineQuantity(
   const next = { ...selection };
   for (const i of group) next[i] = Math.min(Math.max(0, quantity), cap);
   return next;
+}
+
+/**
+ * A refund's reason as shown to staff: if the refund carries a reasonCode (new data) or its
+ * `reason` field happens to BE one of the known staff-reject codes (old orders written before
+ * reasonCode existed), translate it with the same wording as the cancel/reject buttons
+ * (`orders.rejectReason.<code>`). Otherwise `reason` is free text typed by staff - show as-is.
+ */
+export function refundReasonLabel(
+  t: (key: string) => string,
+  refund: { reason: string; reasonCode?: string | null },
+): string {
+  const code =
+    refund.reasonCode ?? ((REJECT_REASONS as readonly string[]).includes(refund.reason) ? refund.reason : null);
+  return code ? t(`orders.rejectReason.${code}`) : refund.reason;
 }
