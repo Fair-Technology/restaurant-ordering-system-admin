@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { LegalPage } from './LegalPage';
 
@@ -400,6 +400,22 @@ describe('LegalPage privacy notice agreement', () => {
   it('shows the box again when the agreed version is stale', () => {
     open({ privacyNotice: { currentVersion: '3', currentIsDraft: false, accepted: acceptedAt('2') } });
     expect(screen.getByText('legal.privacyWarningTitle')).toBeTruthy();
+  });
+
+  it('badges the privacy section with the same short wording as the menu when it needs agreement', () => {
+    open();
+    expect(within(document.getElementById('privacy') as HTMLElement).getByText('legal.status.privacyNotAccepted')).toBeTruthy();
+    cleanup();
+    open({ completeness: { ...ready.completeness, impressum: false } });
+    const section = within(document.getElementById('privacy') as HTMLElement);
+    expect(section.getByText('legal.incomplete')).toBeTruthy();
+    expect(section.queryByText('legal.status.privacyNotAccepted')).toBeNull();
+    cleanup();
+    open({
+      privacyNotice: { currentVersion: '3', currentIsDraft: false, accepted: acceptedAt('3') },
+      completeness: { ...ready.completeness, privacyNotice: true },
+    });
+    expect(within(document.getElementById('privacy') as HTMLElement).getByText('legal.complete')).toBeTruthy();
   });
 
   it('shows a read-only message to non-owners', () => {
