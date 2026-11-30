@@ -7,8 +7,6 @@ export const LEGAL_SECTION_KEYS = ['dpa', 'platformTerms', 'impressum', 'terms',
 export type LegalSectionKey = (typeof LEGAL_SECTION_KEYS)[number];
 export type LegalSectionItem = SectionNavItem<LegalSectionKey>;
 
-const REQUIRED_KEYS = ['dpa', 'platformTerms', 'impressum', 'terms', 'withdrawal', 'privacy'] as const;
-
 /** The section named in `?section=`; anything missing or unknown falls back to the first. */
 export function parseLegalSection(raw: string | null): LegalSectionKey {
   return (LEGAL_SECTION_KEYS as readonly string[]).includes(raw ?? '') ? (raw as LegalSectionKey) : 'dpa';
@@ -90,19 +88,26 @@ export function buildLegalSections(opts: {
   const c = legal.completeness;
   const done = t('legal.complete');
   const items: LegalSectionItem[] = [
-    { key: 'dpa', title: t('legal.sections.dpa'), status: dpaStatusLine(legal.dpa, t, lang, countryCode, 'short') },
+    {
+      key: 'dpa',
+      title: t('legal.sections.dpa'),
+      status: dpaStatusLine(legal.dpa, t, lang, countryCode, 'short'),
+      needsAction: legal.dpa.accepted?.version !== legal.dpa.currentVersion,
+    },
     {
       key: 'platformTerms',
       title: t('legal.sections.platformTerms'),
       status: platformTermsStatusLine(legal.platformTerms, t, lang, countryCode, 'short'),
+      needsAction: legal.platformTerms.currentVersion !== null && legal.platformTerms.accepted?.version !== legal.platformTerms.currentVersion,
     },
     {
       key: 'impressum',
       title: t('legal.sections.impressum'),
       status: c.impressum ? done : t('legal.status.impressumMissing', { count: legal.missingImpressumFields.length }),
+      needsAction: !c.impressum,
     },
-    { key: 'terms', title: t('legal.sections.terms'), status: c.terms ? done : t('legal.status.missing') },
-    { key: 'withdrawal', title: t('legal.sections.withdrawal'), status: c.withdrawal ? done : t('legal.status.missing') },
+    { key: 'terms', title: t('legal.sections.terms'), status: c.terms ? done : t('legal.status.missing'), needsAction: !c.terms },
+    { key: 'withdrawal', title: t('legal.sections.withdrawal'), status: c.withdrawal ? done : t('legal.status.missing'), needsAction: !c.withdrawal },
     {
       key: 'privacy',
       title: t('legal.sections.privacy'),
@@ -110,6 +115,7 @@ export function buildLegalSections(opts: {
         !c.impressum || !legal.platformIdentityComplete
           ? t('legal.status.privacyNeedsAttention')
           : privacyNoticeStatusLine(legal.privacyNotice, t, lang, countryCode, 'short'),
+      needsAction: !c.impressum || !legal.platformIdentityComplete || legal.privacyNotice.accepted?.version !== legal.privacyNotice.currentVersion,
     },
     {
       key: 'invoiceExtras',
@@ -124,28 +130,4 @@ export function buildLegalSections(opts: {
     invoiceExtras: otherGroup, data: otherGroup,
   };
   return items.map((it) => ({ ...it, group: groupOf[it.key] }));
-}
-
-export interface LegalGoLiveMissingItem { key: LegalSectionKey; label: string }
-export interface LegalGoLiveSummaryData { completeCount: number; total: number; missing: LegalGoLiveMissingItem[] }
-
-export function buildLegalGoLiveSummary(
-  sections: LegalSectionItem[],
-  legal: ShopLegalSettingsDto,
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- kept for the specified signature
-  _t: TFunction,
-): LegalGoLiveSummaryData {
-  const c = legal.completeness;
-  const complete: Record<(typeof REQUIRED_KEYS)[number], boolean> = {
-    dpa: c.dpa, platformTerms: c.platformTermsAccepted, impressum: c.impressum, terms: c.terms, withdrawal: c.withdrawal, privacy: c.privacyNotice,
-  };
-  const missing: LegalGoLiveMissingItem[] = [];
-  // Nothing published → the platform terms are not an item at all (keeps "N of 5" for restaurants).
-  const required = REQUIRED_KEYS.filter((k) => k !== 'platformTerms' || legal.platformTerms.currentVersion !== null);
-  for (const key of required) {
-    if (complete[key]) continue;
-    const s = sections.find((x) => x.key === key);
-    if (s) missing.push({ key, label: s.status ? `${s.title}: ${s.status}` : s.title });
-  }
-  return { completeCount: required.length - missing.length, total: required.length, missing };
 }

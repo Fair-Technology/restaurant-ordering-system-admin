@@ -40,12 +40,10 @@ import { useToast } from '../contexts/ToastContext';
 import { formatShopDate } from '../utils/locale';
 import { countryDisplayName } from '../features/shops/openedCountries';
 import { SettingsSectionNav } from '../components/shop/SettingsSectionNav';
-import { LegalGoLiveSummary } from '../components/legal/LegalGoLiveSummary';
 import { translateLegalError } from '../features/legal/legalErrorMessage';
 import { isEraseEmailMatch } from '../features/legal/eraseConfirm';
 import { requiredImpressumKeys } from '../features/legal/impressumRequired';
 import {
-  buildLegalGoLiveSummary,
   buildLegalSections,
   dpaStatusLine,
   platformTermsStatusLine,
@@ -868,7 +866,6 @@ export function LegalPage() {
   if (!legal || !shop) return <MySpinner label={t('legal.loading')} />;
 
   const sections = buildLegalSections({ legal, t, lang, countryCode: shop.countryCode, platformName: platform?.platformName });
-  const summary = buildLegalGoLiveSummary(sections, legal, t);
   const requested = parseLegalSection(searchParams.get('section'));
   const active: LegalSectionKey = sections.some((s) => s.key === requested) ? requested : 'dpa';
   const selectSection = (key: LegalSectionKey) => {
@@ -878,7 +875,6 @@ export function LegalPage() {
   return (
     <div>
       <PageHeader eyebrow={t('nav.group.shop')} title={t('nav.legal')} description={t('legal.subtitle')} />
-      <LegalGoLiveSummary data={summary} onSelectSection={selectSection} />
       <div className="md:flex md:items-start md:gap-8">
         <SettingsSectionNav<LegalSectionKey>
           label={t('legal.navLabel')}

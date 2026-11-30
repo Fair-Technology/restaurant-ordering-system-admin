@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import type { TFunction } from 'i18next';
 import type { ShopLegalSettingsDto } from '../../services/legalApi';
 import {
-  buildLegalGoLiveSummary,
   buildLegalSections,
   dpaStatusLine,
   LEGAL_SECTION_KEYS,
@@ -140,19 +139,24 @@ describe('buildLegalSections', () => {
   });
 });
 
-describe('buildLegalGoLiveSummary', () => {
-  it('all complete', () => {
-    const l = legal({}, { dpa: true, impressum: true, terms: true, withdrawal: true, privacyNotice: true });
-    expect(buildLegalGoLiveSummary(build(l), l, t)).toEqual({ completeCount: 5, total: 5, missing: [] });
+describe('needsAction', () => {
+  const acc = (version: string) => ({ version, acceptedAt: '2026-01-01T00:00:00Z', acceptedByUserId: 'u', shopNameAtAcceptance: 'S' });
+  const flags = (l: ShopLegalSettingsDto) => Object.fromEntries(build(l).map((s) => [s.key, !!s.needsAction]));
+  it('flags everything missing, never invoiceExtras/data/unpublished platform terms', () => {
+    expect(flags(legal())).toEqual({ dpa: true, platformTerms: false, impressum: true, terms: true, withdrawal: true, privacy: true, invoiceExtras: false, data: false });
   });
-  it('lists incomplete required items with nav-matching labels, ignoring optional ones', () => {
-    const l = legal({ missingImpressumFields: ['city', 'phone'] as never }, { terms: true, withdrawal: true });
-    const r = buildLegalGoLiveSummary(build(l), l, t);
-    expect(r.completeCount).toBe(2);
-    expect(r.total).toBe(5);
-    expect(r.missing.map((m) => m.key)).toEqual(['dpa', 'impressum', 'privacy']);
-    expect(r.missing[0].label).toBe('legal.sections.dpa: legal.status.dpaNotAccepted');
-    expect(r.missing[1].label).toBe('legal.sections.impressum: legal.status.impressumMissing|count=2');
+  it('clears when complete and accepted', () => {
+    const l = legal(
+      { dpa: { currentVersion: '2', currentIsDraft: false, accepted: acc('2') }, privacyNotice: { currentVersion: '1', currentIsDraft: false, accepted: acc('1') }, platformIdentityComplete: true } as never,
+      { impressum: true, terms: true, withdrawal: true },
+    );
+    expect(Object.values(flags(l)).some(Boolean)).toBe(false);
+  });
+  it('flags a new DPA / platform terms version, and unaccepted published platform terms', () => {
+    const l = legal({ dpa: { currentVersion: '3', currentIsDraft: false, accepted: acc('2') }, platformTerms: { currentVersion: 'T1', accepted: null } } as never);
+    expect(flags(l)).toMatchObject({ dpa: true, platformTerms: true });
+    const ok = legal({ platformTerms: { currentVersion: 'T1', accepted: acc('T1') } } as never);
+    expect(flags(ok).platformTerms).toBe(false);
   });
 });
 
@@ -167,14 +171,5 @@ describe('platform terms', () => {
     expect(platformTermsStatusLine({ currentVersion: 'T1', accepted: null }, t, 'en', 'DE', 'short')).toBe('legal.status.platformTermsNotAccepted');
     expect(platformTermsStatusLine({ currentVersion: 'T1', accepted: acc('T1') }, t, 'en', 'DE', 'short')).toBe('legal.status.platformTermsAccepted|version=T1');
     expect(platformTermsStatusLine({ currentVersion: 'T2', accepted: acc('T1') }, t, 'en', 'DE')).toBe('legal.platformTermsNewVersion|version=T2');
-  });
-  it('is an extra required item only once something is published', () => {
-    const base = { dpa: true, impressum: true, terms: true, withdrawal: true, privacyNotice: true };
-    const none = legal({}, base);
-    expect(buildLegalGoLiveSummary(build(none), none, t)).toMatchObject({ completeCount: 5, total: 5 });
-    const pub = legal({ platformTerms: { currentVersion: 'T1', accepted: null } }, { ...base, platformTermsAccepted: false });
-    const r = buildLegalGoLiveSummary(build(pub), pub, t);
-    expect(r).toMatchObject({ completeCount: 5, total: 6 });
-    expect(r.missing.map((m) => m.key)).toEqual(['platformTerms']);
   });
 });

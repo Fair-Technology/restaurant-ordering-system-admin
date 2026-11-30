@@ -1853,10 +1853,7 @@
       "invoiceIbanSet": "IBAN hinterlegt",
       "invoiceOptionalNotSet": "Optional, nicht hinterlegt"
     },
-    "summary": {
-      "title": "{{count}} von {{total}} Pflichtangaben vollständig",
-      "ready": "Bereit zum Livegang"
-    },
+    "needsAction": "Handlung erforderlich",
     "eraseTypeToConfirm": "Geben Sie {{email}} zur Bestätigung ein",
     "eraseConfirmButton": "Kundendaten löschen",
     "eraseCancel": "Abbrechen"
