@@ -84,6 +84,16 @@ describe('mutation request bodies', () => {
     expectRequest(r, 'PUT', `/shops/${shopId}/busy-mode`, { on: true });
   });
 
+  it('setBusyMode sends on and minutes', async () => {
+    const r = await capture((d) => d(ordersApi.endpoints.setBusyMode.initiate({ shopId, on: true, minutes: 30 })));
+    expectRequest(r, 'PUT', `/shops/${shopId}/busy-mode`, { on: true, minutes: 30 });
+  });
+
+  it('setBusyMode drops minutes when switching off', async () => {
+    const r = await capture((d) => d(ordersApi.endpoints.setBusyMode.initiate({ shopId, on: false, minutes: 30 })));
+    expectRequest(r, 'PUT', `/shops/${shopId}/busy-mode`, { on: false });
+  });
+
   it('setDiscountCodeActive sends active', async () => {
     const r = await capture((d) =>
       d(promotionsApi.endpoints.setDiscountCodeActive.initiate({ shopId, codeId: 'c1', active: true })),

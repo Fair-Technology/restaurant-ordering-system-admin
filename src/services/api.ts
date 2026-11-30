@@ -1922,7 +1922,8 @@ export type SetBusyModeApiResponse = /** status 200 Success */ BusyState;
 export type SetBusyModeApiArg = {
   shopId: string;
   body: {
-    on?: any;
+    on: boolean;
+    minutes?: number;
   };
 };
 export type GetCatalogApiResponse =
