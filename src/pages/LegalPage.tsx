@@ -627,7 +627,7 @@ function PrivacyCard({ shopId, slug, legal, lang, countryCode }: { shopId: strin
   const { data: doc } = useGetShopPrivacyNoticePreviewQuery({ shopId }, { skip: !canGenerate });
   const [acceptPrivacyNotice, { isLoading }] = useAcceptPrivacyNoticeMutation();
 
-  const { accepted, currentVersion } = legal.privacyNotice;
+  const { accepted, currentVersion, currentIsDraft } = legal.privacyNotice;
   const needsAgreement = accepted?.version !== currentVersion;
 
   const handleAgree = async () => {
@@ -644,7 +644,7 @@ function PrivacyCard({ shopId, slug, legal, lang, countryCode }: { shopId: strin
     <Section id="privacy" title={t('legal.privacyTitle')} hint={<StatusBadge complete={legal.completeness.privacyNotice} label={canGenerate && needsAgreement ? t('legal.status.privacyNotAccepted') : undefined} />} padded>
       <div className="space-y-4">
         <p className="text-sm text-muted">{t('legal.privacyHelp')}</p>
-        <DraftBadge />
+        {currentIsDraft && <DraftBadge />}
         {!legal.completeness.impressum ? (
           <p className="text-sm text-[#8a5a00]">{t('legal.privacyUnavailable')}</p>
         ) : !legal.platformIdentityComplete ? (
