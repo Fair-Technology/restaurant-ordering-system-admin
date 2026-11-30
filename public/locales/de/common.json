@@ -380,7 +380,7 @@
         },
         "privacy_notice": {
           "title": "Datenschutzerklärung erstellen",
-          "hint": "Benötigt Ihr Impressum und die Angaben des Plattformbetreibers."
+          "hint": "Benötigt Ihr Impressum, die Angaben des Plattformbetreibers und Ihre Zustimmung zur aktuellen Fassung."
         },
         "invoice_tax_id": {
           "title": "Steuernummer oder USt-IdNr. hinterlegen",
@@ -1692,6 +1692,19 @@
     "dpaAccept": "Vertrag akzeptieren",
     "dpaAccepting": "Wird akzeptiert…",
     "dpaOwnerOnly": "Nur der Inhaber kann diesen Vertrag akzeptieren.",
+    "privacyRead": "Anzeigen",
+    "privacyHide": "Ausblenden",
+    "privacyWarningEyebrow": "Vorschau",
+    "privacyWarningTitle": "Bitte prüfen Sie dies, bevor Sie sie verwenden.",
+    "privacyWarningBody": "Wir haben diese Datenschutzerklärung aus Ihren Angaben und der Funktionsweise unserer Software erstellt. Sie ist keine Rechtsberatung. Sie sind dafür verantwortlich: Lesen Sie sie und ergänzen Sie, was zu Ihrem Geschäft noch fehlt.",
+    "privacyAgreeCheckbox": "Ich habe sie gelesen und stimme zu, sie für meinen Shop zu verwenden.",
+    "privacyAgreeButton": "Zustimmen und verwenden",
+    "privacyAgreeing": "Wird zugestimmt…",
+    "privacyOwnerOnly": "Nur der Restaurantinhaber kann dem zustimmen.",
+    "privacyAgreedOn": "Zugestimmt am {{date}} von {{name}}.",
+    "privacyAcceptedOn": "Version {{version}} akzeptiert am {{date}}.",
+    "privacyNotAccepted": "Noch nicht zugestimmt — erforderlich, bevor Sie live gehen können.",
+    "privacyNewVersion": "Eine neue Version ({{version}}) ist verfügbar. Stimmen Sie ihr zu, bevor Sie das nächste Mal live gehen.",
     "subProcessorsTitle": "Unterauftragsverarbeiter",
     "impressumTitle": "Impressum",
     "impressumHelp": "Das Gesetz verlangt Angaben zum Anbieter. Wir erzeugen die Seite aus diesen Feldern.",
@@ -1797,6 +1810,9 @@
       "dpaAccepted": "Akzeptiert am {{date}}, Version {{version}}",
       "dpaNotAccepted": "Nicht akzeptiert",
       "dpaNewVersion": "Neue Version {{version}} zu akzeptieren",
+      "privacyAccepted": "Zugestimmt",
+      "privacyNotAccepted": "Zustimmung erforderlich",
+      "privacyNewVersion": "Neue Version",
       "impressumMissing_one": "{{count}} Angabe fehlt",
       "impressumMissing_other": "{{count}} Angaben fehlen",
       "missing": "Fehlt",

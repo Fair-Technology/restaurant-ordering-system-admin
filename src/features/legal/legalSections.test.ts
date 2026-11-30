@@ -7,6 +7,7 @@ import {
   dpaStatusLine,
   LEGAL_SECTION_KEYS,
   parseLegalSection,
+  privacyNoticeStatusLine,
 } from './legalSections';
 
 const t = ((key: string, o?: Record<string, unknown>) =>
@@ -18,6 +19,7 @@ function legal(over: Partial<ShopLegalSettingsDto> = {}, completeness: Partial<S
     missingImpressumFields: [],
     completeness: { dpa: false, impressum: false, terms: false, withdrawal: false, privacyNotice: false, ...completeness },
     dpa: { currentVersion: '2', currentIsDraft: false, accepted: null },
+    privacyNotice: { currentVersion: '1', currentIsDraft: false, accepted: null },
     platformIdentityComplete: false, callerIsOwner: true, taxNumber: '', invoiceLegalExtras: null,
     ...over,
   } as unknown as ShopLegalSettingsDto;
@@ -49,6 +51,21 @@ describe('dpaStatusLine', () => {
   });
 });
 
+describe('privacyNoticeStatusLine', () => {
+  const pn = (version: string | null) => ({
+    currentVersion: '2', currentIsDraft: false,
+    accepted: version ? { version, acceptedAt: '2026-01-05T10:00:00Z' } : null,
+  }) as ShopLegalSettingsDto['privacyNotice'];
+  it('covers all states in both forms', () => {
+    expect(privacyNoticeStatusLine(pn(null), t, 'en', 'DE')).toBe('legal.privacyNotAccepted');
+    expect(privacyNoticeStatusLine(pn(null), t, 'en', 'DE', 'short')).toBe('legal.status.privacyNotAccepted');
+    expect(privacyNoticeStatusLine(pn('2'), t, 'en', 'DE')).toBe('legal.privacyAcceptedOn|version=2');
+    expect(privacyNoticeStatusLine(pn('2'), t, 'en', 'DE', 'short')).toBe('legal.status.privacyAccepted|version=2');
+    expect(privacyNoticeStatusLine(pn('1'), t, 'en', 'DE')).toBe('legal.privacyNewVersion|version=2');
+    expect(privacyNoticeStatusLine(pn('1'), t, 'en', 'DE', 'short')).toBe('legal.status.privacyNewVersion|version=2');
+  });
+});
+
 describe('buildLegalSections', () => {
   it('has the fixed order, with data as a danger item without status', () => {
     const s = build(legal());
@@ -66,7 +83,33 @@ describe('buildLegalSections', () => {
   });
   it('impressum, terms, withdrawal, privacy: complete', () => {
     const l = legal({}, { impressum: true, terms: true, withdrawal: true, privacyNotice: true });
-    for (const k of ['impressum', 'terms', 'withdrawal', 'privacy']) expect(status(l, k)).toBe('legal.complete');
+    for (const k of ['impressum', 'terms', 'withdrawal']) expect(status(l, k)).toBe('legal.complete');
+  });
+  describe('privacy entry', () => {
+    const pn = (version: string | null) => ({
+      currentVersion: '2', currentIsDraft: false,
+      accepted: version ? { version, acceptedAt: '2026-01-05T10:00:00Z' } : null,
+    }) as ShopLegalSettingsDto['privacyNotice'];
+    it('impressum missing wins over acceptance', () => {
+      const l = legal({ platformIdentityComplete: true, privacyNotice: pn('2') }, { impressum: false });
+      expect(status(l, 'privacy')).toBe('legal.status.privacyNeedsAttention');
+    });
+    it('platform identity missing wins over acceptance', () => {
+      const l = legal({ platformIdentityComplete: false, privacyNotice: pn('2') }, { impressum: true });
+      expect(status(l, 'privacy')).toBe('legal.status.privacyNeedsAttention');
+    });
+    it('generated but not agreed', () => {
+      const l = legal({ platformIdentityComplete: true, privacyNotice: pn(null) }, { impressum: true });
+      expect(status(l, 'privacy')).toBe('legal.status.privacyNotAccepted');
+    });
+    it('agreed to current version', () => {
+      const l = legal({ platformIdentityComplete: true, privacyNotice: pn('2') }, { impressum: true, privacyNotice: true });
+      expect(status(l, 'privacy')).toBe('legal.status.privacyAccepted|version=2');
+    });
+    it('agreed to a stale version', () => {
+      const l = legal({ platformIdentityComplete: true, privacyNotice: pn('1') }, { impressum: true });
+      expect(status(l, 'privacy')).toBe('legal.status.privacyNewVersion|version=2');
+    });
   });
   it('invoiceExtras is informational, never danger', () => {
     const set = legal({ invoiceLegalExtras: { managingDirector: '', court: '', registerNumber: '', iban: 'DE89', bic: '' } });

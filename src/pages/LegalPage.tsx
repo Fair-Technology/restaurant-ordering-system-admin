@@ -9,10 +9,12 @@ import {
   LEGAL_TEXT_MAX_CHARS,
   MIN_LEGAL_TEXT_CHARS,
   useAcceptDpaMutation,
+  useAcceptPrivacyNoticeMutation,
   useEraseCustomerMutation,
   useGetDpaDocumentQuery,
   useGetPlatformLegalQuery,
   useGetShopLegalQuery,
+  useGetShopPrivacyNoticePreviewQuery,
   useLazyGetShopDataExportQuery,
   useUpdateShopLegalMutation,
 } from '../services/legalApi';
@@ -511,10 +513,29 @@ function TextCard({ id, kind, title, complete, saved, guideCount, shopId, countr
 
 // ── Privacy ────────────────────────────────────────────────────────────────
 
-function PrivacyCard({ shopId, slug, legal, countryCode }: { shopId: string; slug: string; legal: ShopLegalSettingsDto; countryCode: string }) {
-  const { t } = useTranslation();
+function PrivacyCard({ shopId, slug, legal, lang, countryCode }: { shopId: string; slug: string; legal: ShopLegalSettingsDto; lang: LegalLanguage; countryCode: string }) {
+  const { t, i18n } = useTranslation();
+  const toast = useToast();
   const save = useSaveLegal(shopId);
   const base = import.meta.env.VITE_SHOP_BASE_URL ?? 'https://www.example.com';
+  const [showDoc, setShowDoc] = useState(false);
+  const [confirmed, setConfirmed] = useState(false);
+  const canGenerate = legal.completeness.impressum && legal.platformIdentityComplete;
+  const { data: doc } = useGetShopPrivacyNoticePreviewQuery({ shopId }, { skip: !showDoc || !canGenerate });
+  const [acceptPrivacyNotice, { isLoading }] = useAcceptPrivacyNoticeMutation();
+
+  const { accepted, currentVersion } = legal.privacyNotice;
+  const needsAgreement = accepted?.version !== currentVersion;
+
+  const handleAgree = async () => {
+    try {
+      await acceptPrivacyNotice({ shopId, version: currentVersion }).unwrap();
+      setConfirmed(false);
+      toast.success(t('legal.saved'));
+    } catch (err) {
+      toast.error(errorMessage(err, t('legal.saveFailed')));
+    }
+  };
 
   return (
     <Section id="privacy" title={t('legal.privacyTitle')} hint={<StatusBadge complete={legal.completeness.privacyNotice} />} padded>
@@ -525,7 +546,51 @@ function PrivacyCard({ shopId, slug, legal, countryCode }: { shopId: string; slu
           <p className="text-sm text-[#8a5a00]">{t('legal.privacyUnavailable')}</p>
         ) : !legal.platformIdentityComplete ? (
           <p className="text-sm text-[#8a5a00]">{t('legal.privacyPlatformMissing')}</p>
+        ) : needsAgreement ? (
+          <div className="space-y-3 rounded-xl border border-[#f1dfae] bg-[#fff6e0] p-4">
+            <p className="text-xs font-bold uppercase tracking-wider text-[#5c3c00]">{t('legal.privacyWarningEyebrow')}</p>
+            <h3 className="text-sm font-bold text-[#5c3c00]">{t('legal.privacyWarningTitle')}</h3>
+            <p className="text-sm text-[#5c3c00]">{t('legal.privacyWarningBody')}</p>
+            <div>
+              <MyButton
+                type="button"
+                variant="secondary"
+                size="sm"
+                aria-expanded={showDoc}
+                aria-controls="privacy-document"
+                onClick={() => setShowDoc((v) => !v)}
+              >
+                {showDoc ? t('legal.privacyHide') : t('legal.privacyRead')}
+              </MyButton>
+            </div>
+            {showDoc && doc?.available && (
+              <div id="privacy-document">
+                <DocumentSections sections={doc.sections[lang]} />
+              </div>
+            )}
+            {legal.callerIsOwner ? (
+              <>
+                <label className="flex items-start gap-2 text-sm text-[#5c3c00]">
+                  <input type="checkbox" className="mt-0.5" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} />
+                  {t('legal.privacyAgreeCheckbox')}
+                </label>
+                <MyButton type="button" isPending={isLoading} disabled={!confirmed} onClick={handleAgree}>
+                  {isLoading ? t('legal.privacyAgreeing') : t('legal.privacyAgreeButton')}
+                </MyButton>
+              </>
+            ) : (
+              <p className="text-sm text-[#5c3c00]">{t('legal.privacyOwnerOnly')}</p>
+            )}
+          </div>
         ) : (
+          <p className="text-sm font-medium text-ink">
+            {t('legal.privacyAgreedOn', {
+              date: formatShopDate(accepted.acceptedAt, i18n.language, countryCode),
+              name: accepted.shopNameAtAcceptance,
+            })}
+          </p>
+        )}
+        {canGenerate && (
           <a
             href={`${base}/shops/${slug}/legal/privacy`}
             target="_blank"
@@ -739,7 +804,7 @@ export function LegalPage() {
               complete={legal.completeness.withdrawal} saved={legal.withdrawal} guideCount={WITHDRAWAL_GUIDE_COUNT}
             />
           )}
-          {active === 'privacy' && <PrivacyCard shopId={shopId!} slug={shop.slug ?? ''} legal={legal} countryCode={shop.countryCode} />}
+          {active === 'privacy' && <PrivacyCard shopId={shopId!} slug={shop.slug ?? ''} legal={legal} lang={lang} countryCode={shop.countryCode} />}
           {active === 'invoiceExtras' && <InvoiceLegalExtrasCard shopId={shopId!} legal={legal} />}
           {active === 'data' && <DataCard shopId={shopId!} slug={shop.slug ?? ''} legal={legal} />}
         </div>
