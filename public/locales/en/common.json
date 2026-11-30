@@ -1817,6 +1817,7 @@
     "ownerOnly": "Only the restaurant owner can export data or handle erasure requests.",
     "subtitle": "What customers see about your business, and what you must have in place before going live.",
     "navLabel": "Legal sections",
+    "platformFallbackName": "the platform",
     "sections": {
       "dpa": "Data processing agreement",
       "platformTerms": "Platform terms and conditions",
@@ -1826,6 +1827,11 @@
       "privacy": "Privacy notice",
       "invoiceExtras": "Invoice details",
       "data": "Your data"
+    },
+    "groups": {
+      "platform": "Between you and {{platformName}}",
+      "customerFacing": "Shown to your customers",
+      "other": "Other"
     },
     "status": {
       "dpaAccepted": "Accepted {{date}}, version {{version}}",

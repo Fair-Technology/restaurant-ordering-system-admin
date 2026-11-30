@@ -850,6 +850,7 @@ export function LegalPage() {
   const { data: shop } = useGetShopByIdQuery({ shopId: shopId! });
   const canManage = (shop?.callerPermissions ?? []).includes('manage_shop');
   const { data: legal, isError } = useGetShopLegalQuery({ shopId: shopId! }, { skip: !canManage });
+  const { data: platform } = useGetPlatformLegalQuery();
   const lang: LegalLanguage = i18n.language.startsWith('de') ? 'de' : 'en';
 
   if (shop && !canManage) {
@@ -866,7 +867,7 @@ export function LegalPage() {
   if (isError) return <p className="text-sm text-[#b42318]">{t('legal.loadError')}</p>;
   if (!legal || !shop) return <MySpinner label={t('legal.loading')} />;
 
-  const sections = buildLegalSections({ legal, t, lang, countryCode: shop.countryCode });
+  const sections = buildLegalSections({ legal, t, lang, countryCode: shop.countryCode, platformName: platform?.platformName });
   const summary = buildLegalGoLiveSummary(sections, legal, t);
   const requested = parseLegalSection(searchParams.get('section'));
   const active: LegalSectionKey = sections.some((s) => s.key === requested) ? requested : 'dpa';

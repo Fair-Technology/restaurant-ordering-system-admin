@@ -1,8 +1,12 @@
+import { Fragment } from 'react';
+
 export interface SectionNavItem<K extends string = string> {
   key: K;
   title: string;
   status?: string;
   danger?: boolean;
+  /** Human-readable group label; a heading is rendered whenever it changes between consecutive items. */
+  group?: string;
 }
 
 interface Props<K extends string> {
@@ -19,26 +23,39 @@ export function SettingsSectionNav<K extends string>({ label, sections, activeKe
   return (
     <nav aria-label={label} className="mb-4 md:mb-0 md:w-[232px] md:flex-shrink-0">
       <ul className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 md:mx-0 md:flex-col md:gap-0.5 md:overflow-visible md:px-0 md:pb-0">
-        {sections.map((s) => {
+        {sections.map((s, i) => {
           const active = s.key === activeKey;
+          const groupStart = s.group !== undefined && s.group !== sections[i - 1]?.group;
           return (
-            <li key={s.key} className="flex-shrink-0 md:flex-shrink">
-              <button
-                type="button"
-                aria-current={active ? 'page' : undefined}
-                onClick={() => onSelect(s.key)}
-                className={`flex min-h-11 w-full flex-col justify-center rounded-full border px-4 text-left whitespace-nowrap transition-colors md:min-h-[52px] md:rounded-xl md:px-3 md:py-2 md:whitespace-normal ${FOCUS} ${
-                  active
-                    ? 'border-ink bg-ink text-white md:border-line md:bg-white md:text-ink md:shadow-[inset_3px_0_0_#1f1a17]'
-                    : 'border-[#e3d9ce] bg-white text-ink hover:bg-sand md:border-transparent md:bg-transparent md:hover:bg-cream'
-                }`}
-              >
-                <span className={`text-sm ${active ? 'font-bold' : 'font-medium'} ${s.danger ? (active ? 'text-white md:text-[#b42318]' : 'text-[#b42318]') : ''}`}>
-                  {s.title}
-                </span>
-                {s.status && <span className="hidden truncate text-[13px] text-muted md:block">{s.status}</span>}
-              </button>
-            </li>
+            <Fragment key={s.key}>
+              {groupStart && i > 0 && (
+                <li role="presentation" data-testid="section-nav-divider" aria-hidden="true" className="w-px flex-shrink-0 self-stretch bg-[#e3d9ce] md:hidden" />
+              )}
+              {groupStart && (
+                <li role="presentation" className="hidden md:block">
+                  <div role="heading" aria-level={3} className={`px-3 pb-1 text-[11px] font-semibold uppercase tracking-wide text-muted ${i > 0 ? 'pt-3' : 'pt-1'}`}>
+                    {s.group}
+                  </div>
+                </li>
+              )}
+              <li className="flex-shrink-0 md:flex-shrink">
+                <button
+                  type="button"
+                  aria-current={active ? 'page' : undefined}
+                  onClick={() => onSelect(s.key)}
+                  className={`flex min-h-11 w-full flex-col justify-center rounded-full border px-4 text-left whitespace-nowrap transition-colors md:min-h-[52px] md:rounded-xl md:px-3 md:py-2 md:whitespace-normal ${FOCUS} ${
+                    active
+                      ? 'border-ink bg-ink text-white md:border-line md:bg-white md:text-ink md:shadow-[inset_3px_0_0_#1f1a17]'
+                      : 'border-[#e3d9ce] bg-white text-ink hover:bg-sand md:border-transparent md:bg-transparent md:hover:bg-cream'
+                  }`}
+                >
+                  <span className={`text-sm ${active ? 'font-bold' : 'font-medium'} ${s.danger ? (active ? 'text-white md:text-[#b42318]' : 'text-[#b42318]') : ''}`}>
+                    {s.title}
+                  </span>
+                  {s.status && <span className="hidden truncate text-[13px] text-muted md:block">{s.status}</span>}
+                </button>
+              </li>
+            </Fragment>
           );
         })}
       </ul>

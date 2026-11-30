@@ -80,11 +80,16 @@ export function buildLegalSections(opts: {
   t: TFunction;
   lang: LegalLanguage;
   countryCode: string;
+  platformName?: string;
 }): LegalSectionItem[] {
   const { legal, t, lang, countryCode } = opts;
+  const platformName = opts.platformName?.trim() || t('legal.platformFallbackName');
+  const platformGroup = t('legal.groups.platform', { platformName });
+  const customerGroup = t('legal.groups.customerFacing');
+  const otherGroup = t('legal.groups.other');
   const c = legal.completeness;
   const done = t('legal.complete');
-  return [
+  const items: LegalSectionItem[] = [
     { key: 'dpa', title: t('legal.sections.dpa'), status: dpaStatusLine(legal.dpa, t, lang, countryCode, 'short') },
     {
       key: 'platformTerms',
@@ -113,6 +118,12 @@ export function buildLegalSections(opts: {
     },
     { key: 'data', title: t('legal.sections.data'), danger: true },
   ];
+  const groupOf: Record<LegalSectionKey, string> = {
+    dpa: platformGroup, platformTerms: platformGroup,
+    impressum: customerGroup, terms: customerGroup, withdrawal: customerGroup, privacy: customerGroup,
+    invoiceExtras: otherGroup, data: otherGroup,
+  };
+  return items.map((it) => ({ ...it, group: groupOf[it.key] }));
 }
 
 export interface LegalGoLiveMissingItem { key: LegalSectionKey; label: string }
