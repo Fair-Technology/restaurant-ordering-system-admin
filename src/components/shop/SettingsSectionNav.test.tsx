@@ -69,13 +69,17 @@ describe('SettingsSectionNav desktop panel styling', () => {
     expect(b.className).not.toContain('bg-ink');
     expect(b.className).not.toContain('text-white');
     expect(b.className).toContain('focus-visible:outline-ink');
+    expect(a.className).toContain('md:bg-sand');
+    expect(a.className).toContain('md:text-ink');
+    expect(a.className).toContain('md:focus-visible:outline-ink');
+    expect(b.className).not.toContain('md:bg-sand');
   });
 
   it('uses plain white text for an active danger item, red when inactive', () => {
     const { unmount } = renderNav([{ key: 'a', title: 'Danger', danger: true }]);
     const active = screen.getByText('Danger');
     expect(active.className).toContain('text-white');
-    expect(active.className).not.toContain('text-[#b42318]');
+    expect(active.className).toContain('md:text-[#b42318]');
     unmount();
     render(<SettingsSectionNav label="nav" sections={[{ key: 'a', title: 'Danger', danger: true }]} activeKey="other" onSelect={() => {}} />);
     const inactive = screen.getByText('Danger');
