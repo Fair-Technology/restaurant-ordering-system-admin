@@ -150,7 +150,7 @@ function DpaCard({ shopId, shopName, legal, lang, countryCode }: {
   };
 
   return (
-    <Section id="dpa" title={t('legal.dpaTitle')} hint={<StatusBadge complete={legal.completeness.dpa} />} padded>
+    <Section id="dpa" title={t('legal.dpaTitle')} hint={<StatusBadge complete={legal.completeness.dpa} label={needsAcceptance ? t('legal.status.dpaNeedsAcceptance') : undefined} />} padded>
       <div className="space-y-4">
         <p className="text-sm text-muted">{t('legal.dpaIntro')}</p>
         <p className="text-sm font-medium text-ink">{status}</p>
@@ -246,7 +246,7 @@ function PlatformTermsCard({ shopId, shopName, legal, lang, countryCode }: {
   }
 
   return (
-    <Section id="platformTerms" title={t('legal.platformTermsTitle')} hint={<StatusBadge complete={legal.completeness.platformTermsAccepted} />} padded>
+    <Section id="platformTerms" title={t('legal.platformTermsTitle')} hint={<StatusBadge complete={legal.completeness.platformTermsAccepted} label={needsAcceptance ? t('legal.status.platformTermsNeedsAcceptance') : undefined} />} padded>
       <div className="space-y-4">
         <p className="text-sm text-muted">{t('legal.platformTermsIntro')}</p>
         <p className="text-sm font-medium text-ink">{status}</p>
