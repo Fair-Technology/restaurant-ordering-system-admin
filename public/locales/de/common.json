@@ -1830,10 +1830,12 @@
     "status": {
       "dpaAccepted": "Akzeptiert am {{date}}, Version {{version}}",
       "dpaNotAccepted": "Nicht akzeptiert",
+      "dpaNeedsAcceptance": "Annahme erforderlich",
       "dpaNewVersion": "Neue Version {{version}} zu akzeptieren",
       "platformTermsNone": "Nichts veröffentlicht",
       "platformTermsAccepted": "Akzeptiert {{date}}, Version {{version}}",
       "platformTermsNotAccepted": "Nicht akzeptiert",
+      "platformTermsNeedsAcceptance": "Annahme erforderlich",
       "platformTermsNewVersion": "Neue Version {{version}} zu akzeptieren",
       "privacyAccepted": "Zugestimmt",
       "privacyNotAccepted": "Zustimmung erforderlich",

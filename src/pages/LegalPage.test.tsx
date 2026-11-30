@@ -499,6 +499,35 @@ describe('LegalPage privacy addition confirm tick', () => {
   });
 });
 
+describe('LegalPage dpa card badge', () => {
+  const url = '/shops/s1/legal?section=dpa';
+  const acc = (version: string) => ({ version, acceptedAt: '2026-01-01T00:00:00Z', acceptedByUserId: 'u', shopNameAtAcceptance: 'S' });
+  const badge = () => within(document.getElementById('dpa') as HTMLElement);
+
+  it('says "needs acceptance" when never accepted', () => {
+    renderPage(null, url);
+    expect(badge().getByText('legal.status.dpaNeedsAcceptance')).toBeTruthy();
+    expect(badge().queryByText('legal.incomplete')).toBeNull();
+  });
+
+  it('says "needs acceptance" when a newer version exists', () => {
+    renderPage(null, url, {
+      dpa: { currentVersion: '2', currentIsDraft: false, accepted: acc('1') },
+      completeness: { dpa: false, impressum: true, terms: true, withdrawal: true, privacyNotice: true },
+    });
+    expect(badge().getByText('legal.status.dpaNeedsAcceptance')).toBeTruthy();
+  });
+
+  it('says complete once the current version is accepted', () => {
+    renderPage(null, url, {
+      dpa: { currentVersion: '2', currentIsDraft: false, accepted: acc('2') },
+      completeness: { dpa: true, impressum: true, terms: true, withdrawal: true, privacyNotice: true },
+    });
+    expect(badge().getByText('legal.complete')).toBeTruthy();
+    expect(badge().queryByText('legal.status.dpaNeedsAcceptance')).toBeNull();
+  });
+});
+
 describe('LegalPage platform terms card', () => {
   const url = '/shops/s1/legal?section=platformTerms';
   const heading = () => screen.queryByRole('heading', { name: 'legal.platformTermsTitle' });
@@ -527,7 +556,7 @@ describe('LegalPage platform terms card', () => {
       completeness: { dpa: true, impressum: true, terms: true, withdrawal: true, privacyNotice: true, platformTermsAccepted: false },
     });
     const section = within(document.getElementById('platformTerms') as HTMLElement);
-    expect(section.getByText('legal.incomplete').className).toContain(badgeClass.warn);
+    expect(section.getByText('legal.status.platformTermsNeedsAcceptance').className).toContain(badgeClass.warn);
     cleanup();
     renderPage(null, url, {
       platformTerms: { currentVersion: 'T2', accepted: { version: 'T2', acceptedAt: '2026-01-01T00:00:00Z', acceptedByUserId: 'u', shopNameAtAcceptance: 'S' } },
