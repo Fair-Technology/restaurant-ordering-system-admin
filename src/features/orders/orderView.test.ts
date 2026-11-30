@@ -173,6 +173,25 @@ describe('matchesOrderSearch', () => {
     expect(matchesOrderSearch(o, '  ')).toBe(true);
     expect(matchesOrderSearch(o, 'jonas')).toBe(false);
   });
+  it('finds an order number regardless of dash, spaces, case and #', () => {
+    const r = order({ orderRef: '2FY-1EN', customerName: 'Max', customerPhone: '0170' });
+    for (const q of ['2FY-1EN', '2fy1en', '2fy-1en', '#2FY1EN', '#2fy1en', '2 fy 1 en']) {
+      expect(matchesOrderSearch(r, q)).toBe(true);
+    }
+    expect(matchesOrderSearch(r, 'zzzz')).toBe(false);
+  });
+  it('keeps plain substring matching for names (no dash stripping)', () => {
+    const n = order({ orderRef: 'ZZZZ', customerName: 'Anne-Marie', customerPhone: '0170' });
+    expect(matchesOrderSearch(n, 'anne-marie')).toBe(true);
+    expect(matchesOrderSearch(n, 'e-m')).toBe(true);
+    expect(matchesOrderSearch(n, 'annemarie')).toBe(false);
+  });
+  it('still matches a digits-only query on the phone when it is also a ref fragment', () => {
+    const d = order({ orderRef: '2FY-123', customerPhone: '0412 345 999' });
+    expect(matchesOrderSearch(d, '123')).toBe(true); // ref
+    expect(matchesOrderSearch(d, '345')).toBe(true); // phone only
+    expect(matchesOrderSearch(d, '2123')).toBe(false);
+  });
   it('finds by phone, ignoring formatting on either side', () => {
     const p = order({ customerPhone: '+61 412-345 678' });
     expect(matchesOrderSearch(p, '+61 412 345 678')).toBe(true);
