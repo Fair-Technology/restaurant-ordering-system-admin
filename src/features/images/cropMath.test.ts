@@ -4,10 +4,10 @@ import { planDraw, previewArea, renderCrop, safeAreaFraction } from './cropMath'
 import type { CropCanvas } from './cropMath';
 
 describe('safeAreaFraction', () => {
-  it('cover phones see the centre two thirds', () => {
-    expect(safeAreaFraction(COVER_IMAGE_RULE)).toBeCloseTo(2 / 3);
-    // 2/3 of the stored 1920 px is 1280 px
-    expect(safeAreaFraction(COVER_IMAGE_RULE) * COVER_IMAGE_RULE.outputWidth).toBeCloseTo(1280);
+  it('cover phones see the centre three fifths', () => {
+    expect(safeAreaFraction(COVER_IMAGE_RULE)).toBeCloseTo(3 / 5);
+    // 3/5 of the stored 1920 px is 1152 px
+    expect(safeAreaFraction(COVER_IMAGE_RULE) * COVER_IMAGE_RULE.outputWidth).toBeCloseTo(1152);
   });
   it('dish phone list sees the centre square (3/4 of the width)', () => {
     expect(safeAreaFraction(DISH_IMAGE_RULE)).toBeCloseTo(0.75);
@@ -34,7 +34,7 @@ describe('previewArea', () => {
 describe('planDraw', () => {
   it('maps a crop area to the exact output size', () => {
     expect(planDraw({ x: 100.4, y: 50.6, width: 2400.2, height: 799.7 }, COVER_IMAGE_RULE)).toEqual({
-      sx: 100, sy: 51, sw: 2400, sh: 800, dw: 1920, dh: 640,
+      sx: 100, sy: 51, sw: 2400, sh: 800, dw: 1920, dh: 384,
     });
   });
   it('dish output is 1200 x 900', () => {
@@ -58,11 +58,11 @@ function fakeCanvas() {
 describe('renderCrop', () => {
   const image = {} as CanvasImageSource;
 
-  it('renders the cover at exactly 1920 x 640 as JPEG quality 0.85', async () => {
+  it('renders the cover at exactly 1920 x 384 as JPEG quality 0.85', async () => {
     const { canvas, drawImage, toBlob } = fakeCanvas();
     const blob = await renderCrop(image, { x: 10, y: 20, width: 1800, height: 600 }, COVER_IMAGE_RULE, () => canvas);
-    expect([canvas.width, canvas.height]).toEqual([1920, 640]);
-    expect(drawImage).toHaveBeenCalledWith(image, 10, 20, 1800, 600, 0, 0, 1920, 640);
+    expect([canvas.width, canvas.height]).toEqual([1920, 384]);
+    expect(drawImage).toHaveBeenCalledWith(image, 10, 20, 1800, 600, 0, 0, 1920, 384);
     expect(toBlob.mock.calls[0][1]).toBe('image/jpeg');
     expect(toBlob.mock.calls[0][2]).toBe(0.85);
     expect(blob.type).toBe('image/jpeg');

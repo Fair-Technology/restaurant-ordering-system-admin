@@ -1210,8 +1210,8 @@ export function ShopSettingsPage() {
                     safeAreaLabel={t('shops.coverVisibleOnPhones')}
                     tooSmallMessage={t('shops.coverImageTooSmall')}
                     previews={[
-                      { label: t('shops.coverPreviewDesktop'), aspect: 3 },
-                      { label: t('shops.coverPreviewPhone'), aspect: 2 },
+                      { label: t('shops.coverPreviewDesktop'), aspect: COVER_IMAGE_RULE.aspect },
+                      { label: t('shops.coverPreviewPhone'), aspect: COVER_IMAGE_RULE.safeAspect },
                     ]}
                     busy={isUploadingCover}
                     onCancel={closeCoverDialog}

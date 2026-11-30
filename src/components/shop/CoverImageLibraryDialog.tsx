@@ -4,6 +4,7 @@ import { X } from 'lucide-react';
 import { MyButton } from '../ui/MyButton';
 import { MySpinner } from '../ui/MySpinner';
 import { useModalA11y } from '../../hooks/useModalA11y';
+import { COVER_IMAGE_RULE } from '../../features/images/imageRules';
 import {
   useExecuteListCoverImageLibraryForShopQuery,
   useExecuteUseLibraryCoverImageForShopMutation,
@@ -74,7 +75,8 @@ export function CoverImageLibraryDialog({ shopId, onClose, onSaved }: CoverImage
               <img
                 src={selected.imageUrl}
                 alt={t('shops.coverLibraryPreviewAlt', { name: selected.name })}
-                className="aspect-[3/1] w-full rounded-xl border border-gray-200 object-cover"
+                style={{ aspectRatio: COVER_IMAGE_RULE.aspect }}
+                className="w-full rounded-xl border border-gray-200 object-cover"
               />
               <p className="text-sm font-medium text-gray-900">{selected.name}</p>
               {saveFailed && <p role="alert" className="text-sm text-red-600">{t('shops.failedToUseLibraryCoverImage')}</p>}
