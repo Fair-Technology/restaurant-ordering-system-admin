@@ -62,6 +62,21 @@ export interface PrivacyNoticeAcceptance {
   shopNameAtAcceptance: string;
 }
 
+export interface PlatformTermsAcceptance {
+  version: string;
+  acceptedAt: string;
+  acceptedByUserId: string;
+  shopNameAtAcceptance: string;
+}
+
+/** Superadmin-authored, flat text per language (no sections). */
+export interface PlatformTermsDocument {
+  version: string;
+  text: Record<LegalLanguage, string>;
+  publishedAt: string;
+  publishedBy: string;
+}
+
 export interface LegalTextDto {
   text: string;
   revision: number;
@@ -74,9 +89,10 @@ export interface ShopLegalSettingsDto {
   withdrawal: LegalTextDto | null;
   privacyAddition: LegalTextDto | null;
   missingImpressumFields: ImpressumFieldKey[];
-  completeness: { dpa: boolean; impressum: boolean; terms: boolean; withdrawal: boolean; privacyNotice: boolean };
+  completeness: { dpa: boolean; impressum: boolean; terms: boolean; withdrawal: boolean; privacyNotice: boolean; platformTermsAccepted: boolean };
   dpa: { currentVersion: string; currentIsDraft: boolean; accepted: DpaAcceptance | null };
   privacyNotice: { currentVersion: string; currentIsDraft: boolean; accepted: PrivacyNoticeAcceptance | null };
+  platformTerms: { currentVersion: string | null; accepted: PlatformTermsAcceptance | null };
   platformIdentityComplete: boolean;
   callerIsOwner: boolean;
   taxNumber: string;
@@ -234,6 +250,21 @@ export const legalApi = api.injectEndpoints({
     getDpaDocument: build.query<PlatformDocument, { version?: string }>({
       query: ({ version }) => ({ url: '/legal/dpa', params: version ? { version } : undefined }),
     }),
+    getPlatformTermsDocument: build.query<PlatformTermsDocument | null, { version?: string }>({
+      query: ({ version }) => ({ url: '/legal/platform-terms', params: version ? { version } : undefined }),
+      providesTags: ['Legal' as const],
+    }),
+    acceptPlatformTerms: build.mutation<ShopLegalSettingsDto, { shopId: string; version: string }>({
+      query: ({ shopId, version }) => ({
+        url: `/shops/${shopId}/platform-terms-acceptance`,
+        method: 'POST',
+        body: { version },
+      }),
+      invalidatesTags: (_r, _e, { shopId }) => [
+        { type: 'Legal' as const, id: shopId },
+        'Shops' as const,
+      ],
+    }),
     getPlatformLegal: build.query<PlatformLegalPublicDto, void>({
       query: () => ({ url: '/legal/platform' }),
     }),
@@ -263,6 +294,8 @@ export const {
   useAcceptPrivacyNoticeMutation,
   useGetShopPrivacyNoticePreviewQuery,
   useGetDpaDocumentQuery,
+  useGetPlatformTermsDocumentQuery,
+  useAcceptPlatformTermsMutation,
   useGetPlatformLegalQuery,
   useLazyGetShopDataExportQuery,
   useEraseCustomerMutation,

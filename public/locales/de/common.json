@@ -369,6 +369,10 @@
           "title": "Auftragsverarbeitungsvertrag akzeptieren",
           "hint": "Aktuelle Version des AVV akzeptieren."
         },
+        "platform_terms_accepted": {
+          "title": "Allgemeine Geschäftsbedingungen der Plattform akzeptieren",
+          "hint": "Die aktuelle Version der Allgemeinen Geschäftsbedingungen der Plattform akzeptieren."
+        },
         "impressum": {
           "title": "Impressum vervollständigen",
           "hint": "Wird Gästen in Ihrem Shop verlinkt."
@@ -517,6 +521,7 @@
     "logoUploading": "Logo wird hochgeladen…",
     "shopPausedBanner": "Shop ist nicht LIVE",
     "dpaCheckbox": "Ich akzeptiere den Auftragsverarbeitungsvertrag (Version {{version}}) im Namen dieses Restaurants.",
+    "platformTermsCheckbox": "Ich akzeptiere die Allgemeinen Geschäftsbedingungen der Plattform (Version {{version}}) im Namen dieses Restaurants.",
     "dpaRead": "Lesen",
     "dpaLoadError": "Der Vertrag konnte nicht geladen werden. Bitte erneut versuchen.",
     "orderAlertsTitle": "Bestellbenachrichtigungen",
@@ -1696,6 +1701,18 @@
     "dpaAccept": "Vertrag akzeptieren",
     "dpaAccepting": "Wird akzeptiert…",
     "dpaOwnerOnly": "Nur der Inhaber kann diesen Vertrag akzeptieren.",
+    "platformTermsTitle": "Allgemeine Geschäftsbedingungen der Plattform",
+    "platformTermsIntro": "Das sind die Geschäftsbedingungen zwischen der Plattform und Ihrem Restaurant. Sie sind unabhängig von den Bedingungen, die Sie Ihren eigenen Gästen zeigen.",
+    "platformTermsNone": "Die Plattform hat noch nichts veröffentlicht.",
+    "platformTermsAcceptedOn": "Version {{version}} am {{date}} akzeptiert.",
+    "platformTermsNotAccepted": "Noch nicht akzeptiert — vor dem Start erforderlich.",
+    "platformTermsNewVersion": "Eine neue Version ({{version}}) ist verfügbar. Bitte akzeptieren Sie sie vor Ihrem nächsten Start.",
+    "platformTermsRead": "Geschäftsbedingungen lesen",
+    "platformTermsHide": "Geschäftsbedingungen ausblenden",
+    "platformTermsConfirm": "Ich akzeptiere diese Geschäftsbedingungen im Namen von {{name}}.",
+    "platformTermsAccept": "Geschäftsbedingungen akzeptieren",
+    "platformTermsAccepting": "Wird akzeptiert…",
+    "platformTermsOwnerOnly": "Nur die Inhaberin oder der Inhaber des Restaurants kann diese Geschäftsbedingungen akzeptieren.",
     "privacyRead": "Anzeigen",
     "privacyHide": "Ausblenden",
     "privacyWarningEyebrow": "Vorschau",
@@ -1803,6 +1820,7 @@
     "navLabel": "Rechtliche Abschnitte",
     "sections": {
       "dpa": "AV-Vertrag",
+      "platformTerms": "Allgemeine Geschäftsbedingungen der Plattform",
       "impressum": "Impressum",
       "terms": "AGB",
       "withdrawal": "Widerrufsbelehrung",
@@ -1814,6 +1832,10 @@
       "dpaAccepted": "Akzeptiert am {{date}}, Version {{version}}",
       "dpaNotAccepted": "Nicht akzeptiert",
       "dpaNewVersion": "Neue Version {{version}} zu akzeptieren",
+      "platformTermsNone": "Nichts veröffentlicht",
+      "platformTermsAccepted": "Akzeptiert {{date}}, Version {{version}}",
+      "platformTermsNotAccepted": "Nicht akzeptiert",
+      "platformTermsNewVersion": "Neue Version {{version}} zu akzeptieren",
       "privacyAccepted": "Zugestimmt",
       "privacyNotAccepted": "Zustimmung erforderlich",
       "privacyNewVersion": "Neue Version",

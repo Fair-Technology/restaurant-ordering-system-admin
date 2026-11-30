@@ -15,6 +15,8 @@ export function goLiveFixLink(shopId: string, key: string, hasAnyProducts?: bool
       return `/shops/${shopId}/categories`;
     case 'dpa_accepted':
       return `/shops/${shopId}/legal?section=dpa`;
+    case 'platform_terms_accepted':
+      return `/shops/${shopId}/legal?section=platformTerms`;
     case 'impressum':
       return `/shops/${shopId}/legal?section=impressum`;
     case 'terms':

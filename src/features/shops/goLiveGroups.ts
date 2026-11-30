@@ -12,7 +12,7 @@ export const GO_LIVE_GROUPS: GoLiveGroupDef[] = [
   {
     id: 'legal',
     titleKey: 'shops.goLive.groups.legal',
-    keys: ['dpa_accepted', 'impressum', 'terms', 'withdrawal', 'privacy_notice', 'invoice_tax_id'],
+    keys: ['dpa_accepted', 'platform_terms_accepted', 'impressum', 'terms', 'withdrawal', 'privacy_notice', 'invoice_tax_id'],
   },
 ];
 

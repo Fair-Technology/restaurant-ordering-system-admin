@@ -6,6 +6,7 @@ describe('goLiveFixLink', () => {
   it('legal criteria link to the Legal page sections', () => {
     expect(goLiveFixLink('s1', 'impressum')).toBe('/shops/s1/legal?section=impressum');
     expect(goLiveFixLink('s1', 'dpa_accepted')).toBe('/shops/s1/legal?section=dpa');
+    expect(goLiveFixLink('s1', 'platform_terms_accepted')).toBe('/shops/s1/legal?section=platformTerms');
   });
 
   it('existing criteria keep their links', () => {

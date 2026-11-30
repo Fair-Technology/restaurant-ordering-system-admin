@@ -11,8 +11,10 @@ vi.mock('react-i18next', () => ({
   }),
 }));
 vi.mock('../contexts/ToastContext', () => ({ useToast: () => ({ success: vi.fn(), error: vi.fn() }) }));
+const terms = vi.hoisted(() => ({ doc: null as null | { version: string; text: { de: string; en: string } } }));
 vi.mock('../services/legalApi', () => ({
   useGetDpaDocumentQuery: () => ({ data: { version: 'v1', title: 'DPA', content: 'x' }, isError: false }),
+  useGetPlatformTermsDocumentQuery: () => ({ data: terms.doc }),
 }));
 
 const api = vi.hoisted(() => ({
@@ -54,6 +56,7 @@ beforeEach(() => {
   vi.useFakeTimers();
   api.check.mockReset();
   api.create.mockReset();
+  terms.doc = null;
   api.createState.isError = false;
   api.createState.error = undefined;
   render(<MemoryRouter><CreateShopModal onClose={vi.fn()} /></MemoryRouter>);
@@ -233,5 +236,37 @@ describe('new shop dialog a11y', () => {
     expect(dialog.getAttribute('aria-modal')).toBe('true');
     fireEvent.keyDown(dialog, { key: 'Escape' });
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('platform terms step', () => {
+  const setup = async () => {
+    typeName('Cafe Luna');
+    fireEvent.change(screen.getByLabelText('shops.shopCountry'), { target: { value: 'DE' } });
+    fireEvent.click(screen.getAllByRole('checkbox')[0]);
+    api.check.mockReturnValue(ok(true));
+    api.create.mockReturnValue({ unwrap: () => Promise.resolve({ id: 's1' }) });
+    typeSlug('cafe-luna-2');
+    await settle();
+  };
+
+  it('renders nothing extra and sends no version when nothing is published', async () => {
+    expect(screen.getAllByRole('checkbox')).toHaveLength(1);
+    await setup();
+    await submit();
+    expect(api.create.mock.calls[0][0].createShopRequestDto).not.toHaveProperty('acceptPlatformTermsVersion');
+  });
+
+  it('requires ticking the platform terms and sends the version once published', async () => {
+    terms.doc = { version: 'T3', text: { de: 'x', en: 'y' } };
+    cleanup();
+    render(<MemoryRouter><CreateShopModal onClose={vi.fn()} /></MemoryRouter>);
+    expect(screen.getAllByRole('checkbox')).toHaveLength(2);
+    await setup();
+    await submit();
+    expect(api.create).not.toHaveBeenCalled();
+    fireEvent.click(screen.getAllByRole('checkbox')[1]);
+    await submit();
+    expect(api.create.mock.calls[0][0].createShopRequestDto.acceptPlatformTermsVersion).toBe('T3');
   });
 });

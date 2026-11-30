@@ -9,9 +9,11 @@ import {
   LEGAL_TEXT_MAX_CHARS,
   MIN_LEGAL_TEXT_CHARS,
   useAcceptDpaMutation,
+  useAcceptPlatformTermsMutation,
   useAcceptPrivacyNoticeMutation,
   useEraseCustomerMutation,
   useGetDpaDocumentQuery,
+  useGetPlatformTermsDocumentQuery,
   useGetPlatformLegalQuery,
   useGetShopLegalQuery,
   useGetShopPrivacyNoticePreviewQuery,
@@ -46,6 +48,7 @@ import {
   buildLegalGoLiveSummary,
   buildLegalSections,
   dpaStatusLine,
+  platformTermsStatusLine,
   parseLegalSection,
   type LegalSectionKey,
 } from '../features/legal/legalSections';
@@ -197,6 +200,91 @@ function DpaCard({ shopId, shopName, legal, lang, countryCode }: {
             </div>
           ) : (
             <p className="text-sm text-muted">{t('legal.dpaOwnerOnly')}</p>
+          ))}
+      </div>
+    </Section>
+  );
+}
+
+// ── Platform terms and conditions ──────────────────────────────────────────
+
+function PlatformTermsCard({ shopId, shopName, legal, lang, countryCode }: {
+  shopId: string;
+  countryCode: string;
+  shopName: string;
+  legal: ShopLegalSettingsDto;
+  lang: LegalLanguage;
+}) {
+  const { t, i18n } = useTranslation();
+  const toast = useToast();
+  const [showDoc, setShowDoc] = useState(false);
+  const [confirmed, setConfirmed] = useState(false);
+  const { data: doc } = useGetPlatformTermsDocumentQuery({}, { skip: !showDoc });
+  const [acceptTerms, { isLoading }] = useAcceptPlatformTermsMutation();
+
+  const { accepted, currentVersion } = legal.platformTerms;
+  const status = platformTermsStatusLine(legal.platformTerms, t, i18n.language, countryCode);
+  const needsAcceptance = currentVersion !== null && accepted?.version !== currentVersion;
+
+  const handleAccept = async () => {
+    if (currentVersion === null) return;
+    try {
+      await acceptTerms({ shopId, version: currentVersion }).unwrap();
+      setConfirmed(false);
+      toast.success(t('legal.saved'));
+    } catch (err) {
+      toast.error(errorMessage(err, t('legal.saveFailed')));
+    }
+  };
+
+  if (currentVersion === null) {
+    return (
+      <Section id="platformTerms" title={t('legal.platformTermsTitle')} hint={<StatusBadge complete />} padded>
+        <p className="text-sm text-muted">{t('legal.platformTermsNone')}</p>
+      </Section>
+    );
+  }
+
+  return (
+    <Section id="platformTerms" title={t('legal.platformTermsTitle')} hint={<StatusBadge complete={legal.completeness.platformTermsAccepted} />} padded>
+      <div className="space-y-4">
+        <p className="text-sm text-muted">{t('legal.platformTermsIntro')}</p>
+        <p className="text-sm font-medium text-ink">{status}</p>
+        <div>
+          <MyButton
+            type="button"
+            variant="secondary"
+            size="sm"
+            aria-expanded={showDoc}
+            aria-controls="platform-terms-document"
+            onClick={() => setShowDoc((v) => !v)}
+          >
+            {showDoc ? t('legal.platformTermsHide') : t('legal.platformTermsRead')}
+          </MyButton>
+        </div>
+        {showDoc && doc && (
+          <div id="platform-terms-document" className="max-h-96 overflow-y-auto whitespace-pre-wrap text-sm text-[#4a413b]">
+            {doc.text[lang]}
+          </div>
+        )}
+        {needsAcceptance &&
+          (legal.callerIsOwner ? (
+            <div className="space-y-3 pt-2 border-t border-line-soft">
+              <label className="flex items-start gap-2 text-sm text-[#4a413b]">
+                <input
+                  type="checkbox"
+                  className="mt-0.5"
+                  checked={confirmed}
+                  onChange={(e) => setConfirmed(e.target.checked)}
+                />
+                {t('legal.platformTermsConfirm', { name: shopName })}
+              </label>
+              <MyButton type="button" isPending={isLoading} disabled={!confirmed} onClick={handleAccept}>
+                {isLoading ? t('legal.platformTermsAccepting') : t('legal.platformTermsAccept')}
+              </MyButton>
+            </div>
+          ) : (
+            <p className="text-sm text-muted">{t('legal.platformTermsOwnerOnly')}</p>
           ))}
       </div>
     </Section>
@@ -788,6 +876,9 @@ export function LegalPage() {
           onSelect={selectSection}
         />
         <div className="flex max-w-[720px] min-w-0 flex-1 flex-col gap-4">
+          {active === 'platformTerms' && (
+            <PlatformTermsCard shopId={shopId!} shopName={shop.name ?? ''} legal={legal} lang={lang} countryCode={shop.countryCode} />
+          )}
           {active === 'dpa' && (
             <DpaCard shopId={shopId!} shopName={shop.name ?? ''} legal={legal} lang={lang} countryCode={shop.countryCode} />
           )}

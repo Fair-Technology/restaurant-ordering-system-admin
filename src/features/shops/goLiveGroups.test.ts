@@ -24,4 +24,10 @@ describe('groupGoLiveCriteria', () => {
   it('omits the fallback group when every key is known', () => {
     expect(groupGoLiveCriteria([c('impressum')]).map((g) => g.id)).toEqual(['legal']);
   });
+
+  it('puts platform_terms_accepted in the legal group right after dpa_accepted', () => {
+    const groups = groupGoLiveCriteria([c('impressum'), c('platform_terms_accepted'), c('dpa_accepted')]);
+    expect(groups.map((g) => g.id)).toEqual(['legal']);
+    expect(groups[0].criteria.map((x) => x.key)).toEqual(['dpa_accepted', 'platform_terms_accepted', 'impressum']);
+  });
 });

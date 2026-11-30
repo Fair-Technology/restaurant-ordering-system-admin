@@ -18,7 +18,7 @@ import { ClickTooltip } from '../components/ui/ClickTooltip';
 import { isOfflineBySuperadminError } from '../features/shops/shopStatus';
 import { visibleShops } from '../features/shops/deleteShop';
 import { defaultMenuLanguageForUiLanguage } from '../features/menu/translations';
-import { useGetDpaDocumentQuery } from '../services/legalApi';
+import { useGetDpaDocumentQuery, useGetPlatformTermsDocumentQuery } from '../services/legalApi';
 import { MyButton } from '../components/ui/MyButton';
 import { PendingButton } from '../components/ui/PendingButton';
 import { MyInput } from '../components/ui/MyInput';
@@ -45,6 +45,9 @@ export function CreateShopModal({ onClose }: { onClose: () => void }) {
   const { data: dpa, isError: dpaLoadFailed } = useGetDpaDocumentQuery({});
   const [dpaTicked, setDpaTicked] = useState(false);
   const [showDpa, setShowDpa] = useState(false);
+  const { data: platformTerms } = useGetPlatformTermsDocumentQuery({});
+  const [ptTicked, setPtTicked] = useState(false);
+  const [showPt, setShowPt] = useState(false);
   const dpaLang = i18n.language.startsWith('de') ? 'de' : 'en';
 
   const [countryError, setCountryError] = useState(false);
@@ -109,13 +112,14 @@ export function CreateShopModal({ onClose }: { onClose: () => void }) {
       slugIsAvailable,
     );
     if (problem === 'country') setCountryError(true);
-    if (problem || !dpa) return;
+    if (problem || !dpa || (platformTerms && !ptTicked)) return;
     try {
       const shop = await createShop({
         createShopRequestDto: {
           ...form,
           slug,
           acceptDpaVersion: dpa.version,
+          ...(platformTerms ? { acceptPlatformTermsVersion: platformTerms.version } : {}),
         } as CreateShopRequestDto,
       }).unwrap();
       toast.success(t('shops.created'));
@@ -277,6 +281,33 @@ export function CreateShopModal({ onClose }: { onClose: () => void }) {
                   </div>
                 )}
               </div>
+              {platformTerms && (
+                <div className="space-y-2">
+                  <label className="flex items-start gap-2 text-sm text-[#4a413b]">
+                    <input
+                      type="checkbox"
+                      className="mt-0.5"
+                      checked={ptTicked}
+                      onChange={(e) => setPtTicked(e.target.checked)}
+                    />
+                    <span>
+                      {t('shops.platformTermsCheckbox', { version: platformTerms.version })}{' '}
+                      <button
+                        type="button"
+                        className="underline font-medium"
+                        onClick={() => setShowPt((v) => !v)}
+                      >
+                        {t('shops.dpaRead')}
+                      </button>
+                    </span>
+                  </label>
+                  {showPt && (
+                    <div className="max-h-64 overflow-y-auto whitespace-pre-wrap rounded-xl border border-line-soft bg-cream p-3 text-xs text-[#4a413b]">
+                      {platformTerms.text[dpaLang]}
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
 
             {/* Footer */}
@@ -284,7 +315,7 @@ export function CreateShopModal({ onClose }: { onClose: () => void }) {
               <p className="px-6 pb-2 text-xs text-muted">{t('shops.countryRequired')}</p>
             )}
             <div className="flex items-center gap-2 border-t border-line-soft px-6 py-4">
-              <MyButton type="submit" isPending={isLoading} disabled={!dpaTicked || !dpa || !slugIsAvailable} className="flex-1">
+              <MyButton type="submit" isPending={isLoading} disabled={!dpaTicked || !dpa || !slugIsAvailable || (!!platformTerms && !ptTicked)} className="flex-1">
                 {isLoading ? t('shops.creating') : t('shops.create')}
               </MyButton>
               <MyButton type="button" variant="secondary" onClick={onClose}>
