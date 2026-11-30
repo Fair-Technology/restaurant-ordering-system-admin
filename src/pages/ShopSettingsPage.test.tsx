@@ -245,6 +245,60 @@ describe('ShopSettingsPage sections', () => {
       expect(screen.getByRole('button', { name: en.shops.replaceLogo })).toBeTruthy();
     });
 
+    describe('logo includes name tick', () => {
+      const tick = () => screen.queryByRole('switch', { name: en.shops.logoIncludesNameTitle }) as HTMLElement | null;
+
+      it('is absent when the shop has no logo', () => {
+        h.shop = { ...shop, branding: branding({}) };
+        renderAt('/shops/s1/settings?section=look');
+        expect(tick()).toBeNull();
+      });
+
+      it('is present and off by default when there is a logo, and reflects a stored true', () => {
+        h.shop = { ...shop, branding: branding({ logoUrl: 'https://cdn/logo.png' }) };
+        renderAt('/shops/s1/settings?section=look');
+        expect(tick()?.getAttribute('aria-checked')).toBe('false');
+        cleanup();
+        h.shop = { ...shop, branding: branding({ logoUrl: 'https://cdn/logo.png', logoIncludesName: true }) };
+        renderAt('/shops/s1/settings?section=look');
+        expect(tick()?.getAttribute('aria-checked')).toBe('true');
+      });
+
+      it('saves on toggle with the other branding fields unchanged, then toasts and refetches', async () => {
+        const refetch = vi.fn();
+        h.refetch = refetch;
+        h.shop = {
+          ...shop,
+          branding: branding({ logoUrl: 'https://cdn/logo.png', heroImageUrl: 'https://cdn/own.jpg', accentColor: '#C2410C', showHero: false }),
+        };
+        renderAt('/shops/s1/settings?section=look');
+        fireEvent.click(tick()!);
+        await waitFor(() => expect(h.toastSuccess).toHaveBeenCalledWith(en.shops.logoIncludesNameSaved));
+        expect(h.updateShop).toHaveBeenCalledWith({
+          shopId: 's1',
+          body: {
+            branding: {
+              logoUrl: 'https://cdn/logo.png',
+              heroImageUrl: 'https://cdn/own.jpg',
+              accentColor: '#C2410C',
+              showHero: false,
+              logoIncludesName: true,
+            },
+          },
+        });
+        expect(refetch).toHaveBeenCalled();
+      });
+
+      it('shows an inline error and no toast when the save fails', async () => {
+        h.updateShop = vi.fn(() => ({ unwrap: () => Promise.reject(new Error('boom')) }));
+        h.shop = { ...shop, branding: branding({ logoUrl: 'https://cdn/logo.png' }) };
+        renderAt('/shops/s1/settings?section=look');
+        fireEvent.click(tick()!);
+        expect(await screen.findByText(en.shops.logoIncludesNameFailed)).toBeTruthy();
+        expect(h.toastSuccess).not.toHaveBeenCalled();
+      });
+    });
+
     it('shows the own cover, with the own-photo note, even when a default exists', () => {
       h.shop = { ...shop, branding: branding({ heroImageUrl: 'https://cdn/own.jpg' }) };
       renderAt('/shops/s1/settings?section=look');

@@ -23,6 +23,7 @@ import { ImageCropDialog } from '../components/ui/ImageCropDialog';
 import { CoverImageLibraryDialog } from '../components/shop/CoverImageLibraryDialog';
 import { MySwitch } from '../components/ui/MySwitch';
 import { bannerShownOf, brandingWithBanner } from '../features/shops/bannerSwitch';
+import { brandingWithLogoIncludesName, logoIncludesNameOf } from '../features/shops/logoIncludesName';
 import { MyCard } from '../components/ui/MyCard';
 import { PageHeader, Section } from '../components/layout/Page';
 import { badgeClass } from '../components/layout/pageStyles';
@@ -162,6 +163,8 @@ export function ShopSettingsPage() {
   const [isRemovingCover, setIsRemovingCover] = useState(false);
   const [coverError, setCoverError] = useState<string | null>(null);
   const [isSavingBanner, setIsSavingBanner] = useState(false);
+  const [isSavingLogoIncludesName, setIsSavingLogoIncludesName] = useState(false);
+  const [logoIncludesNameError, setLogoIncludesNameError] = useState<string | null>(null);
   const coverInputRef = useRef<HTMLInputElement>(null);
   const qrRef = useRef<HTMLCanvasElement>(null);
 
@@ -554,6 +557,23 @@ export function ShopSettingsPage() {
       setCoverError(t('shops.bannerFailedToSave'));
     } finally {
       setIsSavingBanner(false);
+    }
+  };
+
+  const handleLogoIncludesNameSwitch = async (value: boolean) => {
+    setIsSavingLogoIncludesName(true);
+    setLogoIncludesNameError(null);
+    try {
+      await updateShop({
+        shopId: shopId!,
+        body: { branding: brandingWithLogoIncludesName(shop.branding, value) },
+      }).unwrap();
+      toast.success(t('shops.logoIncludesNameSaved'));
+      refetch();
+    } catch {
+      setLogoIncludesNameError(t('shops.logoIncludesNameFailed'));
+    } finally {
+      setIsSavingLogoIncludesName(false);
     }
   };
 
@@ -1051,6 +1071,21 @@ export function ShopSettingsPage() {
             }
             footer={(uploadError || logoRemoveError) && <p className={ERROR_CLASS}>{uploadError ?? logoRemoveError}</p>}
           />
+
+          {currentLogoUrl && (
+            <CompactSettingsRow
+              title={<span id="logo-includes-name-label">{t('shops.logoIncludesNameTitle')}</span>}
+              controls={
+                <MySwitch
+                  checked={logoIncludesNameOf(shop.branding)}
+                  isPending={isSavingLogoIncludesName}
+                  onChange={handleLogoIncludesNameSwitch}
+                  labelledBy="logo-includes-name-label"
+                />
+              }
+              footer={logoIncludesNameError && <p className={ERROR_CLASS}>{logoIncludesNameError}</p>}
+            />
+          )}
 
           <CompactSettingsRow
             title={t('shops.coverImage')}

@@ -216,6 +216,9 @@
     "removingLogo": "Removing...",
     "logoRemoved": "Logo removed.",
     "failedToRemoveLogo": "Failed to remove logo.",
+    "logoIncludesNameTitle": "My logo includes the restaurant name",
+    "logoIncludesNameSaved": "Logo setting saved.",
+    "logoIncludesNameFailed": "Could not save the logo setting. Please try again.",
     "coverImage": "Cover Image",
     "coverImageHelp": "Banner at the top of your shop page (3:1).",
     "bannerShowLabel": "Show banner on your shop page",
@@ -1475,7 +1478,8 @@
       "closures": "Closures",
       "closures.added": "Closures added",
       "closures.removed": "Closures removed",
-      "branding.showHero": "Show cover image"
+      "branding.showHero": "Show cover image",
+      "branding.logoIncludesName": "Logo includes restaurant name"
     }
   },
   "staff": {

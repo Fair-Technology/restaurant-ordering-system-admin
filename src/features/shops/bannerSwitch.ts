@@ -6,7 +6,7 @@ export function bannerShownOf(branding: Partial<ShopBranding> | null | undefined
 }
 
 /**
- * The branding to send when saving: the stored picture, logo and colour carried over untouched
+ * The branding to send when saving: the stored picture, logo, colour and logo-includes-name tick carried over untouched
  * (a save replaces the whole branding), with the banner switch set as given.
  */
 export function brandingWithBanner(
@@ -18,5 +18,6 @@ export function brandingWithBanner(
     heroImageUrl: branding?.heroImageUrl ?? null,
     accentColor: branding?.accentColor ?? null,
     showHero,
+    logoIncludesName: branding?.logoIncludesName,
   };
 }

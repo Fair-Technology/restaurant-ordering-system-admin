@@ -216,6 +216,9 @@
     "removingLogo": "Wird entfernt...",
     "logoRemoved": "Logo entfernt.",
     "failedToRemoveLogo": "Logo konnte nicht entfernt werden.",
+    "logoIncludesNameTitle": "Mein Logo enthält den Namen des Restaurants",
+    "logoIncludesNameSaved": "Logo-Einstellung gespeichert.",
+    "logoIncludesNameFailed": "Die Logo-Einstellung konnte nicht gespeichert werden. Bitte versuchen Sie es erneut.",
     "coverImage": "Titelbild",
     "coverImageHelp": "Banner oben auf Ihrer Shop-Seite (3:1).",
     "bannerShowLabel": "Banner auf Ihrer Shop-Seite anzeigen",
@@ -1475,7 +1478,8 @@
       "closures": "Schließzeiten",
       "closures.added": "Schließzeiten hinzugefügt",
       "closures.removed": "Schließzeiten entfernt",
-      "branding.showHero": "Titelbild anzeigen"
+      "branding.showHero": "Titelbild anzeigen",
+      "branding.logoIncludesName": "Logo enthält Restaurantnamen"
     }
   },
   "staff": {

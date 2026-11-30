@@ -20,6 +20,12 @@ describe('brandingWithBanner', () => {
     expect(brandingWithBanner(stored, false)).toEqual({ ...stored, showHero: false });
   });
 
+  it('carries logoIncludesName through so a banner or colour save never resets the tick', () => {
+    const stored = { logoUrl: 'https://x/logo.png', heroImageUrl: null, accentColor: null, logoIncludesName: true };
+    expect(brandingWithBanner(stored, false).logoIncludesName).toBe(true);
+    expect(brandingWithBanner({ ...stored, logoIncludesName: false }, true).logoIncludesName).toBe(false);
+  });
+
   it('works for a shop with no branding yet', () => {
     // The generated ShopBranding makes these three required `string | null`, so a save now
     // sends explicit nulls rather than omitting the keys (a save replaces the whole branding).
@@ -28,6 +34,7 @@ describe('brandingWithBanner', () => {
       heroImageUrl: null,
       accentColor: null,
       showHero: false,
+      logoIncludesName: undefined,
     });
   });
 });
