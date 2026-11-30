@@ -9,6 +9,7 @@ import { MyCard } from '../components/ui/MyCard';
 import { MySpinner } from '../components/ui/MySpinner';
 import { useToast } from '../contexts/ToastContext';
 import { usePageTitle } from '../features/layout/usePageTitle';
+import { shopLiveState } from '../features/shops/shopStatus';
 
 export function GoLiveChecklistPage() {
   usePageTitle('shops.goLive.title');
@@ -38,6 +39,12 @@ export function GoLiveChecklistPage() {
   if (!status) return <p className="text-[#b42318]">{t('shops.failedToLoadShop')}</p>;
 
   const open = status.criteria.filter((c) => !c.met).length;
+  const live = shopLiveState(shop);
+  const isOffline = live === 'offline';
+  let description: string;
+  if (isOffline) description = status.allMet ? t('shops.goLive.leadDone') : t('shops.goLive.lead');
+  else if (status.allMet) description = live === 'ordersPaused' ? t('shops.goLive.leadOnlinePaused') : t('shops.goLive.leadOnline');
+  else description = t('shops.goLive.leadOnlineOpen');
 
   const handleSwitchOnline = async () => {
     setFailed(false);
@@ -55,7 +62,7 @@ export function GoLiveChecklistPage() {
       <PageHeader
         eyebrow={t('nav.group.shop')}
         title={t('shops.goLive.title')}
-        description={status.allMet ? t('shops.goLive.leadDone') : t('shops.goLive.lead')}
+        description={description}
       />
       <Section padded>
         <GoLiveChecklist shopId={shopId!} status={status} stripe={shop.stripe} />
@@ -64,20 +71,28 @@ export function GoLiveChecklistPage() {
             {t('shops.goLive.error')}
           </p>
         )}
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-line-soft pt-4">
-          <span className="text-sm text-gray-600">
-            {open === 0 ? t('shops.goLive.openCountZero') : t('shops.goLive.openCount', { count: open })}
-          </span>
-          <MyButton
-            variant="primary"
-            size="sm"
-            onClick={handleSwitchOnline}
-            disabled={!status.allMet || switching}
-            isPending={switching}
-          >
-            {switching ? t('shops.goLive.switchingOnline') : t('shops.goLive.switchOnline')}
-          </MyButton>
-        </div>
+        {isOffline ? (
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-line-soft pt-4">
+            <span className="text-sm text-gray-600">
+              {open === 0 ? t('shops.goLive.openCountZero') : t('shops.goLive.openCount', { count: open })}
+            </span>
+            <MyButton
+              variant="primary"
+              size="sm"
+              onClick={handleSwitchOnline}
+              disabled={!status.allMet || switching}
+              isPending={switching}
+            >
+              {switching ? t('shops.goLive.switchingOnline') : t('shops.goLive.switchOnline')}
+            </MyButton>
+          </div>
+        ) : (
+          open > 0 && (
+            <div className="mt-4 border-t border-line-soft pt-4">
+              <span className="text-sm text-gray-600">{t('shops.goLive.openStaysOnline', { count: open })}</span>
+            </div>
+          )
+        )}
       </Section>
     </div>
   );

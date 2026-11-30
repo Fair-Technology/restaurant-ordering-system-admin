@@ -32,8 +32,8 @@ afterEach(() => {
   toastSuccess.mockReset();
 });
 
-const setup = (met: boolean, permissions = ['manage_shop']) => {
-  state.shop = { id: 's1', callerPermissions: permissions };
+const setup = (met: boolean, permissions = ['manage_shop'], shopOverrides: Record<string, unknown> = {}) => {
+  state.shop = { id: 's1', callerPermissions: permissions, ...shopOverrides };
   state.status = {
     allMet: met,
     hasAnyProducts: true,
@@ -88,5 +88,24 @@ describe('GoLiveChecklistPage', () => {
     fireEvent.click(switchBtn());
     expect(await screen.findByRole('alert')).toBeTruthy();
     expect(screen.queryByText('DASHBOARD')).toBeNull();
+  });
+
+  it('offers no switch and says the shop is online when it is already live', () => {
+    setup(true, ['manage_shop'], { isPaused: false });
+    expect(screen.queryByRole('button', { name: en.shops.goLive.switchOnline })).toBeNull();
+    expect(screen.getByText(en.shops.goLive.leadOnline)).toBeTruthy();
+  });
+
+  it('says orders are paused when the live shop has orders paused', () => {
+    setup(true, ['manage_shop'], { isPaused: false, ordersPaused: true });
+    expect(screen.queryByRole('button', { name: en.shops.goLive.switchOnline })).toBeNull();
+    expect(screen.getByText(en.shops.goLive.leadOnlinePaused)).toBeTruthy();
+  });
+
+  it('keeps an online shop online while items are open', () => {
+    setup(false, ['manage_shop'], { isPaused: false });
+    expect(screen.queryByRole('button', { name: en.shops.goLive.switchOnline })).toBeNull();
+    expect(screen.getByText(en.shops.goLive.leadOnlineOpen)).toBeTruthy();
+    expect(screen.getByText('1 item still needed before the next switch-on.')).toBeTruthy();
   });
 });

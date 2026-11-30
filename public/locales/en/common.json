@@ -331,6 +331,11 @@
       "openCount_one": "{{count}} item still open",
       "openCount_other": "{{count}} items still open",
       "openCountZero": "No items open",
+      "leadOnline": "Everything is done. Your shop is online.",
+      "leadOnlinePaused": "Everything is done. Your shop is online and orders are paused.",
+      "leadOnlineOpen": "Your shop stays online while these items are open. They're needed before the next switch-on.",
+      "openStaysOnline_one": "{{count}} item still needed before the next switch-on.",
+      "openStaysOnline_other": "{{count}} items still needed before the next switch-on.",
       "error": "Could not switch the shop online. Please try again.",
       "groups": {
         "payments": "Payments",
