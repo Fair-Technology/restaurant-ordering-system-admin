@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { LegalPage } from './LegalPage';
+import { badgeClass } from '../components/layout/pageStyles';
 
 const langState = vi.hoisted(() => ({ current: 'en' }));
 
@@ -446,6 +447,30 @@ describe('LegalPage platform terms card', () => {
     expect(screen.queryByRole('checkbox')).toBeNull();
     expect(screen.queryByRole('button', { name: 'legal.platformTermsRead' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'legal.platformTermsAccept' })).toBeNull();
+  });
+
+  it('badges the section neutral "nothing published", not Complete, when nothing is published', () => {
+    renderPage(null, url);
+    const section = within(document.getElementById('platformTerms') as HTMLElement);
+    const badge = section.getByText('legal.status.platformTermsNone');
+    expect(badge.className).toContain(badgeClass.neutral);
+    expect(badge.className).not.toContain(badgeClass.good);
+    expect(section.queryByText('legal.complete')).toBeNull();
+  });
+
+  it('keeps good/warn badges when a version is published (tone omitted)', () => {
+    renderPage(null, url, {
+      platformTerms: { currentVersion: 'T2', accepted: null },
+      completeness: { dpa: true, impressum: true, terms: true, withdrawal: true, privacyNotice: true, platformTermsAccepted: false },
+    });
+    const section = within(document.getElementById('platformTerms') as HTMLElement);
+    expect(section.getByText('legal.incomplete').className).toContain(badgeClass.warn);
+    cleanup();
+    renderPage(null, url, {
+      platformTerms: { currentVersion: 'T2', accepted: { version: 'T2', acceptedAt: '2026-01-01T00:00:00Z', acceptedByUserId: 'u', shopNameAtAcceptance: 'S' } },
+      completeness: { dpa: true, impressum: true, terms: true, withdrawal: true, privacyNotice: true, platformTermsAccepted: true },
+    });
+    expect(within(document.getElementById('platformTerms') as HTMLElement).getByText('legal.complete').className).toContain(badgeClass.good);
   });
 
   it('does not count platform terms in the go-live total while nothing is published', () => {
