@@ -55,6 +55,13 @@ export interface DpaAcceptance {
   shopNameAtAcceptance: string;
 }
 
+export interface PrivacyNoticeAcceptance {
+  version: string;
+  acceptedAt: string;
+  acceptedByUserId: string;
+  shopNameAtAcceptance: string;
+}
+
 export interface LegalTextDto {
   text: string;
   revision: number;
@@ -69,6 +76,7 @@ export interface ShopLegalSettingsDto {
   missingImpressumFields: ImpressumFieldKey[];
   completeness: { dpa: boolean; impressum: boolean; terms: boolean; withdrawal: boolean; privacyNotice: boolean };
   dpa: { currentVersion: string; currentIsDraft: boolean; accepted: DpaAcceptance | null };
+  privacyNotice: { currentVersion: string; currentIsDraft: boolean; accepted: PrivacyNoticeAcceptance | null };
   platformIdentityComplete: boolean;
   callerIsOwner: boolean;
   taxNumber: string;
@@ -87,6 +95,13 @@ export interface UpdateShopLegalBody {
 export interface LegalSection {
   heading: string;
   paragraphs: string[];
+}
+
+export interface ShopPrivacyNoticePreviewDto {
+  templateVersion: string;
+  isDraft: boolean;
+  available: boolean;
+  sections: Record<LegalLanguage, LegalSection[]>;
 }
 
 export interface PlatformDocument {
@@ -202,6 +217,20 @@ export const legalApi = api.injectEndpoints({
         'Shops' as const,
       ],
     }),
+    acceptPrivacyNotice: build.mutation<ShopLegalSettingsDto, { shopId: string; version: string }>({
+      query: ({ shopId, version }) => ({
+        url: `/shops/${shopId}/privacy-notice-acceptance`,
+        method: 'POST',
+        body: { version },
+      }),
+      invalidatesTags: (_r, _e, { shopId }) => [
+        { type: 'Legal' as const, id: shopId },
+        'Shops' as const,
+      ],
+    }),
+    getShopPrivacyNoticePreview: build.query<ShopPrivacyNoticePreviewDto, { shopId: string }>({
+      query: ({ shopId }) => ({ url: `/shops/${shopId}/legal/privacy-notice-preview` }),
+    }),
     getDpaDocument: build.query<PlatformDocument, { version?: string }>({
       query: ({ version }) => ({ url: '/legal/dpa', params: version ? { version } : undefined }),
     }),
@@ -231,6 +260,8 @@ export const {
   useGetShopLegalQuery,
   useUpdateShopLegalMutation,
   useAcceptDpaMutation,
+  useAcceptPrivacyNoticeMutation,
+  useGetShopPrivacyNoticePreviewQuery,
   useGetDpaDocumentQuery,
   useGetPlatformLegalQuery,
   useLazyGetShopDataExportQuery,

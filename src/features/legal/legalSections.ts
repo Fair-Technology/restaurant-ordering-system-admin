@@ -34,6 +34,26 @@ export function dpaStatusLine(
   return t(form === 'short' ? `${p}dpaNewVersion` : 'legal.dpaNewVersion', { version: currentVersion });
 }
 
+/** The privacy-notice agreement state as a sentence (`long`) or a short nav line. */
+export function privacyNoticeStatusLine(
+  pn: ShopLegalSettingsDto['privacyNotice'],
+  t: TFunction,
+  lang: string,
+  countryCode: string,
+  form: 'long' | 'short' = 'long',
+): string {
+  const { accepted, currentVersion } = pn;
+  const short = form === 'short';
+  if (!accepted) return t(short ? 'legal.status.privacyNotAccepted' : 'legal.privacyNotAccepted');
+  if (accepted.version === currentVersion) {
+    return t(short ? 'legal.status.privacyAccepted' : 'legal.privacyAcceptedOn', {
+      version: accepted.version,
+      date: formatShopDate(accepted.acceptedAt, lang, countryCode),
+    });
+  }
+  return t(short ? 'legal.status.privacyNewVersion' : 'legal.privacyNewVersion', { version: currentVersion });
+}
+
 export function buildLegalSections(opts: {
   legal: ShopLegalSettingsDto;
   t: TFunction;
@@ -55,7 +75,10 @@ export function buildLegalSections(opts: {
     {
       key: 'privacy',
       title: t('legal.sections.privacy'),
-      status: c.privacyNotice ? done : t('legal.status.privacyNeedsAttention'),
+      status:
+        !c.impressum || !legal.platformIdentityComplete
+          ? t('legal.status.privacyNeedsAttention')
+          : privacyNoticeStatusLine(legal.privacyNotice, t, lang, countryCode, 'short'),
     },
     {
       key: 'invoiceExtras',

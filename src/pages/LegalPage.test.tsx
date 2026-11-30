@@ -32,6 +32,8 @@ const legalState = vi.hoisted(() => ({
   current: null as unknown,
   trigger: undefined as unknown as ReturnType<typeof vi.fn>,
   erase: undefined as unknown as ReturnType<typeof vi.fn>,
+  acceptPrivacy: undefined as unknown as ReturnType<typeof vi.fn>,
+  preview: undefined as unknown,
 }));
 
 vi.mock('../contexts/ToastContext', () => ({
@@ -45,6 +47,8 @@ vi.mock('../services/legalApi', async () => {
     useGetShopLegalQuery: () => ({ data: legalState.current, isError: false }),
     useUpdateShopLegalMutation: () => [legalState.trigger, { isLoading: false }],
     useAcceptDpaMutation: idleMutation,
+    useAcceptPrivacyNoticeMutation: () => [legalState.acceptPrivacy, { isLoading: false }],
+    useGetShopPrivacyNoticePreviewQuery: (_a: unknown, o?: { skip?: boolean }) => ({ data: o?.skip ? undefined : legalState.preview }),
     useEraseCustomerMutation: () => [legalState.erase, { isLoading: false }],
     useGetDpaDocumentQuery: () => ({ data: undefined, isFetching: false }),
     useGetPlatformLegalQuery: () => ({ data: undefined }),
@@ -69,6 +73,7 @@ function legalFixture(invoiceLegalExtras: Extras | null, over: Record<string, un
     missingImpressumFields: [],
     completeness: { dpa: false, impressum: false, terms: false, withdrawal: false, privacyNotice: false },
     dpa: { currentVersion: '1', currentIsDraft: false, accepted: null },
+    privacyNotice: { currentVersion: '3', currentIsDraft: false, accepted: null },
     platformIdentityComplete: false,
     callerIsOwner: true,
     taxNumber: '',
@@ -88,6 +93,11 @@ const EMPTY: Extras = { managingDirector: '', court: '', registerNumber: '', iba
 
 beforeEach(() => {
   legalState.trigger = vi.fn(() => ({ unwrap: () => Promise.resolve({}) }));
+  legalState.acceptPrivacy = vi.fn(() => ({ unwrap: () => Promise.resolve({}) }));
+  legalState.preview = {
+    templateVersion: '3', isDraft: false, available: true,
+    sections: { de: [{ heading: 'Überschrift', paragraphs: ['Absatz'] }], en: [{ heading: 'Generated heading', paragraphs: ['Generated paragraph'] }] },
+  };
   legalState.erase = vi.fn(() => ({ unwrap: () => Promise.resolve({ anonymisedOrderCount: 2 }) }));
 });
 
@@ -341,5 +351,63 @@ describe('LegalPage impressum required fields', () => {
     renderPage(null, URL, { impressum: saved('sole_trader'), missingImpressumFields: ['phone'] });
     expect(screen.queryByText('legal.impressumAddressPrefilled')).toBeNull();
     expect(screen.getByText('legal.impressumMissing|legal.f.phone')).toBeTruthy();
+  });
+});
+
+describe('LegalPage privacy notice agreement', () => {
+  const ready = { completeness: { dpa: true, impressum: true, terms: true, withdrawal: true, privacyNotice: false }, platformIdentityComplete: true };
+  const open = (over: Record<string, unknown> = {}) => renderPage(null, '/shops/s1/legal?section=privacy', { ...ready, ...over });
+  const acceptedAt = (version: string) => ({ version, acceptedAt: '2026-01-05T10:00:00Z', acceptedByUserId: 'u1', shopNameAtAcceptance: 'Test Shop' });
+
+  it('hides the warning box until impressum and platform identity are complete', () => {
+    open({ completeness: { ...ready.completeness, impressum: false } });
+    expect(screen.queryByText('legal.privacyWarningTitle')).toBeNull();
+    expect(screen.getByText('legal.privacyUnavailable')).toBeTruthy();
+    cleanup();
+    open({ platformIdentityComplete: false });
+    expect(screen.queryByText('legal.privacyWarningTitle')).toBeNull();
+    expect(screen.getByText('legal.privacyPlatformMissing')).toBeTruthy();
+  });
+
+  it('keeps the agree button disabled until the checkbox is ticked, then agrees to the current version', async () => {
+    open();
+    expect(screen.getByText('legal.privacyWarningTitle')).toBeTruthy();
+    const btn = screen.getByRole('button', { name: 'legal.privacyAgreeButton' }) as HTMLButtonElement;
+    expect(btn.disabled).toBe(true);
+    fireEvent.click(screen.getByLabelText('legal.privacyAgreeCheckbox'));
+    expect(btn.disabled).toBe(false);
+    fireEvent.click(btn);
+    await waitFor(() => expect(legalState.acceptPrivacy).toHaveBeenCalledWith({ shopId: 's1', version: '3' }));
+  });
+
+  it('shows the one-line agreement instead of the box once agreed to the current version', () => {
+    open({
+      privacyNotice: { currentVersion: '3', currentIsDraft: false, accepted: acceptedAt('3') },
+      completeness: { ...ready.completeness, privacyNotice: true },
+    });
+    expect(screen.getByText('legal.privacyAgreedOn')).toBeTruthy();
+    expect(screen.queryByText('legal.privacyWarningTitle')).toBeNull();
+    expect(screen.queryByLabelText('legal.privacyAgreeCheckbox')).toBeNull();
+  });
+
+  it('shows the box again when the agreed version is stale', () => {
+    open({ privacyNotice: { currentVersion: '3', currentIsDraft: false, accepted: acceptedAt('2') } });
+    expect(screen.getByText('legal.privacyWarningTitle')).toBeTruthy();
+  });
+
+  it('shows a read-only message to non-owners', () => {
+    open({ callerIsOwner: false });
+    expect(screen.getByText('legal.privacyOwnerOnly')).toBeTruthy();
+    expect(screen.queryByLabelText('legal.privacyAgreeCheckbox')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'legal.privacyAgreeButton' })).toBeNull();
+  });
+
+  it('toggles the generated notice with read/hide', () => {
+    open();
+    expect(screen.queryByText('Generated heading')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'legal.privacyRead' }));
+    expect(screen.getByText('Generated heading')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'legal.privacyHide' }));
+    expect(screen.queryByText('Generated heading')).toBeNull();
   });
 });

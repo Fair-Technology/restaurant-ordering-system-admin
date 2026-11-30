@@ -380,7 +380,7 @@
         },
         "privacy_notice": {
           "title": "Generate your privacy notice",
-          "hint": "Needs your Impressum and the platform operator's details."
+          "hint": "Needs your Impressum, the platform operator's details, and your agreement to the current wording."
         },
         "invoice_tax_id": {
           "title": "Add a tax number or VAT ID",
@@ -1692,6 +1692,19 @@
     "dpaAccept": "Accept agreement",
     "dpaAccepting": "Accepting…",
     "dpaOwnerOnly": "Only the restaurant owner can accept this agreement.",
+    "privacyRead": "Read it",
+    "privacyHide": "Hide it",
+    "privacyWarningEyebrow": "Preview",
+    "privacyWarningTitle": "Please check this before you use it.",
+    "privacyWarningBody": "We generated this privacy notice from your details and from how our software handles data. It is not legal advice. You are responsible for it: read it and add anything about your business that is missing.",
+    "privacyAgreeCheckbox": "I have read it and agree to use it for my shop.",
+    "privacyAgreeButton": "Agree and use",
+    "privacyAgreeing": "Agreeing…",
+    "privacyOwnerOnly": "Only the restaurant owner can agree to this.",
+    "privacyAgreedOn": "Agreed on {{date}} by {{name}}.",
+    "privacyAcceptedOn": "Agreed to version {{version}} on {{date}}.",
+    "privacyNotAccepted": "Not agreed yet — required before you can go live.",
+    "privacyNewVersion": "A new version ({{version}}) is available. Agree to it before you next go live.",
     "subProcessorsTitle": "Sub-processors",
     "impressumTitle": "Impressum (legal notice)",
     "impressumHelp": "The law requires every business website to say who runs it. We build the page from these fields.",
@@ -1797,6 +1810,9 @@
       "dpaAccepted": "Accepted {{date}}, version {{version}}",
       "dpaNotAccepted": "Not accepted",
       "dpaNewVersion": "New version {{version}} to accept",
+      "privacyAccepted": "Agreed",
+      "privacyNotAccepted": "Needs agreement",
+      "privacyNewVersion": "New version",
       "impressumMissing_one": "{{count}} field missing",
       "impressumMissing_other": "{{count}} fields missing",
       "missing": "Missing",
