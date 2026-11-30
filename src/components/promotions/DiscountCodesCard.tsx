@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { Search, X } from 'lucide-react';
+import { Search, Trash2, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { GetShopResultDto } from '../../services/api';
 import {
   useCreateDiscountCodeMutation,
   useSetDiscountCodeActiveMutation,
+  useDeleteDiscountCodeMutation,
   type PromotionsDto,
 } from '../../services/promotionsApi';
 import { useToast } from '../../contexts/ToastContext';
@@ -50,13 +51,15 @@ interface DiscountCodesCardProps {
   showForm: boolean;
   onOpenForm: () => void;
   onCloseForm: () => void;
+  onRefetch: () => void;
 }
 
-export function DiscountCodesCard({ shopId, shop, data, showForm, onOpenForm, onCloseForm }: DiscountCodesCardProps) {
+export function DiscountCodesCard({ shopId, shop, data, showForm, onOpenForm, onCloseForm, onRefetch }: DiscountCodesCardProps) {
   const { t, i18n } = useTranslation();
   const toast = useToast();
   const [createDiscountCode, { isLoading: creating }] = useCreateDiscountCodeMutation();
   const [setDiscountCodeActive, { isLoading: switching, originalArgs: switchingArgs }] = useSetDiscountCodeActiveMutation();
+  const [deleteDiscountCode, { isLoading: deleting }] = useDeleteDiscountCodeMutation();
   const [form, setForm] = useState<CodeForm>(EMPTY_CODE_FORM);
   const [formError, setFormError] = useState<CodeFormError | null>(null);
   const [codeFieldError, setCodeFieldError] = useState<string | null>(null);
@@ -82,6 +85,46 @@ export function DiscountCodesCard({ shopId, shop, data, showForm, onOpenForm, on
       toast.error(t('promotions.saveFailed'));
     }
   };
+
+  const remove = async (c: { id: string; code: string }) => {
+    if (!window.confirm(t('promotions.deleteCodeConfirm', { code: c.code }))) return;
+    try {
+      await deleteDiscountCode({ shopId, codeId: c.id }).unwrap();
+      toast.success(t('promotions.codeDeleted'));
+    } catch (err) {
+      const { code } = serverErrorInfo(err);
+      if (code === 'DISCOUNT_CODE_USED') {
+        toast.error(t('promotions.deleteCodeUsedError'));
+        onRefetch();
+      } else {
+        toast.error(serverMessage(err));
+        if (code === 'NOT_FOUND') onRefetch();
+      }
+    }
+  };
+
+  const deleteControl = (c: { id: string; code: string; uses: number }) =>
+    c.uses === 0 ? (
+      <button
+        type="button"
+        aria-label={t('promotions.deleteCodeNamed', { code: c.code })}
+        disabled={deleting || switching}
+        onClick={() => remove(c)}
+        className="rounded-full p-1.5 text-[#b42318] hover:bg-[#fdeceb] disabled:opacity-50"
+      >
+        <Trash2 size={14} aria-hidden="true" />
+      </button>
+    ) : (
+      <button
+        type="button"
+        disabled
+        aria-label={t('promotions.deleteCodeUsed')}
+        title={t('promotions.deleteCodeUsed')}
+        className="cursor-not-allowed rounded-full p-1.5 text-[#c7bdb3]"
+      >
+        <Trash2 size={14} aria-hidden="true" />
+      </button>
+    );
 
   const limitReached = codesLimitReached(data.codes.length);
   const q = query.trim().toUpperCase();
@@ -225,6 +268,7 @@ export function DiscountCodesCard({ shopId, shop, data, showForm, onOpenForm, on
                           <span className={badgeClass[STATUS_TONE[status]]}>{t(`promotions.status.${status}`)}</span>
                         </td>
                         <td className="px-4 py-1">
+                          <div className="flex items-center gap-2">
                           <PillSwitch
                             checked={c.active}
                             label={t(c.active ? 'promotions.switchOffNamed' : 'promotions.switchOnNamed', { code: c.code })}
@@ -232,6 +276,8 @@ export function DiscountCodesCard({ shopId, shop, data, showForm, onOpenForm, on
                             disabled={switching}
                             onChange={(on) => toggle(c.id, on)}
                           />
+                          {deleteControl(c)}
+                          </div>
                         </td>
                       </tr>
                     );
@@ -249,6 +295,7 @@ export function DiscountCodesCard({ shopId, shop, data, showForm, onOpenForm, on
                   <div key={c.id} className={`px-4 py-3 ${live ? '' : dim}`}>
                     <div className="flex items-center justify-between">
                       <span className="font-mono text-[15px] font-bold">{c.code}</span>
+                      <div className="flex items-center gap-2">
                       <PillSwitch
                         checked={c.active}
                         label={t(c.active ? 'promotions.switchOffNamed' : 'promotions.switchOnNamed', { code: c.code })}
@@ -256,6 +303,8 @@ export function DiscountCodesCard({ shopId, shop, data, showForm, onOpenForm, on
                         disabled={switching}
                         onChange={(on) => toggle(c.id, on)}
                       />
+                      {deleteControl(c)}
+                      </div>
                     </div>
                     <div className={row}>
                       <span className="text-muted">{t('promotions.column.discount')}</span>
