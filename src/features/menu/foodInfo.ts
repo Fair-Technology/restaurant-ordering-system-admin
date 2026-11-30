@@ -104,7 +104,8 @@ export function dishTaxClasses<T extends { id: string; isActive: boolean }>(clas
 }
 
 export function labelFor(labels: LocalizedLabel, language: string): string {
-  return language.startsWith('de') ? labels.de : labels.en;
+  const primary = language.startsWith('de') ? labels.de : labels.en;
+  return primary?.trim() || labels.en?.trim() || labels.de?.trim() || '';
 }
 
 export function formatRate(bp: number | null): string {

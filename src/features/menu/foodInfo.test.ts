@@ -55,6 +55,14 @@ describe('labelFor', () => {
   it('any other locale picks the English label', () => {
     expect(labelFor(labels, 'en')).toBe('Milk');
   });
+
+  it('German selected but German label empty falls back to English', () => {
+    expect(labelFor({ de: '', en: 'Milk' }, 'de-DE')).toBe('Milk');
+  });
+
+  it('English selected but English label empty falls back to German', () => {
+    expect(labelFor({ de: 'Milch', en: '' }, 'en')).toBe('Milch');
+  });
 });
 
 describe('formatRate', () => {
