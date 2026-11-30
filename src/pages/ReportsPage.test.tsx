@@ -35,6 +35,10 @@ const reportQuery = vi.hoisted(() => ({
 vi.mock('../services/reportsApi', () => ({
   useGetSalesReportQuery: () => ({ refetch: vi.fn(), ...reportQuery.current }),
 }));
+vi.mock('../services/ordersApi', () => ({
+  useLazyGetInvoiceArchiveQuery: () => [vi.fn(), { isFetching: false }],
+}));
+vi.mock('../contexts/ToastContext', () => ({ useToast: () => ({ success: vi.fn(), error: vi.fn() }) }));
 vi.mock('../services/subscriptionApi', () => ({
   useGetOrderLimitQuery: () => ({ data: limitQuery.current }),
 }));
@@ -312,5 +316,19 @@ describe('ReportsPage top dishes', () => {
     expect(screen.getByText('reports.topDishes')).toBeTruthy();
     expect(screen.getByText('reports.topDishesBeforeRefunds')).toBeTruthy();
     expect(screen.getByText('E2E Cola')).toBeTruthy();
+  });
+});
+
+describe('ReportsPage receipts button', () => {
+  it('shows the Receipts button in the header for an owner', () => {
+    shopOverride.current = { callerRole: 'owner' };
+    renderOnly();
+    expect(screen.getByRole('button', { name: 'reports.receipts.button' })).toBeTruthy();
+  });
+
+  it('shows no Receipts button for a manager', () => {
+    shopOverride.current = { callerRole: 'manager' };
+    renderOnly();
+    expect(screen.queryByRole('button', { name: 'reports.receipts.button' })).toBeNull();
   });
 });

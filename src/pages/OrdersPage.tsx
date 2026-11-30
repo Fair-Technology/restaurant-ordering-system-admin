@@ -38,7 +38,6 @@ import { NewEmpty } from '../components/orders/NewEmpty';
 import { AgeRestrictedBadge, ModeBadge, StateBadge } from '../components/orders/OrderBadges';
 import { OrderBoard } from '../components/orders/OrderBoard';
 import { OrderDetail, type DetailKind } from '../components/orders/OrderDetail';
-import { ReceiptsArchiveButton } from '../components/orders/ReceiptsArchiveButton';
 import { usePageTitle } from '../features/layout/usePageTitle';
 
 const DAY_PAGE_SIZE = 100;
@@ -764,11 +763,6 @@ export function OrdersPage() {
               <p className="text-sm text-[#b42318]">{t('orders.loadError')}</p>
             ) : (
               <>
-                <ReceiptsArchiveButton
-                  shopId={shopId!}
-                  timeZone={shop?.timezone ?? 'Europe/Berlin'}
-                  callerRole={shop?.callerRole}
-                />
                 <Section
                   dot="bg-[#8a7f77]"
                   title={plainTitle ? dayTitle : t('orders.dayPicker.title', { date: dayTitle })}

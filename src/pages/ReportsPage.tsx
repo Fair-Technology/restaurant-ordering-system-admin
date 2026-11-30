@@ -9,6 +9,7 @@ import { shopLandingPath } from '../features/auth/redirects';
 import { buildReportCsv, rateText, reportFileName } from '../features/reports/reportCsv';
 import { isValidRange, rangeFor, REPORT_PRESETS, todayIn, type ReportPreset } from '../features/reports/reportRange';
 import { MyButton } from '../components/ui/MyButton';
+import { ReceiptsButton } from '../components/reports/ReceiptsButton';
 import { Chip, EmptyNote, PageHeader, Row, Section, Toolbar } from '../components/layout/Page';
 import { SetupChecklistCard } from '../components/shop/SetupChecklistCard';
 import { canGoOnline, shopLiveState } from '../features/shops/shopStatus';
@@ -168,18 +169,24 @@ export function ReportsPage() {
       <PageHeader
         title={t('reports.title')}
         actions={
-          !failed &&
-          shown && (
-            <MyButton
-              variant="secondary"
-              onClick={() => download(shown)}
-              disabled={!!rangeMessage}
-              className="gap-2"
-            >
-              <Download size={16} aria-hidden="true" />
-              {t('reports.downloadCsv')}
-            </MyButton>
-          )
+          <>
+            <ReceiptsButton
+              shopId={shopId!}
+              timeZone={shop.timezone ?? 'Europe/Berlin'}
+              callerRole={shop.callerRole}
+            />
+            {!failed && shown && (
+              <MyButton
+                variant="secondary"
+                onClick={() => download(shown)}
+                disabled={!!rangeMessage}
+                className="gap-2"
+              >
+                <Download size={16} aria-hidden="true" />
+                {t('reports.downloadCsv')}
+              </MyButton>
+            )}
+          </>
         }
       />
 

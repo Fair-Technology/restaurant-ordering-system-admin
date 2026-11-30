@@ -1,4 +1,4 @@
-import { type ButtonHTMLAttributes } from 'react';
+import { type ButtonHTMLAttributes, type Ref } from 'react';
 import { PendingButton } from './PendingButton';
 
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger';
@@ -9,6 +9,8 @@ interface MyButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   size?: Size;
   /** A request for this button is in flight: renders the shared PendingButton */
   isPending?: boolean;
+  /** React 19 passes `ref` as a plain prop, so it reaches the underlying <button> */
+  ref?: Ref<HTMLButtonElement>;
 }
 
 // Same family as the storefront: pill buttons, near-black primary, warm hairline borders

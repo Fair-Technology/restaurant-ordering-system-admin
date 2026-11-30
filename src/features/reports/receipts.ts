@@ -19,6 +19,14 @@ export function receiptMonthIn(timeZone: string, now: Date): string {
   return `${year}-${month}`;
 }
 
+/** The calendar month before receiptMonthIn's month, same 'YYYY-MM' format. */
+export function previousReceiptMonthIn(timeZone: string, now: Date): string {
+  const [year, month] = receiptMonthIn(timeZone, now).split('-').map(Number);
+  return month === 1
+    ? `${year - 1}-12`
+    : `${year}-${String(month - 1).padStart(2, '0')}`;
+}
+
 export type ReceiptsArchiveErrorKind = 'empty' | 'forbidden' | 'failed';
 
 /** 404 means the month holds no documents; 403 means the caller is not the owner. */
