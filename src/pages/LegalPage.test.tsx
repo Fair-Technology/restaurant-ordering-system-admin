@@ -426,13 +426,66 @@ describe('LegalPage privacy notice agreement', () => {
     expect(screen.queryByRole('button', { name: 'legal.privacyAgreeButton' })).toBeNull();
   });
 
-  it('toggles the generated notice with read/hide', () => {
+  it('shows the generated notice immediately and keeps it after agreeing', () => {
     open();
-    expect(screen.queryByText('Generated heading')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'legal.privacyRead' }));
     expect(screen.getByText('Generated heading')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'legal.privacyHide' }));
-    expect(screen.queryByText('Generated heading')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'legal.privacyRead' })).toBeNull();
+    cleanup();
+    open({
+      privacyNotice: { currentVersion: '3', currentIsDraft: false, accepted: acceptedAt('3') },
+      completeness: { ...ready.completeness, privacyNotice: true },
+    });
+    expect(screen.getByText('legal.privacyAgreedOn')).toBeTruthy();
+    expect(screen.getByText('Generated heading')).toBeTruthy();
+  });
+
+  it('puts the agree controls after the notice text', () => {
+    open();
+    const notice = screen.getByText('Generated heading');
+    const title = screen.getByText('legal.privacyWarningTitle');
+    expect(notice.compareDocumentPosition(title) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+});
+
+describe('LegalPage privacy addition confirm tick', () => {
+  const ready = { completeness: { dpa: true, impressum: true, terms: true, withdrawal: true, privacyNotice: false }, platformIdentityComplete: true };
+  const open = () => renderPage(null, '/shops/s1/legal?section=privacy', { ...ready, privacyAddition: { text: 'Old', revision: 1, updatedAt: '2026-01-01T00:00:00Z' } });
+  const box = () => screen.getByLabelText('legal.privacyAddition') as HTMLTextAreaElement;
+  const save = () => within(document.getElementById('privacy') as HTMLElement).getByRole('button', { name: 'legal.textSave' }) as HTMLButtonElement;
+  const tick = () => screen.queryByLabelText('legal.privacyAdditionConfirm') as HTMLInputElement | null;
+
+  it('shows no tick and keeps Save enabled when untouched', () => {
+    open();
+    expect(tick()).toBeNull();
+    expect(save().disabled).toBe(false);
+  });
+
+  it('requires the tick after typing, then saves', async () => {
+    open();
+    fireEvent.change(box(), { target: { value: 'CCTV in the shop' } });
+    expect(tick()).toBeTruthy();
+    expect(save().disabled).toBe(true);
+    fireEvent.click(tick() as HTMLInputElement);
+    expect(save().disabled).toBe(false);
+    fireEvent.click(save());
+    await waitFor(() => expect(legalState.trigger).toHaveBeenCalledWith({ shopId: 's1', body: { privacyAddition: 'CCTV in the shop' } }));
+  });
+
+  it('unticks again after a further edit', () => {
+    open();
+    fireEvent.change(box(), { target: { value: 'One' } });
+    fireEvent.click(tick() as HTMLInputElement);
+    expect(tick()?.checked).toBe(true);
+    fireEvent.change(box(), { target: { value: 'One two' } });
+    expect(tick()?.checked).toBe(false);
+    expect(save().disabled).toBe(true);
+  });
+
+  it('does not require the tick when the box is cleared', () => {
+    open();
+    fireEvent.change(box(), { target: { value: '' } });
+    expect(tick()).toBeNull();
+    expect(save().disabled).toBe(false);
   });
 });
 
