@@ -82,6 +82,8 @@ export type IntakeOrder = Omit<
   refunds: Array<{
     amountCents: number;
     reason: string;
+    // Absent on a backend from before reasonCode; the staff-chosen cancel code, if any
+    reasonCode?: RejectReason | null;
     at: string;
     lines: OrderRefundLine[];
     // Absent on a backend from before refund reversals

@@ -19,6 +19,7 @@ import {
   canCancelOrder,
   canRefund,
   chargedCents,
+  refundReasonLabel,
 } from "../../features/orders/refunds";
 import { downloadBase64File } from "../../features/files/downloadBase64";
 import { useToast } from "../../contexts/ToastContext";
@@ -475,7 +476,7 @@ export function OrderDetail({
                 : t("orders.refundLine", {
                     amount: money(refund.amountCents),
                     date: dateTime(refund.at),
-                    reason: refund.reason,
+                    reason: refundReasonLabel(t, refund),
                   })}
             </p>
           ),

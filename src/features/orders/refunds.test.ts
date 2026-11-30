@@ -8,6 +8,7 @@ import {
   itemSelectionCents,
   lastRefundFailed,
   parseAmountToCents,
+  refundReasonLabel,
   refundableCents,
   remainingQuantities,
   selectionToItems,
@@ -180,5 +181,22 @@ describe('canCancelOrder', () => {
 
   it('is false when nothing is left to refund', () => {
     expect(canCancelOrder({ ...base, paymentStatus: 'partially_refunded', refundedCents: 1000 }, perms)).toBe(false);
+  });
+});
+
+describe('refundReasonLabel', () => {
+  const t = (key: string) => `T(${key})`;
+
+  it('translates the reasonCode', () => {
+    expect(refundReasonLabel(t, { reason: 'too_busy', reasonCode: 'too_busy' })).toBe('T(orders.rejectReason.too_busy)');
+  });
+
+  it('translates a legacy code stored directly in reason', () => {
+    expect(refundReasonLabel(t, { reason: 'too_busy', reasonCode: null })).toBe('T(orders.rejectReason.too_busy)');
+    expect(refundReasonLabel(t, { reason: 'closing_soon' })).toBe('T(orders.rejectReason.closing_soon)');
+  });
+
+  it('leaves free text unchanged', () => {
+    expect(refundReasonLabel(t, { reason: 'Customer called to cancel', reasonCode: null })).toBe('Customer called to cancel');
   });
 });
