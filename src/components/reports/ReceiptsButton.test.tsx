@@ -140,6 +140,38 @@ describe('ReceiptsButton', () => {
     expect(document.activeElement).toBe(trigger());
   });
 
+  describe('responsive positioning', () => {
+    const rectWith = (right: number) => {
+      const left = right - 80;
+      return { top: 20, bottom: 40, left, right, width: 80, height: 20, x: left, y: 20, toJSON: () => ({}) };
+    };
+    const place = (innerWidth: number, right: number) => {
+      vi.spyOn(window, 'innerWidth', 'get').mockReturnValue(innerWidth);
+      vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(rectWith(right) as DOMRect);
+      renderButton();
+      open();
+      const dialog = screen.getByRole('dialog');
+      return { left: parseFloat(dialog.style.left), width: parseFloat(dialog.style.width) };
+    };
+    afterEach(() => vi.restoreAllMocks());
+
+    it.each([
+      [320, 300],
+      [375, 355],
+      [414, 394],
+    ])('keeps the panel fully on-screen with 12px margins at %ipx wide', (innerWidth, right) => {
+      const { left, width } = place(innerWidth, right);
+      expect(left).toBeGreaterThanOrEqual(12);
+      expect(left + width).toBeLessThanOrEqual(innerWidth - 12);
+    });
+
+    it('stays anchored under the trigger on a wide desktop viewport', () => {
+      const { left, width } = place(1280, 1260);
+      expect(width).toBe(320);
+      expect(left).toBe(1260 - 320);
+    });
+  });
+
   describe('download', () => {
     const click = async () => {
       await act(async () => {
