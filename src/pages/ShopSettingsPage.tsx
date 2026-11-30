@@ -1088,23 +1088,28 @@ export function ShopSettingsPage() {
           )}
 
           <CompactSettingsRow
-            title={t('shops.coverImage')}
+            title={
+              <span className="inline-flex flex-wrap items-center gap-1.5">
+                {t('shops.coverImage')}
+                {defaultCoverUrl && (
+                  <span className={`!px-1.5 !py-0 text-[10px] ${badgeClass.neutral}`}>{t('shops.coverDefaultLabel')}</span>
+                )}
+              </span>
+            }
             titleColumnClassName="sm:min-w-[200px]"
             rowClassName="sm:flex-wrap"
             description={t('shops.coverImageHelp')}
             leading={
-              <div className="relative w-24">
-                {defaultCoverUrl && (
-                  <span className={`absolute left-1 top-1 z-10 !px-1.5 !py-0 text-[10px] ${badgeClass.neutral}`}>{t('shops.coverDefaultLabel')}</span>
-                )}
+              <div className="relative w-36 sm:w-44" data-testid="cover-preview">
                 {currentCoverUrl || defaultCoverUrl ? (
                   <img
                     src={currentCoverUrl || defaultCoverUrl || undefined}
                     alt={t('shops.coverImage')}
-                    className={`aspect-[3/1] w-full rounded-lg border border-line object-cover ${bannerShown ? '' : 'opacity-40 grayscale'}`}
+                    style={{ aspectRatio: COVER_IMAGE_RULE.aspect }}
+                    className={`w-full rounded-lg border border-line object-cover ${bannerShown ? '' : 'opacity-40 grayscale'}`}
                   />
                 ) : (
-                  <div className="flex aspect-[3/1] w-full items-center justify-center rounded-lg border border-line bg-sand px-1 text-center">
+                  <div style={{ aspectRatio: COVER_IMAGE_RULE.aspect }} className="flex w-full items-center justify-center rounded-lg border border-line bg-sand px-1 text-center">
                     <span className="text-[10px] leading-tight text-muted">{t('shops.coverImagePlaceholder')}</span>
                   </div>
                 )}
