@@ -479,9 +479,11 @@ function InvoiceLegalExtrasCard({ shopId, legal }: { shopId: string; legal: Shop
 
 // ── Free-text documents ────────────────────────────────────────────────────
 
-function TextEditor({ label, saved, max, minLength, onSave, saveLabel, countryCode }: {
+function TextEditor({ label, hint, confirmLabel, saved, max, minLength, onSave, saveLabel, countryCode }: {
   countryCode: string;
   label?: string;
+  hint?: string;
+  confirmLabel?: string;
   saved: LegalTextDto | null;
   max: number;
   minLength?: number;
@@ -493,11 +495,15 @@ function TextEditor({ label, saved, max, minLength, onSave, saveLabel, countryCo
   const [isSaving, setIsSaving] = useState(false);
   const value = draft ?? saved?.text ?? '';
   const trimmedLength = value.trim().length;
+  const [confirmed, setConfirmed] = useState(false);
+  const hasChanged = draft !== null && draft !== (saved?.text ?? '');
+  const needsConfirm = Boolean(confirmLabel) && hasChanged && value.trim().length > 0;
 
   const handleSave = async () => {
     setIsSaving(true);
     try {
       await onSave(value);
+      setConfirmed(false);
     } finally {
       setIsSaving(false);
     }
@@ -507,11 +513,15 @@ function TextEditor({ label, saved, max, minLength, onSave, saveLabel, countryCo
     <div className="space-y-2">
       <MyTextarea
         label={label}
+        hint={hint}
         rows={12}
         className="max-h-[420px] overflow-y-auto"
         maxLength={max}
         value={value}
-        onChange={(e) => setDraft(e.target.value)}
+        onChange={(e) => {
+          setDraft(e.target.value);
+          setConfirmed(false);
+        }}
       />
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted">
         <span>{t('legal.charCount', { count: value.length, max })}</span>
@@ -527,7 +537,13 @@ function TextEditor({ label, saved, max, minLength, onSave, saveLabel, countryCo
           </span>
         )}
       </div>
-      <MyButton type="button" onClick={handleSave} isPending={isSaving}>
+      {needsConfirm && (
+        <label className="flex items-start gap-2 text-sm text-[#4a413b]">
+          <input type="checkbox" className="mt-0.5" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} />
+          {confirmLabel}
+        </label>
+      )}
+      <MyButton type="button" onClick={handleSave} isPending={isSaving} disabled={needsConfirm && !confirmed}>
         {isSaving ? t('legal.saving') : saveLabel}
       </MyButton>
     </div>
@@ -606,10 +622,9 @@ function PrivacyCard({ shopId, slug, legal, lang, countryCode }: { shopId: strin
   const toast = useToast();
   const save = useSaveLegal(shopId);
   const base = import.meta.env.VITE_SHOP_BASE_URL ?? 'https://www.example.com';
-  const [showDoc, setShowDoc] = useState(false);
   const [confirmed, setConfirmed] = useState(false);
   const canGenerate = legal.completeness.impressum && legal.platformIdentityComplete;
-  const { data: doc } = useGetShopPrivacyNoticePreviewQuery({ shopId }, { skip: !showDoc || !canGenerate });
+  const { data: doc } = useGetShopPrivacyNoticePreviewQuery({ shopId }, { skip: !canGenerate });
   const [acceptPrivacyNotice, { isLoading }] = useAcceptPrivacyNoticeMutation();
 
   const { accepted, currentVersion } = legal.privacyNotice;
@@ -634,48 +649,40 @@ function PrivacyCard({ shopId, slug, legal, lang, countryCode }: { shopId: strin
           <p className="text-sm text-[#8a5a00]">{t('legal.privacyUnavailable')}</p>
         ) : !legal.platformIdentityComplete ? (
           <p className="text-sm text-[#8a5a00]">{t('legal.privacyPlatformMissing')}</p>
-        ) : needsAgreement ? (
-          <div className="space-y-3 rounded-xl border border-[#f1dfae] bg-[#fff6e0] p-4">
-            <h3 className="text-sm font-bold text-[#5c3c00]">{t('legal.privacyWarningTitle')}</h3>
-            <p className="text-sm text-[#5c3c00]">{t('legal.privacyWarningBody')}</p>
-            <div>
-              <MyButton
-                type="button"
-                variant="secondary"
-                size="sm"
-                aria-expanded={showDoc}
-                aria-controls="privacy-document"
-                onClick={() => setShowDoc((v) => !v)}
-              >
-                {showDoc ? t('legal.privacyHide') : t('legal.privacyRead')}
-              </MyButton>
-            </div>
-            {showDoc && doc?.available && (
+        ) : (
+          <>
+            {doc?.available && (
               <div id="privacy-document">
                 <DocumentSections sections={doc.sections[lang]} />
               </div>
             )}
-            {legal.callerIsOwner ? (
-              <>
-                <label className="flex items-start gap-2 text-sm text-[#5c3c00]">
-                  <input type="checkbox" className="mt-0.5" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} />
-                  {t('legal.privacyAgreeCheckbox')}
-                </label>
-                <MyButton type="button" isPending={isLoading} disabled={!confirmed} onClick={handleAgree}>
-                  {isLoading ? t('legal.privacyAgreeing') : t('legal.privacyAgreeButton')}
-                </MyButton>
-              </>
+            {needsAgreement ? (
+              <div className="space-y-3 rounded-xl border border-[#f1dfae] bg-[#fff6e0] p-4">
+                <h3 className="text-sm font-bold text-[#5c3c00]">{t('legal.privacyWarningTitle')}</h3>
+                <p className="text-sm text-[#5c3c00]">{t('legal.privacyWarningBody')}</p>
+                {legal.callerIsOwner ? (
+                  <>
+                    <label className="flex items-start gap-2 text-sm text-[#5c3c00]">
+                      <input type="checkbox" className="mt-0.5" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} />
+                      {t('legal.privacyAgreeCheckbox')}
+                    </label>
+                    <MyButton type="button" isPending={isLoading} disabled={!confirmed} onClick={handleAgree}>
+                      {isLoading ? t('legal.privacyAgreeing') : t('legal.privacyAgreeButton')}
+                    </MyButton>
+                  </>
+                ) : (
+                  <p className="text-sm text-[#5c3c00]">{t('legal.privacyOwnerOnly')}</p>
+                )}
+              </div>
             ) : (
-              <p className="text-sm text-[#5c3c00]">{t('legal.privacyOwnerOnly')}</p>
+              <p className="text-sm font-medium text-ink">
+                {t('legal.privacyAgreedOn', {
+                  date: formatShopDate(accepted.acceptedAt, i18n.language, countryCode),
+                  name: accepted.shopNameAtAcceptance,
+                })}
+              </p>
             )}
-          </div>
-        ) : (
-          <p className="text-sm font-medium text-ink">
-            {t('legal.privacyAgreedOn', {
-              date: formatShopDate(accepted.acceptedAt, i18n.language, countryCode),
-              name: accepted.shopNameAtAcceptance,
-            })}
-          </p>
+          </>
         )}
         {canGenerate && (
           <a
@@ -693,6 +700,10 @@ function PrivacyCard({ shopId, slug, legal, lang, countryCode }: { shopId: strin
           saved={legal.privacyAddition}
           max={LEGAL_TEXT_MAX_CHARS.privacyAddition}
           saveLabel={t('legal.textSave')}
+          hint={t('legal.privacyAdditionHint')}
+          confirmLabel={t('legal.privacyAdditionConfirm')}
+          // The confirmation tick is a UI-only gate: updateShopLegal has no "confirmed" concept.
+          // Backend follow-up (additive): optional `privacyAdditionConfirmed?: boolean` in UpdateShopLegalBody.
           onSave={(text) => save({ privacyAddition: text })}
         />
       </div>
