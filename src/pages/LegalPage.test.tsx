@@ -419,6 +419,16 @@ describe('LegalPage privacy notice agreement', () => {
     expect(within(document.getElementById('privacy') as HTMLElement).getByText('legal.complete')).toBeTruthy();
   });
 
+  it('hides the draft badge when the current privacy notice is not a draft', () => {
+    open();
+    expect(within(document.getElementById('privacy') as HTMLElement).queryByText('legal.draftBadge')).toBeNull();
+  });
+
+  it('shows the draft badge when the current privacy notice is a draft', () => {
+    open({ privacyNotice: { currentVersion: '3', currentIsDraft: true, accepted: null } });
+    expect(within(document.getElementById('privacy') as HTMLElement).getByText('legal.draftBadge')).toBeTruthy();
+  });
+
   it('shows a read-only message to non-owners', () => {
     open({ callerIsOwner: false });
     expect(screen.getByText('legal.privacyOwnerOnly')).toBeTruthy();
