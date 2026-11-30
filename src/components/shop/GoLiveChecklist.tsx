@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Check } from 'lucide-react';
+import { Check, X } from 'lucide-react';
 import type { GetGoLiveStatusApiResponse, GetShopResultDto } from '../../services/api';
 import { goLiveFixLink } from '../../features/shops/goLiveFixLink';
 import { GO_LIVE_FALLBACK_GROUP, groupGoLiveCriteria } from '../../features/shops/goLiveGroups';
@@ -82,7 +82,13 @@ export function GoLiveChecklist({ shopId, status, onNavigate, stripe }: Props) {
                       <Check size={12} strokeWidth={3} aria-hidden="true" />
                     </span>
                   ) : (
-                    <span className="h-5 w-5 shrink-0 rounded-full border-2 border-gray-300" aria-hidden="true" />
+                    <span
+                      role="img"
+                      aria-label={t('shops.goLive.missing')}
+                      className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-red-500 text-white"
+                    >
+                      <X size={12} strokeWidth={3} aria-hidden="true" />
+                    </span>
                   )}
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-medium text-gray-900">{title}</p>

@@ -55,6 +55,7 @@ describe('GoLiveChecklist', () => {
     expect(screen.getByText('Future thing to do')).toBeTruthy();
     expect(within(sections[0]).getByRole('heading', { level: 3 })).toBeTruthy();
     expect(screen.getAllByText(en.shops.goLive.done).length).toBe(1);
+    expect(screen.getAllByLabelText(en.shops.goLive.missing).length).toBe(2);
   });
 
   it('has_products Set up link opens the add-dish form when the shop has no dishes', () => {
