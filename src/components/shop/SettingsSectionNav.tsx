@@ -49,12 +49,12 @@ export function SettingsSectionNav<K extends string>({ label, sections, activeKe
                   onClick={() => onSelect(s.key)}
                   className={`flex min-h-11 w-full flex-col justify-center rounded-full border px-4 text-left whitespace-nowrap transition-colors md:min-h-[38px] md:rounded-xl md:px-3 md:py-1 md:whitespace-normal ${FOCUS} ${
                     active
-                      ? 'border-ink bg-ink text-white focus-visible:outline-white'
+                      ? 'border-ink bg-ink text-white focus-visible:outline-white md:border-transparent md:bg-sand md:text-ink md:focus-visible:outline-ink'
                       : 'border-[#e3d9ce] bg-white text-ink focus-visible:outline-ink hover:bg-sand md:border-transparent md:bg-transparent md:hover:bg-cream'
                   }`}
                 >
                   <span className="flex items-center gap-1.5">
-                    <span className={`text-sm ${active ? 'font-bold' : 'font-medium'} ${s.danger ? (active ? 'text-white' : 'text-[#b42318]') : ''}`}>
+                    <span className={`text-sm ${active ? 'font-bold' : 'font-medium'} ${s.danger ? (active ? 'text-white md:text-[#b42318]' :'text-[#b42318]') : ''}`}>
                       {s.title}
                     </span>
                     {s.needsAction && (
