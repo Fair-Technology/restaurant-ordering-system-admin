@@ -19,21 +19,21 @@ interface Props<K extends string> {
   onSelect: (key: K) => void;
 }
 
-const FOCUS = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink';
+const FOCUS = 'focus-visible:outline-2 focus-visible:outline-offset-2';
 
 /** Section picker for the settings page: a vertical list from `md`, a scrolling chip row below. */
 export function SettingsSectionNav<K extends string>({ label, sections, activeKey, onSelect }: Props<K>) {
   const { t } = useTranslation();
   return (
     <nav aria-label={label} className="mb-4 md:mb-0 md:w-[232px] md:flex-shrink-0">
-      <ul className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 md:mx-0 md:flex-col md:gap-0.5 md:overflow-visible md:px-0 md:pb-0">
+      <ul className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 md:mx-0 md:flex-col md:gap-0.5 md:overflow-visible md:rounded-2xl md:border md:border-line md:bg-white md:p-2 md:shadow-sm">
         {sections.map((s, i) => {
           const active = s.key === activeKey;
           const groupStart = s.group !== undefined && s.group !== sections[i - 1]?.group;
           return (
             <Fragment key={s.key}>
               {groupStart && i > 0 && (
-                <li role="presentation" data-testid="section-nav-divider" aria-hidden="true" className="w-px flex-shrink-0 self-stretch bg-[#e3d9ce] md:hidden" />
+                <li role="presentation" data-testid="section-nav-divider" aria-hidden="true" className="w-px flex-shrink-0 self-stretch bg-[#e3d9ce] md:my-1 md:h-px md:w-auto md:flex-shrink md:self-auto" />
               )}
               {groupStart && (
                 <li role="presentation" className="hidden md:block">
@@ -49,12 +49,12 @@ export function SettingsSectionNav<K extends string>({ label, sections, activeKe
                   onClick={() => onSelect(s.key)}
                   className={`flex min-h-11 w-full flex-col justify-center rounded-full border px-4 text-left whitespace-nowrap transition-colors md:min-h-[52px] md:rounded-xl md:px-3 md:py-2 md:whitespace-normal ${FOCUS} ${
                     active
-                      ? 'border-ink bg-ink text-white md:border-line md:bg-white md:text-ink md:shadow-[inset_3px_0_0_#1f1a17]'
-                      : 'border-[#e3d9ce] bg-white text-ink hover:bg-sand md:border-transparent md:bg-transparent md:hover:bg-cream'
+                      ? 'border-ink bg-ink text-white focus-visible:outline-white'
+                      : 'border-[#e3d9ce] bg-white text-ink focus-visible:outline-ink hover:bg-sand md:border-transparent md:bg-transparent md:hover:bg-cream'
                   }`}
                 >
                   <span className="flex items-center gap-1.5">
-                    <span className={`text-sm ${active ? 'font-bold' : 'font-medium'} ${s.danger ? (active ? 'text-white md:text-[#b42318]' : 'text-[#b42318]') : ''}`}>
+                    <span className={`text-sm ${active ? 'font-bold' : 'font-medium'} ${s.danger ? (active ? 'text-white' : 'text-[#b42318]') : ''}`}>
                       {s.title}
                     </span>
                     {s.needsAction && (
@@ -67,7 +67,7 @@ export function SettingsSectionNav<K extends string>({ label, sections, activeKe
                       </span>
                     )}
                   </span>
-                  {s.status && <span className="hidden truncate text-[13px] text-muted md:block">{s.status}</span>}
+                  {s.status && <span className="sr-only">{s.status}</span>}
                 </button>
               </li>
             </Fragment>

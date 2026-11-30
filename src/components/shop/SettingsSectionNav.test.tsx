@@ -51,3 +51,35 @@ describe('SettingsSectionNav needsAction badge', () => {
     expect(within(c).queryByRole('img')).toBeNull();
   });
 });
+
+describe('SettingsSectionNav desktop panel styling', () => {
+  it('keeps status text in the DOM for screen readers, visually hidden', () => {
+    renderNav([{ key: 'a', title: 'A', status: 'Some status' }]);
+    const status = screen.getByText('Some status');
+    expect(status.className).toContain('sr-only');
+    expect(within(nav()).getByRole('button').contains(status)).toBe(true);
+  });
+
+  it('gives the active item the dark classes and the inactive one not', () => {
+    renderNav([{ key: 'a', title: 'A' }, { key: 'b', title: 'B' }]);
+    const [a, b] = within(nav()).getAllByRole('button');
+    expect(a.className).toContain('bg-ink');
+    expect(a.className).toContain('text-white');
+    expect(a.className).toContain('focus-visible:outline-white');
+    expect(b.className).not.toContain('bg-ink');
+    expect(b.className).not.toContain('text-white');
+    expect(b.className).toContain('focus-visible:outline-ink');
+  });
+
+  it('uses plain white text for an active danger item, red when inactive', () => {
+    const { unmount } = renderNav([{ key: 'a', title: 'Danger', danger: true }]);
+    const active = screen.getByText('Danger');
+    expect(active.className).toContain('text-white');
+    expect(active.className).not.toContain('text-[#b42318]');
+    unmount();
+    render(<SettingsSectionNav label="nav" sections={[{ key: 'a', title: 'Danger', danger: true }]} activeKey="other" onSelect={() => {}} />);
+    const inactive = screen.getByText('Danger');
+    expect(inactive.className).toContain('text-[#b42318]');
+    expect(inactive.className).not.toContain('text-white');
+  });
+});
