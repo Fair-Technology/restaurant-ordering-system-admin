@@ -291,7 +291,7 @@ export function CreateShopModal({ onClose }: { onClose: () => void }) {
                       onChange={(e) => setPtTicked(e.target.checked)}
                     />
                     <span>
-                      {t('shops.platformTermsCheckbox', { version: platformTerms.version })}{' '}
+                      {t('shops.platformTermsCheckbox', { version: platformTerms.versionLabel })}{' '}
                       <button
                         type="button"
                         className="underline font-medium"
