@@ -322,6 +322,7 @@
       "doneOf": "{{done}} von {{total}} erledigt",
       "groupCount": "{{done}} von {{total}}",
       "done": "Erledigt",
+      "missing": "Fehlt",
       "setup": "Einrichten",
       "setupAria": "{{title}} – einrichten",
       "stripeContinue": "Fortsetzen",

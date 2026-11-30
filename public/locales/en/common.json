@@ -322,6 +322,7 @@
       "doneOf": "{{done}} of {{total}} done",
       "groupCount": "{{done}} of {{total}}",
       "done": "Done",
+      "missing": "Missing",
       "setup": "Set up",
       "setupAria": "{{title}} — set up",
       "stripeContinue": "Continue",
