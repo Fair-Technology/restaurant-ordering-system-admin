@@ -3624,6 +3624,8 @@ export type ShopSummaryDto = {
     requestedSlug: string;
     requestedBy: string;
     requestedAt: string;
+    requestedByLabel?: string;
+    requestedByDeleted?: boolean;
   } | null;
   pendingAddressChange: {
     requestedAddress: {
@@ -3635,6 +3637,8 @@ export type ShopSummaryDto = {
     };
     requestedBy: string;
     requestedAt: string;
+    requestedByLabel?: string;
+    requestedByDeleted?: boolean;
   } | null;
   createdAt: string;
   updatedAt: string;
@@ -3830,6 +3834,8 @@ export type RequestShopAddressChangeResultDto = {
     };
     requestedBy: string;
     requestedAt: string;
+    requestedByLabel?: string;
+    requestedByDeleted?: boolean;
   } | null;
 };
 export type ApproveShopAddressChangeResultDto = {
