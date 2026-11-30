@@ -331,6 +331,11 @@
       "openCount_one": "{{count}} Punkt noch offen",
       "openCount_other": "{{count}} Punkte noch offen",
       "openCountZero": "Keine Punkte offen",
+      "leadOnline": "Alles erledigt. Ihr Shop ist online.",
+      "leadOnlinePaused": "Alles erledigt. Ihr Shop ist online, Bestellungen sind pausiert.",
+      "leadOnlineOpen": "Ihr Shop bleibt online, während diese Punkte offen sind. Sie werden für die nächste Online-Schaltung benötigt.",
+      "openStaysOnline_one": "{{count}} Punkt wird für die nächste Online-Schaltung benötigt.",
+      "openStaysOnline_other": "{{count}} Punkte werden für die nächste Online-Schaltung benötigt.",
       "error": "Der Shop konnte nicht online geschaltet werden. Bitte versuchen Sie es erneut.",
       "groups": {
         "payments": "Zahlungen",
