@@ -1817,6 +1817,7 @@
     "ownerOnly": "Nur der Inhaber kann Daten exportieren oder Löschanfragen bearbeiten.",
     "subtitle": "Was Kunden über Ihr Unternehmen sehen und was vor dem Livegang vorliegen muss.",
     "navLabel": "Rechtliche Abschnitte",
+    "platformFallbackName": "die Plattform",
     "sections": {
       "dpa": "AV-Vertrag",
       "platformTerms": "Allgemeine Geschäftsbedingungen der Plattform",
@@ -1826,6 +1827,11 @@
       "privacy": "Datenschutzerklärung",
       "invoiceExtras": "Rechnungsdaten",
       "data": "Ihre Daten"
+    },
+    "groups": {
+      "platform": "Zwischen Ihnen und {{platformName}}",
+      "customerFacing": "Für Ihre Kunden sichtbar",
+      "other": "Sonstiges"
     },
     "status": {
       "dpaAccepted": "Akzeptiert am {{date}}, Version {{version}}",

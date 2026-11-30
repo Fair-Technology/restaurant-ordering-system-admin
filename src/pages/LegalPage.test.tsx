@@ -6,10 +6,11 @@ import { LegalPage } from './LegalPage';
 import { badgeClass } from '../components/layout/pageStyles';
 
 const langState = vi.hoisted(() => ({ current: 'en' }));
+const platformState = vi.hoisted(() => ({ data: undefined as undefined | { platformName: string; subProcessors: unknown[] } }));
 
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
-    t: (key: string, o?: Record<string, unknown>) => (o && 'fields' in o ? `${key}|${o.fields}` : o && 'email' in o ? `${key}|${o.email}` : o && 'count' in o && !('total' in o) ? `${key}|${o.count}` : o && 'total' in o ? `${key}|${o.count}/${o.total}` : key),
+    t: (key: string, o?: Record<string, unknown>) => (o && 'platformName' in o ? `${key}|${o.platformName}` : o && 'fields' in o ? `${key}|${o.fields}` : o && 'email' in o ? `${key}|${o.email}` : o && 'count' in o && !('total' in o) ? `${key}|${o.count}` : o && 'total' in o ? `${key}|${o.count}/${o.total}` : key),
     i18n: { language: langState.current },
   }),
 }));
@@ -56,7 +57,7 @@ vi.mock('../services/legalApi', async () => {
     useGetShopPrivacyNoticePreviewQuery: (_a: unknown, o?: { skip?: boolean }) => ({ data: o?.skip ? undefined : legalState.preview }),
     useEraseCustomerMutation: () => [legalState.erase, { isLoading: false }],
     useGetDpaDocumentQuery: () => ({ data: undefined, isFetching: false }),
-    useGetPlatformLegalQuery: () => ({ data: undefined }),
+    useGetPlatformLegalQuery: () => ({ data: platformState.data }),
     useLazyGetShopDataExportQuery: () => [vi.fn(), { isFetching: false }],
   };
 });
@@ -225,6 +226,25 @@ describe('LegalPage shell', () => {
     expect(nav.textContent).toContain('legal.status.dpaNotAccepted');
     expect(nav.textContent).toContain('legal.status.missing');
     expect(nav.textContent).toContain('legal.status.privacyNeedsAttention');
+  });
+
+  it('shows the three group headings once each, in order, and not as buttons', () => {
+    renderPage(EMPTY, '/shops/s1/legal');
+    const nav = screen.getByRole('navigation', { name: 'legal.navLabel' });
+    const headings = within(nav).getAllByRole('heading').map((h) => h.textContent);
+    expect(headings).toEqual(['legal.groups.platform|legal.platformFallbackName', 'legal.groups.customerFacing', 'legal.groups.other']);
+    expect(within(nav).queryAllByRole('button')).toHaveLength(8);
+  });
+
+  it('uses the real platform name in the first group heading', () => {
+    platformState.data = { platformName: 'Acme Platform', subProcessors: [] };
+    try {
+      renderPage(EMPTY, '/shops/s1/legal');
+      const nav = screen.getByRole('navigation', { name: 'legal.navLabel' });
+      expect(within(nav).getAllByRole('heading')[0].textContent).toBe('legal.groups.platform|Acme Platform');
+    } finally {
+      platformState.data = undefined;
+    }
   });
 
   it('nav status lines for complete states', () => {

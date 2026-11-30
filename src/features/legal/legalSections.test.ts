@@ -76,6 +76,23 @@ describe('buildLegalSections', () => {
     expect(s[7].status).toBeUndefined();
     expect(s.slice(0, 6).every((x) => !x.danger)).toBe(true);
   });
+  it('attaches the right group label to each item', () => {
+    const g = Object.fromEntries(build(legal()).map((x) => [x.key, x.group]));
+    const P = 'legal.groups.platform|platformName=legal.platformFallbackName';
+    expect(g).toEqual({
+      dpa: P, platformTerms: P,
+      impressum: 'legal.groups.customerFacing', terms: 'legal.groups.customerFacing',
+      withdrawal: 'legal.groups.customerFacing', privacy: 'legal.groups.customerFacing',
+      invoiceExtras: 'legal.groups.other', data: 'legal.groups.other',
+    });
+  });
+  it('interpolates the platform name, falling back when omitted or blank', () => {
+    const grp = (platformName?: string) => buildLegalSections({ legal: legal(), t, lang: 'en', countryCode: 'DE', platformName })[0].group;
+    expect(grp('Acme')).toBe('legal.groups.platform|platformName=Acme');
+    expect(grp('  Acme  ')).toBe('legal.groups.platform|platformName=Acme');
+    expect(grp(undefined)).toBe('legal.groups.platform|platformName=legal.platformFallbackName');
+    expect(grp('   ')).toBe('legal.groups.platform|platformName=legal.platformFallbackName');
+  });
   it('impressum, terms, withdrawal, privacy: incomplete', () => {
     const l = legal({ missingImpressumFields: ['city', 'phone'] as never });
     expect(status(l, 'impressum')).toBe('legal.status.impressumMissing|count=2');
