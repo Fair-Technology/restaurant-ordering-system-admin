@@ -75,6 +75,8 @@ export interface PlatformTermsDocument {
   text: Record<LegalLanguage, string>;
   publishedAt: string;
   publishedBy: string;
+  publishedByLabel: string;
+  versionLabel: string;
 }
 
 export interface LegalTextDto {
@@ -92,7 +94,7 @@ export interface ShopLegalSettingsDto {
   completeness: { dpa: boolean; impressum: boolean; terms: boolean; withdrawal: boolean; privacyNotice: boolean; platformTermsAccepted: boolean };
   dpa: { currentVersion: string; currentIsDraft: boolean; accepted: DpaAcceptance | null };
   privacyNotice: { currentVersion: string; currentIsDraft: boolean; accepted: PrivacyNoticeAcceptance | null };
-  platformTerms: { currentVersion: string | null; accepted: PlatformTermsAcceptance | null };
+  platformTerms: { currentVersion: string | null; currentVersionLabel: string | null; accepted: PlatformTermsAcceptance | null };
   platformIdentityComplete: boolean;
   callerIsOwner: boolean;
   taxNumber: string;

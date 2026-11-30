@@ -20,7 +20,7 @@ function legal(over: Partial<ShopLegalSettingsDto> = {}, completeness: Partial<S
     completeness: { dpa: false, impressum: false, terms: false, withdrawal: false, privacyNotice: false, platformTermsAccepted: true, ...completeness },
     dpa: { currentVersion: '2', currentIsDraft: false, accepted: null },
     privacyNotice: { currentVersion: '1', currentIsDraft: false, accepted: null },
-    platformTerms: { currentVersion: null, accepted: null },
+    platformTerms: { currentVersion: null, currentVersionLabel: null, accepted: null },
     platformIdentityComplete: false, callerIsOwner: true, taxNumber: '', invoiceLegalExtras: null,
     ...over,
   } as unknown as ShopLegalSettingsDto;
@@ -153,9 +153,9 @@ describe('needsAction', () => {
     expect(Object.values(flags(l)).some(Boolean)).toBe(false);
   });
   it('flags a new DPA / platform terms version, and unaccepted published platform terms', () => {
-    const l = legal({ dpa: { currentVersion: '3', currentIsDraft: false, accepted: acc('2') }, platformTerms: { currentVersion: 'T1', accepted: null } } as never);
+    const l = legal({ dpa: { currentVersion: '3', currentIsDraft: false, accepted: acc('2') }, platformTerms: { currentVersion: 'T1', currentVersionLabel: 'Version 1', accepted: null } } as never);
     expect(flags(l)).toMatchObject({ dpa: true, platformTerms: true });
-    const ok = legal({ platformTerms: { currentVersion: 'T1', accepted: acc('T1') } } as never);
+    const ok = legal({ platformTerms: { currentVersion: 'T1', currentVersionLabel: 'Version 1', accepted: acc('T1') } } as never);
     expect(flags(ok).platformTerms).toBe(false);
   });
 });
@@ -167,9 +167,12 @@ describe('platform terms', () => {
     expect(parseLegalSection('platformTerms')).toBe('platformTerms');
   });
   it('status lines', () => {
-    expect(platformTermsStatusLine({ currentVersion: null, accepted: null }, t, 'en', 'DE')).toBe('legal.platformTermsNone');
-    expect(platformTermsStatusLine({ currentVersion: 'T1', accepted: null }, t, 'en', 'DE', 'short')).toBe('legal.status.platformTermsNotAccepted');
-    expect(platformTermsStatusLine({ currentVersion: 'T1', accepted: acc('T1') }, t, 'en', 'DE', 'short')).toBe('legal.status.platformTermsAccepted|version=T1');
-    expect(platformTermsStatusLine({ currentVersion: 'T2', accepted: acc('T1') }, t, 'en', 'DE')).toBe('legal.platformTermsNewVersion|version=T2');
+    expect(platformTermsStatusLine({ currentVersion: null, currentVersionLabel: null, accepted: null }, t, 'en', 'DE')).toBe('legal.platformTermsNone');
+    expect(platformTermsStatusLine({ currentVersion: 'T1', currentVersionLabel: 'Version 1', accepted: null }, t, 'en', 'DE', 'short')).toBe('legal.status.platformTermsNotAccepted');
+    expect(platformTermsStatusLine({ currentVersion: 'T1', currentVersionLabel: 'Version 1', accepted: acc('T1') }, t, 'en', 'DE', 'short')).toBe('legal.status.platformTermsAccepted|version=Version 1');
+    expect(platformTermsStatusLine({ currentVersion: 'T2', currentVersionLabel: 'Version 2', accepted: acc('T1') }, t, 'en', 'DE')).toBe('legal.platformTermsNewVersion|version=Version 2');
+    // Falls back to the raw id when the label is missing.
+    expect(platformTermsStatusLine({ currentVersion: 'T2', currentVersionLabel: null, accepted: acc('T1') }, t, 'en', 'DE')).toBe('legal.platformTermsNewVersion|version=T2');
+    expect(platformTermsStatusLine({ currentVersion: 'T1', currentVersionLabel: null, accepted: acc('T1') }, t, 'en', 'DE', 'short')).toBe('legal.status.platformTermsAccepted|version=T1');
   });
 });

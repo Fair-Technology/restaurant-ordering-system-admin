@@ -40,17 +40,18 @@ export function platformTermsStatusLine(
   countryCode: string,
   form: 'long' | 'short' = 'long',
 ): string {
-  const { accepted, currentVersion } = pt;
+  const { accepted, currentVersion, currentVersionLabel } = pt;
+  const versionText = currentVersionLabel ?? currentVersion;
   const short = form === 'short';
   if (currentVersion === null) return t(short ? 'legal.status.platformTermsNone' : 'legal.platformTermsNone');
   if (!accepted) return t(short ? 'legal.status.platformTermsNotAccepted' : 'legal.platformTermsNotAccepted');
   if (accepted.version === currentVersion) {
     return t(short ? 'legal.status.platformTermsAccepted' : 'legal.platformTermsAcceptedOn', {
-      version: accepted.version,
+      version: versionText,
       date: formatShopDate(accepted.acceptedAt, lang, countryCode),
     });
   }
-  return t(short ? 'legal.status.platformTermsNewVersion' : 'legal.platformTermsNewVersion', { version: currentVersion });
+  return t(short ? 'legal.status.platformTermsNewVersion' : 'legal.platformTermsNewVersion', { version: versionText });
 }
 
 /** The privacy-notice agreement state as a sentence (`long`) or a short nav line. */
