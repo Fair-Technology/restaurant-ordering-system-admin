@@ -85,11 +85,11 @@ function downloadFile(name: string, content: string, mime: string) {
   URL.revokeObjectURL(url);
 }
 
-function StatusBadge({ complete }: { complete: boolean }) {
+function StatusBadge({ complete, label }: { complete: boolean; label?: string }) {
   const { t } = useTranslation();
   return (
     <span className={complete ? badgeClass.good : badgeClass.warn}>
-      {complete ? t('legal.complete') : t('legal.incomplete')}
+      {label ?? (complete ? t('legal.complete') : t('legal.incomplete'))}
     </span>
   );
 }
@@ -626,7 +626,7 @@ function PrivacyCard({ shopId, slug, legal, lang, countryCode }: { shopId: strin
   };
 
   return (
-    <Section id="privacy" title={t('legal.privacyTitle')} hint={<StatusBadge complete={legal.completeness.privacyNotice} />} padded>
+    <Section id="privacy" title={t('legal.privacyTitle')} hint={<StatusBadge complete={legal.completeness.privacyNotice} label={canGenerate && needsAgreement ? t('legal.status.privacyNotAccepted') : undefined} />} padded>
       <div className="space-y-4">
         <p className="text-sm text-muted">{t('legal.privacyHelp')}</p>
         <DraftBadge />
