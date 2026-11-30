@@ -3,11 +3,11 @@ import type { SectionNavItem } from '../../components/shop/SettingsSectionNav';
 import type { LegalLanguage, ShopLegalSettingsDto } from '../../services/legalApi';
 import { formatShopDate } from '../../utils/locale';
 
-export const LEGAL_SECTION_KEYS = ['dpa', 'impressum', 'terms', 'withdrawal', 'privacy', 'invoiceExtras', 'data'] as const;
+export const LEGAL_SECTION_KEYS = ['dpa', 'platformTerms', 'impressum', 'terms', 'withdrawal', 'privacy', 'invoiceExtras', 'data'] as const;
 export type LegalSectionKey = (typeof LEGAL_SECTION_KEYS)[number];
 export type LegalSectionItem = SectionNavItem<LegalSectionKey>;
 
-const REQUIRED_KEYS = ['dpa', 'impressum', 'terms', 'withdrawal', 'privacy'] as const;
+const REQUIRED_KEYS = ['dpa', 'platformTerms', 'impressum', 'terms', 'withdrawal', 'privacy'] as const;
 
 /** The section named in `?section=`; anything missing or unknown falls back to the first. */
 export function parseLegalSection(raw: string | null): LegalSectionKey {
@@ -32,6 +32,27 @@ export function dpaStatusLine(
     });
   }
   return t(form === 'short' ? `${p}dpaNewVersion` : 'legal.dpaNewVersion', { version: currentVersion });
+}
+
+/** The platform-terms state as a sentence (`long`) or a short nav line. Nothing published → "nothing published". */
+export function platformTermsStatusLine(
+  pt: ShopLegalSettingsDto['platformTerms'],
+  t: TFunction,
+  lang: string,
+  countryCode: string,
+  form: 'long' | 'short' = 'long',
+): string {
+  const { accepted, currentVersion } = pt;
+  const short = form === 'short';
+  if (currentVersion === null) return t(short ? 'legal.status.platformTermsNone' : 'legal.platformTermsNone');
+  if (!accepted) return t(short ? 'legal.status.platformTermsNotAccepted' : 'legal.platformTermsNotAccepted');
+  if (accepted.version === currentVersion) {
+    return t(short ? 'legal.status.platformTermsAccepted' : 'legal.platformTermsAcceptedOn', {
+      version: accepted.version,
+      date: formatShopDate(accepted.acceptedAt, lang, countryCode),
+    });
+  }
+  return t(short ? 'legal.status.platformTermsNewVersion' : 'legal.platformTermsNewVersion', { version: currentVersion });
 }
 
 /** The privacy-notice agreement state as a sentence (`long`) or a short nav line. */
@@ -65,6 +86,11 @@ export function buildLegalSections(opts: {
   const done = t('legal.complete');
   return [
     { key: 'dpa', title: t('legal.sections.dpa'), status: dpaStatusLine(legal.dpa, t, lang, countryCode, 'short') },
+    {
+      key: 'platformTerms',
+      title: t('legal.sections.platformTerms'),
+      status: platformTermsStatusLine(legal.platformTerms, t, lang, countryCode, 'short'),
+    },
     {
       key: 'impressum',
       title: t('legal.sections.impressum'),
@@ -100,13 +126,15 @@ export function buildLegalGoLiveSummary(
 ): LegalGoLiveSummaryData {
   const c = legal.completeness;
   const complete: Record<(typeof REQUIRED_KEYS)[number], boolean> = {
-    dpa: c.dpa, impressum: c.impressum, terms: c.terms, withdrawal: c.withdrawal, privacy: c.privacyNotice,
+    dpa: c.dpa, platformTerms: c.platformTermsAccepted, impressum: c.impressum, terms: c.terms, withdrawal: c.withdrawal, privacy: c.privacyNotice,
   };
   const missing: LegalGoLiveMissingItem[] = [];
-  for (const key of REQUIRED_KEYS) {
+  // Nothing published → the platform terms are not an item at all (keeps "N of 5" for restaurants).
+  const required = REQUIRED_KEYS.filter((k) => k !== 'platformTerms' || legal.platformTerms.currentVersion !== null);
+  for (const key of required) {
     if (complete[key]) continue;
     const s = sections.find((x) => x.key === key);
     if (s) missing.push({ key, label: s.status ? `${s.title}: ${s.status}` : s.title });
   }
-  return { completeCount: REQUIRED_KEYS.length - missing.length, total: REQUIRED_KEYS.length, missing };
+  return { completeCount: required.length - missing.length, total: required.length, missing };
 }

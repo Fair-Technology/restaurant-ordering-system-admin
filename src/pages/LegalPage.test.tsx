@@ -34,6 +34,8 @@ const legalState = vi.hoisted(() => ({
   erase: undefined as unknown as ReturnType<typeof vi.fn>,
   acceptPrivacy: undefined as unknown as ReturnType<typeof vi.fn>,
   preview: undefined as unknown,
+  acceptTerms: undefined as unknown as ReturnType<typeof vi.fn>,
+  termsDoc: undefined as unknown,
 }));
 
 vi.mock('../contexts/ToastContext', () => ({
@@ -47,6 +49,8 @@ vi.mock('../services/legalApi', async () => {
     useGetShopLegalQuery: () => ({ data: legalState.current, isError: false }),
     useUpdateShopLegalMutation: () => [legalState.trigger, { isLoading: false }],
     useAcceptDpaMutation: idleMutation,
+    useAcceptPlatformTermsMutation: () => [legalState.acceptTerms, { isLoading: false }],
+    useGetPlatformTermsDocumentQuery: (_a: unknown, o?: { skip?: boolean }) => ({ data: o?.skip ? undefined : legalState.termsDoc }),
     useAcceptPrivacyNoticeMutation: () => [legalState.acceptPrivacy, { isLoading: false }],
     useGetShopPrivacyNoticePreviewQuery: (_a: unknown, o?: { skip?: boolean }) => ({ data: o?.skip ? undefined : legalState.preview }),
     useEraseCustomerMutation: () => [legalState.erase, { isLoading: false }],
@@ -71,7 +75,8 @@ function legalFixture(invoiceLegalExtras: Extras | null, over: Record<string, un
     withdrawal: null,
     privacyAddition: null,
     missingImpressumFields: [],
-    completeness: { dpa: false, impressum: false, terms: false, withdrawal: false, privacyNotice: false },
+    completeness: { dpa: false, impressum: false, terms: false, withdrawal: false, privacyNotice: false, platformTermsAccepted: true },
+    platformTerms: { currentVersion: null, accepted: null },
     dpa: { currentVersion: '1', currentIsDraft: false, accepted: null },
     privacyNotice: { currentVersion: '3', currentIsDraft: false, accepted: null },
     platformIdentityComplete: false,
@@ -98,6 +103,8 @@ beforeEach(() => {
     templateVersion: '3', isDraft: false, available: true,
     sections: { de: [{ heading: 'Überschrift', paragraphs: ['Absatz'] }], en: [{ heading: 'Generated heading', paragraphs: ['Generated paragraph'] }] },
   };
+  legalState.acceptTerms = vi.fn(() => ({ unwrap: () => Promise.resolve({}) }));
+  legalState.termsDoc = { version: 'T2', text: { en: 'Platform terms body', de: 'AGB Text' }, publishedAt: '', publishedBy: '' };
   legalState.erase = vi.fn(() => ({ unwrap: () => Promise.resolve({ anonymisedOrderCount: 2 }) }));
 });
 
@@ -409,5 +416,61 @@ describe('LegalPage privacy notice agreement', () => {
     expect(screen.getByText('Generated heading')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'legal.privacyHide' }));
     expect(screen.queryByText('Generated heading')).toBeNull();
+  });
+});
+
+describe('LegalPage platform terms card', () => {
+  const url = '/shops/s1/legal?section=platformTerms';
+  const heading = () => screen.queryByRole('heading', { name: 'legal.platformTermsTitle' });
+
+  it('shows only "nothing published" and no controls when nothing is published', () => {
+    renderPage(null, url);
+    expect(heading()).toBeTruthy();
+    expect(screen.getByText('legal.platformTermsNone')).toBeTruthy();
+    expect(screen.queryByRole('checkbox')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'legal.platformTermsRead' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'legal.platformTermsAccept' })).toBeNull();
+  });
+
+  it('does not count platform terms in the go-live total while nothing is published', () => {
+    renderPage(null, '/shops/s1/legal', { completeness: { dpa: true, impressum: true, terms: true, withdrawal: true, privacyNotice: false, platformTermsAccepted: true } });
+    expect(screen.getByText('legal.summary.title|4/5')).toBeTruthy();
+  });
+
+  it('lets the owner read, confirm and accept an unaccepted version', async () => {
+    renderPage(null, url, {
+      platformTerms: { currentVersion: 'T2', accepted: null },
+      completeness: { dpa: true, impressum: true, terms: true, withdrawal: true, privacyNotice: true, platformTermsAccepted: false },
+    });
+    const accept = screen.getByRole('button', { name: 'legal.platformTermsAccept' }) as HTMLButtonElement;
+    expect(accept.disabled).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: 'legal.platformTermsRead' }));
+    expect(screen.getByText('Platform terms body')).toBeTruthy();
+    fireEvent.click(screen.getByRole('checkbox'));
+    expect(accept.disabled).toBe(false);
+    fireEvent.click(accept);
+    await waitFor(() => expect(legalState.acceptTerms).toHaveBeenCalledWith({ shopId: 's1', version: 'T2' }));
+  });
+
+  it('stays readable but has no accept controls once accepted', () => {
+    renderPage(null, url, {
+      platformTerms: { currentVersion: 'T2', accepted: { version: 'T2', acceptedAt: '2026-01-01T00:00:00Z', acceptedByUserId: 'u', shopNameAtAcceptance: 'S' } },
+      completeness: { dpa: true, impressum: true, terms: true, withdrawal: true, privacyNotice: true, platformTermsAccepted: true },
+    });
+    expect(screen.queryByRole('checkbox')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'legal.platformTermsAccept' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'legal.platformTermsRead' }));
+    expect(screen.getByText('Platform terms body')).toBeTruthy();
+  });
+
+  it('shows non-owners a read-only line', () => {
+    renderPage(null, url, {
+      callerIsOwner: false,
+      platformTerms: { currentVersion: 'T2', accepted: null },
+      completeness: { dpa: true, impressum: true, terms: true, withdrawal: true, privacyNotice: true, platformTermsAccepted: false },
+    });
+    expect(screen.getByText('legal.platformTermsOwnerOnly')).toBeTruthy();
+    expect(screen.queryByRole('checkbox')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'legal.platformTermsAccept' })).toBeNull();
   });
 });

@@ -7,6 +7,7 @@ import {
   dpaStatusLine,
   LEGAL_SECTION_KEYS,
   parseLegalSection,
+  platformTermsStatusLine,
   privacyNoticeStatusLine,
 } from './legalSections';
 
@@ -17,9 +18,10 @@ function legal(over: Partial<ShopLegalSettingsDto> = {}, completeness: Partial<S
   return {
     impressum: null, terms: null, withdrawal: null, privacyAddition: null,
     missingImpressumFields: [],
-    completeness: { dpa: false, impressum: false, terms: false, withdrawal: false, privacyNotice: false, ...completeness },
+    completeness: { dpa: false, impressum: false, terms: false, withdrawal: false, privacyNotice: false, platformTermsAccepted: true, ...completeness },
     dpa: { currentVersion: '2', currentIsDraft: false, accepted: null },
     privacyNotice: { currentVersion: '1', currentIsDraft: false, accepted: null },
+    platformTerms: { currentVersion: null, accepted: null },
     platformIdentityComplete: false, callerIsOwner: true, taxNumber: '', invoiceLegalExtras: null,
     ...over,
   } as unknown as ShopLegalSettingsDto;
@@ -69,9 +71,9 @@ describe('privacyNoticeStatusLine', () => {
 describe('buildLegalSections', () => {
   it('has the fixed order, with data as a danger item without status', () => {
     const s = build(legal());
-    expect(s.map((x) => x.key)).toEqual(['dpa', 'impressum', 'terms', 'withdrawal', 'privacy', 'invoiceExtras', 'data']);
-    expect(s[6].danger).toBe(true);
-    expect(s[6].status).toBeUndefined();
+    expect(s.map((x) => x.key)).toEqual(['dpa', 'platformTerms', 'impressum', 'terms', 'withdrawal', 'privacy', 'invoiceExtras', 'data']);
+    expect(s[7].danger).toBe(true);
+    expect(s[7].status).toBeUndefined();
     expect(s.slice(0, 6).every((x) => !x.danger)).toBe(true);
   });
   it('impressum, terms, withdrawal, privacy: incomplete', () => {
@@ -134,5 +136,28 @@ describe('buildLegalGoLiveSummary', () => {
     expect(r.missing.map((m) => m.key)).toEqual(['dpa', 'impressum', 'privacy']);
     expect(r.missing[0].label).toBe('legal.sections.dpa: legal.status.dpaNotAccepted');
     expect(r.missing[1].label).toBe('legal.sections.impressum: legal.status.impressumMissing|count=2');
+  });
+});
+
+describe('platform terms', () => {
+  const acc = (version: string) => ({ version, acceptedAt: '2026-01-01T00:00:00Z', acceptedByUserId: 'u', shopNameAtAcceptance: 'S' });
+  it('sits next to dpa in the nav', () => {
+    expect(LEGAL_SECTION_KEYS.indexOf('platformTerms')).toBe(LEGAL_SECTION_KEYS.indexOf('dpa') + 1);
+    expect(parseLegalSection('platformTerms')).toBe('platformTerms');
+  });
+  it('status lines', () => {
+    expect(platformTermsStatusLine({ currentVersion: null, accepted: null }, t, 'en', 'DE')).toBe('legal.platformTermsNone');
+    expect(platformTermsStatusLine({ currentVersion: 'T1', accepted: null }, t, 'en', 'DE', 'short')).toBe('legal.status.platformTermsNotAccepted');
+    expect(platformTermsStatusLine({ currentVersion: 'T1', accepted: acc('T1') }, t, 'en', 'DE', 'short')).toBe('legal.status.platformTermsAccepted|version=T1');
+    expect(platformTermsStatusLine({ currentVersion: 'T2', accepted: acc('T1') }, t, 'en', 'DE')).toBe('legal.platformTermsNewVersion|version=T2');
+  });
+  it('is an extra required item only once something is published', () => {
+    const base = { dpa: true, impressum: true, terms: true, withdrawal: true, privacyNotice: true };
+    const none = legal({}, base);
+    expect(buildLegalGoLiveSummary(build(none), none, t)).toMatchObject({ completeCount: 5, total: 5 });
+    const pub = legal({ platformTerms: { currentVersion: 'T1', accepted: null } }, { ...base, platformTermsAccepted: false });
+    const r = buildLegalGoLiveSummary(build(pub), pub, t);
+    expect(r).toMatchObject({ completeCount: 5, total: 6 });
+    expect(r.missing.map((m) => m.key)).toEqual(['platformTerms']);
   });
 });

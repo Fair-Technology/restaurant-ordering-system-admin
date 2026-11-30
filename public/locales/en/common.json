@@ -369,6 +369,10 @@
           "title": "Accept the data processing agreement",
           "hint": "Accept the current version of the DPA."
         },
+        "platform_terms_accepted": {
+          "title": "Accept the platform terms and conditions",
+          "hint": "Accept the current version of the platform terms and conditions."
+        },
         "impressum": {
           "title": "Complete your Impressum",
           "hint": "Linked in your shop for guests."
@@ -517,6 +521,7 @@
     "logoUploading": "Uploading logo…",
     "shopPausedBanner": "Shop is not LIVE",
     "dpaCheckbox": "I accept the data processing agreement (version {{version}}) on behalf of this restaurant.",
+    "platformTermsCheckbox": "I accept the platform terms and conditions (version {{version}}) on behalf of this restaurant.",
     "dpaRead": "Read it",
     "dpaLoadError": "Could not load the agreement. Try again.",
     "orderAlertsTitle": "Order alerts",
@@ -1696,6 +1701,18 @@
     "dpaAccept": "Accept agreement",
     "dpaAccepting": "Accepting…",
     "dpaOwnerOnly": "Only the restaurant owner can accept this agreement.",
+    "platformTermsTitle": "Platform terms and conditions",
+    "platformTermsIntro": "These are the terms and conditions between the platform and your restaurant. They are separate from the terms you show your own customers.",
+    "platformTermsNone": "Nothing published yet by the platform.",
+    "platformTermsAcceptedOn": "Accepted version {{version}} on {{date}}.",
+    "platformTermsNotAccepted": "Not accepted yet — required before you can go live.",
+    "platformTermsNewVersion": "A new version ({{version}}) is available. Accept it before you next go live.",
+    "platformTermsRead": "Read the terms and conditions",
+    "platformTermsHide": "Hide the terms and conditions",
+    "platformTermsConfirm": "I accept these terms and conditions on behalf of {{name}}.",
+    "platformTermsAccept": "Accept terms and conditions",
+    "platformTermsAccepting": "Accepting…",
+    "platformTermsOwnerOnly": "Only the restaurant owner can accept these terms and conditions.",
     "privacyRead": "Read it",
     "privacyHide": "Hide it",
     "privacyWarningEyebrow": "Preview",
@@ -1803,6 +1820,7 @@
     "navLabel": "Legal sections",
     "sections": {
       "dpa": "Data processing agreement",
+      "platformTerms": "Platform terms and conditions",
       "impressum": "Impressum",
       "terms": "Terms",
       "withdrawal": "Withdrawal policy",
@@ -1814,6 +1832,10 @@
       "dpaAccepted": "Accepted {{date}}, version {{version}}",
       "dpaNotAccepted": "Not accepted",
       "dpaNewVersion": "New version {{version}} to accept",
+      "platformTermsNone": "Nothing published",
+      "platformTermsAccepted": "Accepted {{date}}, version {{version}}",
+      "platformTermsNotAccepted": "Not accepted",
+      "platformTermsNewVersion": "New version {{version}} to accept",
       "privacyAccepted": "Agreed",
       "privacyNotAccepted": "Needs agreement",
       "privacyNewVersion": "New version",
