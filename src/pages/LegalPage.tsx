@@ -85,10 +85,10 @@ function downloadFile(name: string, content: string, mime: string) {
   URL.revokeObjectURL(url);
 }
 
-function StatusBadge({ complete, label }: { complete: boolean; label?: string }) {
+function StatusBadge({ complete, label, tone }: { complete: boolean; label?: string; tone?: 'good' | 'warn' | 'neutral' }) {
   const { t } = useTranslation();
   return (
-    <span className={complete ? badgeClass.good : badgeClass.warn}>
+    <span className={badgeClass[tone ?? (complete ? 'good' : 'warn')]}>
       {label ?? (complete ? t('legal.complete') : t('legal.incomplete'))}
     </span>
   );
@@ -239,7 +239,7 @@ function PlatformTermsCard({ shopId, shopName, legal, lang, countryCode }: {
 
   if (currentVersion === null) {
     return (
-      <Section id="platformTerms" title={t('legal.platformTermsTitle')} hint={<StatusBadge complete />} padded>
+      <Section id="platformTerms" title={t('legal.platformTermsTitle')} hint={<StatusBadge complete={false} tone="neutral" label={t('legal.status.platformTermsNone')} />} padded>
         <p className="text-sm text-muted">{t('legal.platformTermsNone')}</p>
       </Section>
     );
