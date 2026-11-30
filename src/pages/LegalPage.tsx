@@ -636,7 +636,6 @@ function PrivacyCard({ shopId, slug, legal, lang, countryCode }: { shopId: strin
           <p className="text-sm text-[#8a5a00]">{t('legal.privacyPlatformMissing')}</p>
         ) : needsAgreement ? (
           <div className="space-y-3 rounded-xl border border-[#f1dfae] bg-[#fff6e0] p-4">
-            <p className="text-xs font-bold uppercase tracking-wider text-[#5c3c00]">{t('legal.privacyWarningEyebrow')}</p>
             <h3 className="text-sm font-bold text-[#5c3c00]">{t('legal.privacyWarningTitle')}</h3>
             <p className="text-sm text-[#5c3c00]">{t('legal.privacyWarningBody')}</p>
             <div>
