@@ -1,5 +1,6 @@
 import { PDFDocument, type PDFFont, type PDFPage, StandardFonts, rgb } from 'pdf-lib';
 import { qrPngDataUrl } from './tableLinks';
+import type { AccountLanguage } from '../i18n/accountLanguage';
 
 export interface TableCard {
   label: string;
@@ -8,7 +9,7 @@ export interface TableCard {
 
 export const A6: [number, number] = [297.64, 419.53];
 
-export const CARD_COPY: Record<'de' | 'en', { tableCaption: string; tableFooter: string }> = {
+export const CARD_COPY: Record<AccountLanguage, { tableCaption: string; tableFooter: string }> = {
   de: { tableCaption: 'Tisch', tableFooter: 'Scannen und bestellen' },
   en: { tableCaption: 'Table', tableFooter: 'Scan to order' },
 };
@@ -30,7 +31,7 @@ export function pdfSafe(text: string, font: PDFFont): string {
 /** One A6 page per card; returned as base64 for downloadBase64File. */
 export async function buildTableCardsPdf(input: {
   shopName: string;
-  language: 'de' | 'en';
+  language: AccountLanguage;
   cards: TableCard[];
 }): Promise<string> {
   const doc = await PDFDocument.create();

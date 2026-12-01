@@ -1,7 +1,18 @@
-const LANGUAGE_DEFAULT_COUNTRY: Record<string, string> = { de: 'DE', en: 'GB' };
+import { resolveAccountLanguage, type AccountLanguage } from '../features/i18n/accountLanguage';
 
-function baseLanguage(language: string): string {
-  return language.toLowerCase().startsWith('de') ? 'de' : 'en';
+const LANGUAGE_DEFAULT_COUNTRY: Record<AccountLanguage, string> = { de: 'DE', en: 'GB' };
+const INTL_LOCALE: Record<AccountLanguage, string> = { de: 'de-DE', en: 'en-GB' };
+
+function baseLanguage(language: string): AccountLanguage {
+  return resolveAccountLanguage(language);
+}
+
+/** "19 % MwSt." (de) / "19% VAT" (en) for a basis-points rate, using the shop's locale for
+ *  the number itself. Centralizes what taxClassOptionLabel and deliveryFeeVat both need. */
+export function formatVatLine(bp: number, language: string): string {
+  const lang = resolveAccountLanguage(language);
+  const percent = new Intl.NumberFormat(INTL_LOCALE[lang], { maximumFractionDigits: 2 }).format(bp / 100);
+  return lang === 'de' ? `${percent} % MwSt.` : `${percent}% VAT`;
 }
 
 /**

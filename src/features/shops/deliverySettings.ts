@@ -2,6 +2,7 @@ import type { GetReferenceListsApiResponse, GetShopResultDto } from '../../servi
 import type { DeliveryZoneDto, UpdateOrderSettingsBody, WeeklyHoursDto } from '../../services/ordersApi';
 import { DELIVERY_TAX_CLASS_ID, formatRate, labelFor } from '../menu/foodInfo';
 import { weekOf } from './kitchenSettings';
+import { formatVatLine } from '../../utils/locale';
 
 export interface DeliveryForm {
   delivery: boolean;
@@ -99,7 +100,5 @@ export function deliveryFeeVat(
   if (!cls) return null;
   const bp = refs.currentTaxRates.find((r) => r.taxClassId === cls.id)?.rates.delivery ?? null;
   if (bp === null) return { name: labelFor(cls.labels, language), rate: formatRate(null) };
-  const de = language.startsWith('de');
-  const percent = new Intl.NumberFormat(de ? 'de-DE' : 'en-GB', { maximumFractionDigits: 2 }).format(bp / 100);
-  return { name: labelFor(cls.labels, language), rate: de ? `${percent} % MwSt.` : `${percent}% VAT` };
+  return { name: labelFor(cls.labels, language), rate: formatVatLine(bp, language) };
 }
