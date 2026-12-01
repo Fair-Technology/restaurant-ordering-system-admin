@@ -35,7 +35,7 @@ import { useGetOrderQueueQuery } from '../../services/ordersApi';
 import { baseApi } from '../../services/baseApi';
 import { useNow } from '../../features/orders/useNow';
 import { navGroups, navPath, sidebarBottomItems, sidebarTopItems, type ShopNavKey } from '../../features/shops/shopNav';
-import { formatPauseEnd, isOfflineBySuperadminError, isOrdersPausedAt, shopLiveState, shopPauseOutOfDate, type ShopLiveState } from '../../features/shops/shopStatus';
+import { formatPauseEnd, isLegalOverdueError, isOfflineBySuperadminError, isOrdersPausedAt, shopLiveState, shopPauseOutOfDate, type ShopLiveState } from '../../features/shops/shopStatus';
 import { clearStaffSession, readStaffSession } from '../../features/staff/staffSession';
 import { useToast } from '../../contexts/ToastContext';
 import { useModalA11y } from '../../hooks/useModalA11y';
@@ -94,6 +94,7 @@ function ShopStatusMenu({ shop, canManage }: { shop: GetShopResultDto; canManage
   const canPauseOrders = canManage;
 
   const bySuperadmin = shop.offlineBySuperadmin === true;
+  const legalOverdue = !bySuperadmin && shop.legalWarning?.offlineReason === 'legal_overdue';
   const interactive = canManage && !bySuperadmin;
 
   useEffect(() => {
@@ -116,16 +117,23 @@ function ShopStatusMenu({ shop, canManage }: { shop: GetShopResultDto; canManage
   }, [open]);
 
   const fail = (err: unknown) =>
-    toast.error(isOfflineBySuperadminError(err) ? t('nav.offlineBySuperadminToast') : apiErrorMessage(err, t('shops.statusFailedToSave')));
+    toast.error(
+      isOfflineBySuperadminError(err)
+        ? t('nav.offlineBySuperadminToast')
+        : isLegalOverdueError(err)
+          ? t('nav.offlineLegalOverdueToast')
+          : apiErrorMessage(err, t('shops.statusFailedToSave')),
+    );
 
+  const blockedByLegal = live === 'offline' && legalOverdue;
   const blockedByChecklist = live === 'offline' && blockingCount > 0;
-  const showBlockedTooltip = blockedTooltipOpen && interactive && blockedByChecklist;
+  const showBlockedTooltip = blockedTooltipOpen && interactive && (blockedByLegal || blockedByChecklist);
   const allowedFrom = (from: ShopLiveState) => (from === 'offline' ? canChangeOnlineOffline : canPauseOrders);
 
   const chooseOnline = async () => {
     setOpen(false);
     if (live === 'online' || !allowedFrom(live)) return;
-    if (blockedByChecklist) {
+    if (blockedByLegal || blockedByChecklist) {
       setBlockedTooltipOpen(true);
       return;
     }
@@ -178,6 +186,7 @@ function ShopStatusMenu({ shop, canManage }: { shop: GetShopResultDto; canManage
         </span>
         {subLine && <span className="text-[11px] text-[#6b6058]">{subLine}</span>}
         {bySuperadmin && <span className="text-[11px] font-semibold text-[#b42318]">{t('nav.offlineBySuperadmin')}</span>}
+        {legalOverdue && <span className="text-[11px] font-semibold text-[#b42318]">{t('nav.offlineLegalOverdue')}</span>}
       </span>
     </>
   );
@@ -185,7 +194,7 @@ function ShopStatusMenu({ shop, canManage }: { shop: GetShopResultDto; canManage
   const ariaLabel = `${t('shops.shopStatusTitle')}: ${word}`;
 
   const options: { state: ShopLiveState; blocked: boolean; onSelect: () => void }[] = [
-    { state: 'online', blocked: blockedByChecklist, onSelect: () => void chooseOnline() },
+    { state: 'online', blocked: blockedByLegal || blockedByChecklist, onSelect: () => void chooseOnline() },
     { state: 'ordersPaused', blocked: blockedByChecklist, onSelect: choosePaused },
     ...(canChangeOnlineOffline ? [{ state: 'offline' as const, blocked: false, onSelect: chooseOffline }] : []),
   ];
@@ -245,11 +254,11 @@ function ShopStatusMenu({ shop, canManage }: { shop: GetShopResultDto; canManage
         {showBlockedTooltip && (
           <ClickTooltip
             id="sidebar-blocked-tooltip"
-            message={t('shops.cannotGoOnlineTooltip')}
+            message={blockedByLegal ? t('shops.cannotGoOnlineLegalTooltip') : t('shops.cannotGoOnlineTooltip')}
             onDismiss={dismissTooltip}
             containerRef={wrapRef}
-            linkTo={`/shops/${shop.id}/go-live`}
-            linkLabel={t('nav.checklist')}
+            linkTo={blockedByLegal ? `/shops/${shop.id}/legal` : `/shops/${shop.id}/go-live`}
+            linkLabel={blockedByLegal ? t('nav.legal') : t('nav.checklist')}
           />
         )}
       </div>

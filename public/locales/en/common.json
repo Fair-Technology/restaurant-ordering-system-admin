@@ -30,6 +30,8 @@
     "ordersPausedUntil": "Paused until {{time}}",
     "offlineBySuperadmin": "Taken offline by the platform — contact support",
     "offlineBySuperadminToast": "The platform took this shop offline. Contact support to bring it back.",
+    "offlineLegalOverdue": "Offline: legal documents overdue",
+    "offlineLegalOverdueToast": "You can't switch the shop on yet: legal documents must be accepted first.",
     "staff": "Staff",
     "activity": "Activity",
     "legal": "Legal",
@@ -607,6 +609,7 @@
       "changeStatus": "Change shop status"
     },
     "cannotGoOnlineTooltip": "You can't switch the shop on yet: the checklist isn't complete.",
+    "cannotGoOnlineLegalTooltip": "You can't switch the shop on yet: legal documents are overdue and must be accepted first.",
     "statusOnline": "Shop online",
     "statusOnlineHelp": "Switched off, the shop page shows no menu, only a notice that the restaurant is offline.",
     "statusSaveMessage": "Save message",
@@ -1689,12 +1692,18 @@
     "nothingToTranslate": "Nothing to translate on this step."
   },
   "legalBanner": {
-    "title": "A legal document needs your acceptance",
-    "itemGrace": "{{name}}: accept by {{date}}, otherwise you cannot switch your shop online from then.",
-    "itemBlocking": "{{name}}: switching your shop online is blocked until you accept this.",
+    "graceTitle": "Your shop will be taken offline unless you accept a legal document",
+    "graceItem": "{{name}}: must be accepted by {{date}}.",
+    "staffGraceNotice": "Please ask the shop owner to accept this before then.",
+    "offlineTitle": "Your shop is offline because legal documents are overdue",
+    "offlineItem": "{{name}}: overdue since {{date}}.",
+    "offlineItemNoDate": "{{name}}: overdue.",
+    "offlineOwnerHint": "Once everything is accepted, you can switch the shop back on yourself.",
+    "staffOfflineNotice": "The shop owner needs to accept these before the shop can go online again.",
     "reviewButton": "Review in Legal"
   },
   "legal": {
+    "canGoOnlineNow": "All legal documents are accepted. You can now switch your shop back on.",
     "accessDenied": "You don't have permission to manage the legal settings for this restaurant.",
     "loading": "Loading legal settings…",
     "loadError": "Could not load the legal settings.",

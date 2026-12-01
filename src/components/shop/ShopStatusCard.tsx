@@ -12,6 +12,7 @@ import {
   cleanOrdersPausedMessage,
   formatPauseEnd,
   formatPeriodReset,
+  isLegalOverdueError,
   isOfflineBySuperadminError,
   isOrdersPausedAt,
   shopLiveState,
@@ -56,6 +57,7 @@ export function ShopStatusCard({ shop, onRefetch }: Props) {
   const canManageBilling = (shop.callerPermissions ?? []).includes('manage_billing');
   const monthlyLimitReached = online && orderLimit?.limitReached === true;
   const takenOfflineByPlatform = shop.offlineBySuperadmin === true;
+  const legalOverdue = !takenOfflineByPlatform && shop.legalWarning?.offlineReason === 'legal_overdue';
   const message = messageState ?? shop.ordersPausedMessage ?? '';
   const showBlockedTooltip = blockedTooltipOpen && !online && canGoOnline(shop);
   const busy = saving || goLiveChecking;
@@ -67,7 +69,13 @@ export function ShopStatusCard({ shop, onRefetch }: Props) {
       if (saved) toast.success(saved);
       return true;
     } catch (err) {
-      toast.error(isOfflineBySuperadminError(err) ? t('nav.offlineBySuperadminToast') : apiErrorMessage(err, t('shops.statusFailedToSave')));
+      toast.error(
+        isOfflineBySuperadminError(err)
+          ? t('nav.offlineBySuperadminToast')
+          : isLegalOverdueError(err)
+            ? t('nav.offlineLegalOverdueToast')
+            : apiErrorMessage(err, t('shops.statusFailedToSave')),
+      );
       return false;
     }
   };
@@ -102,6 +110,16 @@ export function ShopStatusCard({ shop, onRefetch }: Props) {
             {t('shops.statusOnlineHelp')}
           </p>
           {takenOfflineByPlatform && <p className="mt-1 text-sm text-[#b42318]">{t('nav.offlineBySuperadmin')}</p>}
+          {legalOverdue &&
+            (shop.callerRole === 'owner' ? (
+              <p className="mt-1 text-sm text-[#b42318]">
+                <Link to={`/shops/${shopId}/legal`} className="underline">
+                  {t('nav.offlineLegalOverdue')}
+                </Link>
+              </p>
+            ) : (
+              <p className="mt-1 text-sm text-[#b42318]">{t('nav.offlineLegalOverdue')}</p>
+            ))}
         </div>
         <MySwitch
           checked={online}

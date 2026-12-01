@@ -769,6 +769,16 @@ const injectedRtkApi = api
         }),
         invalidatesTags: ["Promotions"],
       }),
+      deleteDiscountCode: build.mutation<
+        DeleteDiscountCodeApiResponse,
+        DeleteDiscountCodeApiArg
+      >({
+        query: (queryArg) => ({
+          url: `/shops/${queryArg.shopId}/discount-codes/${queryArg.codeId}`,
+          method: "DELETE",
+        }),
+        invalidatesTags: ["Promotions"],
+      }),
       setDiscountCodeActive: build.mutation<
         SetDiscountCodeActiveApiResponse,
         SetDiscountCodeActiveApiArg
@@ -1033,20 +1043,6 @@ const injectedRtkApi = api
         }),
         providesTags: ["Orders"],
       }),
-      searchOrdersByShop: build.query<
-        SearchOrdersByShopApiResponse,
-        SearchOrdersByShopApiArg
-      >({
-        query: (queryArg) => ({
-          url: `/shops/${queryArg.shopId}/orders/search`,
-          params: {
-            q: queryArg.q,
-            page: queryArg.page,
-            pageSize: queryArg.pageSize,
-          },
-        }),
-        providesTags: ["Orders"],
-      }),
       acceptOrder: build.mutation<AcceptOrderApiResponse, AcceptOrderApiArg>({
         query: (queryArg) => ({
           url: `/shops/${queryArg.shopId}/orders/${queryArg.orderId}/accept`,
@@ -1117,6 +1113,20 @@ const injectedRtkApi = api
           body: queryArg.rejectOrderBody,
         }),
         invalidatesTags: ["Orders"],
+      }),
+      searchOrdersByShop: build.query<
+        SearchOrdersByShopApiResponse,
+        SearchOrdersByShopApiArg
+      >({
+        query: (queryArg) => ({
+          url: `/shops/${queryArg.shopId}/orders/search`,
+          params: {
+            q: queryArg.q,
+            page: queryArg.page,
+            pageSize: queryArg.pageSize,
+          },
+        }),
+        providesTags: ["Orders"],
       }),
       acceptPlatformTerms: build.mutation<
         AcceptPlatformTermsApiResponse,
@@ -2085,6 +2095,12 @@ export type CreateDiscountCodeApiArg = {
     [key: string]: any;
   };
 };
+export type DeleteDiscountCodeApiResponse =
+  /** status 200 Success */ PromotionsDto;
+export type DeleteDiscountCodeApiArg = {
+  shopId: string;
+  codeId: string;
+};
 export type SetDiscountCodeActiveApiResponse =
   /** status 200 Success */ PromotionsDto;
 export type SetDiscountCodeActiveApiArg = {
@@ -2299,17 +2315,6 @@ export type GetOrdersByShopApiArg = {
   /** Exclusive upper bound on the same finished-at instant, an ISO-8601 UTC instant. Cannot be combined with from/to. */
   finishedTo?: string;
 };
-export type SearchOrdersByShopApiResponse =
-  /** status 200 Matching orders, newest first */ SearchOrdersByShopResultDto;
-export type SearchOrdersByShopApiArg = {
-  shopId: string;
-  /** Search text, trimmed; at least 3 characters. Matches order number (exact, ignoring dashes/hashes/case), customer name (case-insensitive substring) or customer phone (digits-only substring, needs 3+ digits). */
-  q: string;
-  /** 1-based page number (default: 1) */
-  page?: number;
-  /** Number of orders per page (default: 20, max: 100) */
-  pageSize?: number;
-};
 export type AcceptOrderApiResponse = /** status 200 Success */ OrderDto;
 export type AcceptOrderApiArg = {
   shopId: string;
@@ -2357,6 +2362,17 @@ export type RejectOrderApiArg = {
   shopId: string;
   orderId: string;
   rejectOrderBody: RejectOrderBody;
+};
+export type SearchOrdersByShopApiResponse =
+  /** status 200 Matching orders, newest first */ SearchOrdersByShopResultDto;
+export type SearchOrdersByShopApiArg = {
+  shopId: string;
+  /** Search text, trimmed; at least 3 characters. Matches order number (exact, ignoring dashes/hashes/case), customer name (case-insensitive substring) or customer phone (digits-only substring, needs 3+ digits). */
+  q: string;
+  /** 1-based page number (default: 1) */
+  page?: number;
+  /** Number of orders per page (default: 20, max: 100) */
+  pageSize?: number;
 };
 export type AcceptPlatformTermsApiResponse =
   /** status 200 Success */ ShopLegalSettingsDto;
@@ -2793,6 +2809,8 @@ export type PlatformTermsVersionDto = {
   };
   publishedAt: string;
   publishedBy: string;
+  publishedByLabel: string;
+  versionLabel: string;
 };
 export type PlatformTermsDocumentDto = PlatformTermsVersionDto | null;
 export type CardCheckoutResultDto = {
@@ -3300,6 +3318,7 @@ export type PlatformTermsAdminDto = {
   history: PlatformTermsVersionDto[];
   updatedAt: string | null;
   updatedBy: string | null;
+  nextAppliesFrom: string;
 };
 export type UpdateUserLimitsResultDto = {
   userId: string;
@@ -3580,6 +3599,31 @@ export type OrdersAutoPaused = {
   missedOrders: number;
   at: string;
 };
+export type ShopLegalDocumentSummaryDto = {
+  currentVersion: string | null;
+  acceptedVersion: string | null;
+  acceptedAt: string | null;
+  needsAcceptance: boolean;
+  appliesFrom: string | null;
+  blocking: boolean;
+  overdueSince: string | null;
+};
+export type ShopLegalSummaryDto = {
+  dpa: ShopLegalDocumentSummaryDto;
+  privacyNotice: {
+    unavailable: boolean;
+    currentVersion: string | null;
+    acceptedVersion: string | null;
+    acceptedAt: string | null;
+    needsAcceptance: boolean;
+    appliesFrom: string | null;
+    blocking: boolean;
+    overdueSince: string | null;
+  };
+  platformTerms: ShopLegalDocumentSummaryDto;
+  hasOpenItems: boolean;
+  hasOverdueItems: boolean;
+};
 export type ShopSummaryDto = {
   id: string;
   slug: string;
@@ -3666,6 +3710,7 @@ export type ShopSummaryDto = {
     requestedByLabel?: string;
     requestedByDeleted?: boolean;
   } | null;
+  legalSummary: ShopLegalSummaryDto;
   createdAt: string;
   updatedAt: string;
 };
@@ -3732,6 +3777,16 @@ export type OrderSettings = {
   scheduledOrders: boolean;
   slotCapacity: number | null;
 };
+export type LegalTakedownDocument = "dpa" | "privacy_notice" | "platform_terms";
+export type ShopLegalWarningDto = {
+  offlineReason: "legal_overdue" | null;
+  items: {
+    document: LegalTakedownDocument;
+    name: string;
+    appliesFrom: string | null;
+    blocking: boolean;
+  }[];
+};
 export type GetShopResultDto = {
   id: string;
   slug: string;
@@ -3746,6 +3801,7 @@ export type GetShopResultDto = {
   ordersPausedMessage?: string;
   isOffline: boolean;
   offlineBySuperadmin: boolean;
+  offlineLegalOverdue: boolean;
   offlineBySuperadminReason?: string;
   orderAcceptanceMode: string;
   currency: string;
@@ -3831,6 +3887,8 @@ export type GetShopResultDto = {
   } | null;
   orderSettings: OrderSettings;
   scheduleHorizonDays: number;
+  legalSummary?: ShopLegalSummaryDto;
+  legalWarning?: ShopLegalWarningDto | null;
   createdAt: string;
   updatedAt: string;
 };
@@ -4592,15 +4650,25 @@ export type ShopLegalSettingsDto = {
     currentVersion: string;
     currentIsDraft: boolean;
     accepted: DpaAcceptance | null;
+    needsAcceptance: boolean;
+    appliesFrom: string | null;
+    blocking: boolean;
   };
   privacyNotice: {
     currentVersion: string;
     currentIsDraft: boolean;
     accepted: PrivacyNoticeAcceptance | null;
+    needsAcceptance: boolean;
+    appliesFrom: string | null;
+    blocking: boolean;
   };
   platformTerms: {
     currentVersion: string | null;
+    currentVersionLabel: string | null;
     accepted: PlatformTermsAcceptance | null;
+    needsAcceptance: boolean;
+    appliesFrom: string | null;
+    blocking: boolean;
   };
   platformIdentityComplete: boolean;
   callerIsOwner: boolean;
@@ -4611,9 +4679,9 @@ export type GoLiveCriterion = {
   key: string;
   met: boolean;
   description: string;
+  blocking: boolean;
   needsAcceptance: boolean;
   appliesFrom: string | null;
-  blocking: boolean;
 };
 export type GetGoLiveStatusResultDto = {
   allMet: boolean;
@@ -4901,20 +4969,6 @@ export type GetOrdersByShopResultDto = {
   page: number;
   pageSize: number;
 };
-export type OrderSearchRowDto = {
-  id: string;
-  orderRef: string;
-  createdAt: string;
-  state: StoredOrderState;
-  displayState: OrderState;
-};
-export type SearchOrdersByShopResultDto = {
-  query: string;
-  total: number;
-  page: number;
-  pageSize: number;
-  orders: OrderSearchRowDto[];
-};
 export type AcceptOrderBody = {
   prepMinutes?: number;
 };
@@ -4938,6 +4992,20 @@ export type RefundOrderBody = {
 export type RejectOrderBody = {
   reason: StaffRejectReason;
   note?: string;
+};
+export type OrderSearchRowDto = {
+  id: string;
+  orderRef: string;
+  createdAt: string;
+  state: StoredOrderState;
+  displayState: OrderState;
+};
+export type SearchOrdersByShopResultDto = {
+  query: string;
+  total: number;
+  page: number;
+  pageSize: number;
+  orders: OrderSearchRowDto[];
 };
 export type AddProductImageResultDto = {
   id: string;
@@ -5531,6 +5599,7 @@ export const {
   useExportShopDataQuery,
   useLazyExportShopDataQuery,
   useCreateDiscountCodeMutation,
+  useDeleteDiscountCodeMutation,
   useSetDiscountCodeActiveMutation,
   useAcceptDpaMutation,
   useGetGoLiveStatusQuery,
@@ -5567,8 +5636,6 @@ export const {
   useUpdateOrderSettingsMutation,
   useGetOrdersByShopQuery,
   useLazyGetOrdersByShopQuery,
-  useSearchOrdersByShopQuery,
-  useLazySearchOrdersByShopQuery,
   useAcceptOrderMutation,
   useCancelOrderMutation,
   useCompleteOrderMutation,
@@ -5578,6 +5645,8 @@ export const {
   useMarkOrderReadyMutation,
   useRefundOrderMutation,
   useRejectOrderMutation,
+  useSearchOrdersByShopQuery,
+  useLazySearchOrdersByShopQuery,
   useAcceptPlatformTermsMutation,
   useAcceptPrivacyNoticeMutation,
   useAddProductImageMutation,
