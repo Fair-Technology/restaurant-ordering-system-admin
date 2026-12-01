@@ -32,14 +32,14 @@ afterEach(() => {
   toastSuccess.mockReset();
 });
 
-const setup = (met: boolean, permissions = ['manage_shop'], shopOverrides: Record<string, unknown> = {}) => {
+const setup = (met: boolean, permissions = ['manage_shop'], shopOverrides: Record<string, unknown> = {}, blocking = !met) => {
   state.shop = { id: 's1', callerPermissions: permissions, ...shopOverrides };
   state.status = {
     allMet: met,
     hasAnyProducts: true,
     criteria: [
-      { key: 'stripe_connected', met, description: 'x' },
-      { key: 'has_products', met: true, description: 'x' },
+      { key: 'stripe_connected', met, blocking, description: 'x' },
+      { key: 'has_products', met: true, blocking: false, description: 'x' },
     ],
   };
   render(
@@ -64,6 +64,11 @@ describe('GoLiveChecklistPage', () => {
 
   it('enables the switch once everything is met', () => {
     setup(true);
+    expect(switchBtn().disabled).toBe(false);
+  });
+
+  it('enables the switch for an open item that is only in its grace period (not blocking)', () => {
+    setup(false, ['manage_shop'], {}, false);
     expect(switchBtn().disabled).toBe(false);
   });
 

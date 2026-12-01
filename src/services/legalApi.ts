@@ -92,9 +92,9 @@ export interface ShopLegalSettingsDto {
   privacyAddition: LegalTextDto | null;
   missingImpressumFields: ImpressumFieldKey[];
   completeness: { dpa: boolean; impressum: boolean; terms: boolean; withdrawal: boolean; privacyNotice: boolean; platformTermsAccepted: boolean };
-  dpa: { currentVersion: string; currentIsDraft: boolean; accepted: DpaAcceptance | null };
-  privacyNotice: { currentVersion: string; currentIsDraft: boolean; accepted: PrivacyNoticeAcceptance | null };
-  platformTerms: { currentVersion: string | null; currentVersionLabel: string | null; accepted: PlatformTermsAcceptance | null };
+  dpa: { currentVersion: string; currentIsDraft: boolean; accepted: DpaAcceptance | null; needsAcceptance: boolean; appliesFrom: string | null; blocking: boolean };
+  privacyNotice: { currentVersion: string; currentIsDraft: boolean; accepted: PrivacyNoticeAcceptance | null; needsAcceptance: boolean; appliesFrom: string | null; blocking: boolean };
+  platformTerms: { currentVersion: string | null; currentVersionLabel: string | null; accepted: PlatformTermsAcceptance | null; needsAcceptance: boolean; appliesFrom: string | null; blocking: boolean };
   platformIdentityComplete: boolean;
   callerIsOwner: boolean;
   taxNumber: string;

@@ -45,8 +45,8 @@ const setup = (open: number, perms = ['manage_shop'], isPaused = true) => {
   mocks.goLive = {
     allMet: open === 0,
     criteria: [
-      { key: 'a', met: open < 1 },
-      { key: 'b', met: open < 2 },
+      { key: 'a', met: open < 1, blocking: open >= 1 },
+      { key: 'b', met: open < 2, blocking: open >= 2 },
     ],
   };
   render(

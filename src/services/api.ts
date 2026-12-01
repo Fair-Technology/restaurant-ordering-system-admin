@@ -4611,6 +4611,9 @@ export type GoLiveCriterion = {
   key: string;
   met: boolean;
   description: string;
+  needsAcceptance: boolean;
+  appliesFrom: string | null;
+  blocking: boolean;
 };
 export type GetGoLiveStatusResultDto = {
   allMet: boolean;

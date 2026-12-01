@@ -1688,6 +1688,12 @@
     "original": "Original: {{text}}",
     "nothingToTranslate": "In diesem Schritt gibt es nichts zu übersetzen."
   },
+  "legalBanner": {
+    "title": "Ein rechtliches Dokument wartet auf Ihre Zustimmung",
+    "itemGrace": "{{name}}: bitte bis {{date}} akzeptieren, sonst können Sie Ihr Restaurant ab dann nicht mehr online schalten.",
+    "itemBlocking": "{{name}}: Das Online-Schalten Ihres Restaurants ist gesperrt, bis Sie dies akzeptieren.",
+    "reviewButton": "In den rechtlichen Angaben prüfen"
+  },
   "legal": {
     "accessDenied": "Sie haben keine Berechtigung, die rechtlichen Einstellungen dieses Restaurants zu verwalten.",
     "loading": "Rechtliche Einstellungen werden geladen…",

@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { Sidebar } from './Sidebar';
 
-const shopMock = vi.hoisted(() => ({ data: undefined as unknown, openCount: 0, updateShop: vi.fn() }));
+const shopMock = vi.hoisted(() => ({ data: undefined as unknown, openCount: 0, blocking: true, updateShop: vi.fn() }));
 
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key, i18n: { language: 'en' } }),
@@ -14,7 +14,7 @@ vi.mock('@azure/msal-react', () => ({ useMsal: () => ({ accounts: [], instance: 
 vi.mock('../../contexts/ToastContext', () => ({ useToast: () => ({ showToast: vi.fn(), error: vi.fn() }) }));
 vi.mock('../../services/api', () => ({
   useGetGoLiveStatusQuery: () => ({
-    data: shopMock.openCount ? { criteria: Array.from({ length: shopMock.openCount }, () => ({ met: false })) } : undefined,
+    data: shopMock.openCount ? { criteria: Array.from({ length: shopMock.openCount }, () => ({ met: false, blocking: shopMock.blocking })) } : undefined,
   }),
   useGetMyShopsQuery: () => ({ data: undefined }),
   useGetShopByIdQuery: () => ({ data: shopMock.data }),
@@ -95,6 +95,7 @@ describe('Sidebar shop status menu', () => {
     cleanup();
     shopMock.data = undefined;
     shopMock.openCount = 0;
+    shopMock.blocking = true;
     shopMock.updateShop.mockClear();
   });
 
@@ -159,6 +160,16 @@ describe('Sidebar shop status menu', () => {
     fireEvent.click(online);
     expect(screen.getByText('shops.cannotGoOnlineTooltip')).toBeTruthy();
     expect(shopMock.updateShop).not.toHaveBeenCalled();
+  });
+
+  it('does not gate switch-on for an item that is open but still inside its grace period', () => {
+    shopMock.openCount = 1;
+    shopMock.blocking = false;
+    renderShop({ isPaused: true }, ['manage_shop']);
+    fireEvent.click(screen.getByRole('button', { name: 'shops.shopStatusTitle: shops.statusMenu.offline' }));
+    const [online, paused] = screen.getAllByRole('option');
+    expect(online.getAttribute('aria-disabled')).toBeNull();
+    expect(paused.getAttribute('aria-disabled')).toBeNull();
   });
 
   it('resumes a paused shop with ordersPaused:false', () => {

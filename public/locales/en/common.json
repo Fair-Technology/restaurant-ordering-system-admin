@@ -1688,6 +1688,12 @@
     "original": "Original: {{text}}",
     "nothingToTranslate": "Nothing to translate on this step."
   },
+  "legalBanner": {
+    "title": "A legal document needs your acceptance",
+    "itemGrace": "{{name}}: accept by {{date}}, otherwise you cannot switch your shop online from then.",
+    "itemBlocking": "{{name}}: switching your shop online is blocked until you accept this.",
+    "reviewButton": "Review in Legal"
+  },
   "legal": {
     "accessDenied": "You don't have permission to manage the legal settings for this restaurant.",
     "loading": "Loading legal settings…",

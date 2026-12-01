@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useGetShopByIdQuery } from '../../services/api';
 import { MySpinner } from '../ui/MySpinner';
 import { MyButton } from '../ui/MyButton';
+import { LegalAcceptanceBanner } from './LegalAcceptanceBanner';
 import { OrderLimitBanner } from './OrderLimitBanner';
 import { AutoPausedBanner } from './AutoPausedBanner';
 
@@ -37,8 +38,11 @@ export function ShopLayout() {
 
   const isOwner = (shop.callerPermissions ?? []).includes('manage_billing');
 
+  const canManageShop = (shop.callerPermissions ?? []).includes('manage_shop');
+
   return (
     <>
+      <LegalAcceptanceBanner shopId={shopId!} canManage={canManageShop} countryCode={shop.countryCode ?? ''} />
       <OrderLimitBanner shopId={shopId!} canManageBilling={isOwner} />
       <AutoPausedBanner shop={shop} />
       <Outlet />
