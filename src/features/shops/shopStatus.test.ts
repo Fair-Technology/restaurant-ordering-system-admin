@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   canGoOnline,
   canToggleOrdersPause,
+  isLegalOverdueError,
   isOfflineBySuperadminError,
   formatPauseEnd,
   nextPeriodKey,
@@ -36,6 +37,13 @@ describe('canGoOnline / canToggleOrdersPause', () => {
     expect(canGoOnline({ offlineBySuperadmin: true })).toBe(false);
     expect(canGoOnline({ isPaused: true })).toBe(true);
   });
+  it('blocks going online while offline for overdue legal documents', () => {
+    expect(canGoOnline({ isPaused: true, legalWarning: { offlineReason: 'legal_overdue', items: [] } })).toBe(false);
+  });
+  it('allows going online during the grace period or with no warning', () => {
+    expect(canGoOnline({ legalWarning: { offlineReason: null, items: [] } })).toBe(true);
+    expect(canGoOnline({ legalWarning: null })).toBe(true);
+  });
   it('only allows the pause toggle while online', () => {
     expect(canToggleOrdersPause({ isPaused: true })).toBe(false);
     expect(canToggleOrdersPause({ isPaused: false })).toBe(true);
@@ -51,6 +59,17 @@ describe('isOfflineBySuperadminError', () => {
     expect(isOfflineBySuperadminError({ status: 409, data: { code: 'OPEN_ORDERS' } })).toBe(false);
     expect(isOfflineBySuperadminError({ status: 500 })).toBe(false);
     expect(isOfflineBySuperadminError(null)).toBe(false);
+  });
+});
+
+describe('isLegalOverdueError', () => {
+  it('matches 409 with the code', () => {
+    expect(isLegalOverdueError({ status: 409, data: { code: 'SHOP_LEGAL_OVERDUE' } })).toBe(true);
+  });
+  it('ignores other errors', () => {
+    expect(isLegalOverdueError({ status: 409, data: { code: 'SHOP_OFFLINE_BY_SUPERADMIN' } })).toBe(false);
+    expect(isLegalOverdueError({ status: 500, data: { code: 'SHOP_LEGAL_OVERDUE' } })).toBe(false);
+    expect(isLegalOverdueError(null)).toBe(false);
   });
 });
 

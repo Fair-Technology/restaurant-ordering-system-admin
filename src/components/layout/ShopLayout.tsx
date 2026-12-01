@@ -38,11 +38,9 @@ export function ShopLayout() {
 
   const isOwner = (shop.callerPermissions ?? []).includes('manage_billing');
 
-  const canManageShop = (shop.callerPermissions ?? []).includes('manage_shop');
-
   return (
     <>
-      <LegalAcceptanceBanner shopId={shopId!} canManage={canManageShop} countryCode={shop.countryCode ?? ''} />
+      <LegalAcceptanceBanner shop={shop} />
       <OrderLimitBanner shopId={shopId!} canManageBilling={isOwner} />
       <AutoPausedBanner shop={shop} />
       <Outlet />

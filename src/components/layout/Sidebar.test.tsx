@@ -200,4 +200,34 @@ describe('Sidebar shop status menu', () => {
     fireEvent.click(screen.getAllByRole('option')[2]);
     expect(screen.getByText('shops.offlineConfirmText')).toBeTruthy();
   });
+
+  describe('legal overdue', () => {
+    const overdue = { offlineReason: 'legal_overdue', items: [{ document: 'dpa', name: 'DPA', appliesFrom: '2026-11-01', blocking: true }] };
+
+    it('shows the indicator and blocks Online with a tooltip linking to Legal', () => {
+      renderShop({ isPaused: true, callerRole: 'owner', legalWarning: overdue }, ['manage_shop']);
+      expect(screen.getByText('nav.offlineLegalOverdue')).toBeTruthy();
+      fireEvent.click(screen.getByRole('button', { name: 'shops.shopStatusTitle: shops.statusMenu.offline' }));
+      const online = screen.getAllByRole('option')[0];
+      expect(online.getAttribute('aria-disabled')).toBe('true');
+      fireEvent.click(online);
+      expect(shopMock.updateShop).not.toHaveBeenCalled();
+      expect(screen.getByText('shops.cannotGoOnlineLegalTooltip')).toBeTruthy();
+      const tip = document.getElementById('sidebar-blocked-tooltip')!;
+      expect(tip.querySelector('a')?.getAttribute('href')).toBe('/shops/s1/legal');
+    });
+
+    it('the superadmin indicator wins when both are set', () => {
+      renderShop({ isPaused: true, offlineBySuperadmin: true, legalWarning: overdue }, ['manage_shop']);
+      expect(screen.getByText('nav.offlineBySuperadmin')).toBeTruthy();
+      expect(screen.queryByText('nav.offlineLegalOverdue')).toBeNull();
+    });
+
+    it('a user without manage_shop sees the indicator but no menu or link to Legal from it', () => {
+      renderShop({ isPaused: true, callerRole: 'staff', legalWarning: overdue }, ['view_orders']);
+      expect(screen.getByText('nav.offlineLegalOverdue')).toBeTruthy();
+      expect(screen.queryByRole('listbox')).toBeNull();
+      expect(screen.queryByText('shops.cannotGoOnlineLegalTooltip')).toBeNull();
+    });
+  });
 });

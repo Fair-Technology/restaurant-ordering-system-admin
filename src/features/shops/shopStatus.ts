@@ -12,7 +12,7 @@ export const ORDERS_PAUSED_MESSAGE_MAX = 280;
 
 // Partial: these helpers read only a few fields, and a shop payload can legitimately arrive
 // without them (the API grew these over time), so callers pass partial objects.
-type StatusFields = Partial<Pick<GetShopResultDto, 'isPaused' | 'ordersPaused' | 'offlineBySuperadmin' | 'ordersPausedUntil'>>;
+type StatusFields = Partial<Pick<GetShopResultDto, 'isPaused' | 'ordersPaused' | 'offlineBySuperadmin' | 'ordersPausedUntil' | 'legalWarning'>>;
 type PauseFields = Partial<Pick<GetShopResultDto, 'ordersPaused' | 'ordersPausedUntil' | 'ordersAutoPaused'>>;
 
 /** A timed pause is over once its end time has passed; an unreadable end counts as still paused. */
@@ -74,9 +74,9 @@ export function shopLiveState(shop: StatusFields | undefined, nowMs: number = Da
   return isOrdersPausedAt(shop, nowMs) ? 'ordersPaused' : 'online';
 }
 
-/** The owner cannot switch a shop online that the platform took offline. */
+/** The owner cannot switch a shop online that the platform took offline, or that is offline for overdue legal documents. */
 export function canGoOnline(shop: StatusFields | undefined): boolean {
-  return !shop?.offlineBySuperadmin;
+  return !shop?.offlineBySuperadmin && shop?.legalWarning?.offlineReason !== 'legal_overdue';
 }
 
 /** The pause-orders toggle only makes sense while the shop is shown to diners. */
@@ -91,6 +91,15 @@ export function isOfflineBySuperadminError(error: unknown): boolean {
   const code =
     typeof data === 'object' && data !== null ? (data as { code?: unknown }).code : undefined;
   return status === 409 && code === 'SHOP_OFFLINE_BY_SUPERADMIN';
+}
+
+/** True when a failed update was refused because legal documents are overdue. */
+export function isLegalOverdueError(error: unknown): boolean {
+  if (typeof error !== 'object' || error === null) return false;
+  const { status, data } = error as { status?: unknown; data?: unknown };
+  const code =
+    typeof data === 'object' && data !== null ? (data as { code?: unknown }).code : undefined;
+  return status === 409 && code === 'SHOP_LEGAL_OVERDUE';
 }
 
 /** Trims the message. An empty one is sent as "" so the server clears a stored message (left out, it keeps the old one); the backend caps it at 280. */

@@ -1,69 +1,52 @@
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { useGetShopLegalQuery } from '../../services/legalApi';
 import { formatShopCalendarDate } from '../../utils/locale';
+import type { GetShopResultDto, ShopLegalWarningDto } from '../../services/api';
 import type { LegalSectionKey } from '../../features/legal/legalSections';
 
-export type LegalBannerKey = 'dpa' | 'privacyNotice' | 'platformTerms';
+type LegalDocument = ShopLegalWarningDto['items'][number]['document'];
 
-export interface LegalBannerItem {
-  key: LegalBannerKey;
-  name: string;
-  appliesFrom: string | null;
-  blocking: boolean;
-}
+const SECTION_OF: Record<LegalDocument, LegalSectionKey> = { dpa: 'dpa', privacy_notice: 'privacy', platform_terms: 'platformTerms' };
 
-const SECTION_OF: Record<LegalBannerKey, LegalSectionKey> = { dpa: 'dpa', privacyNotice: 'privacy', platformTerms: 'platformTerms' };
-
-interface LegalAcceptanceBannerProps {
-  shopId: string;
-  canManage: boolean;
-  countryCode: string;
-}
-
-/** Tells the shop owner (only) that a legal document needs accepting, and from when it blocks switch-on. */
-export function LegalAcceptanceBanner({ shopId, canManage, countryCode }: LegalAcceptanceBannerProps) {
-  const { t } = useTranslation();
-  const { data: legal } = useGetShopLegalQuery({ shopId }, { skip: !canManage });
-  if (!legal || !legal.callerIsOwner) return null;
-
-  const items: LegalBannerItem[] = [];
-  const add = (key: LegalBannerKey, name: string, x: { needsAcceptance: boolean; appliesFrom: string | null; blocking: boolean }) => {
-    if (x.needsAcceptance) items.push({ key, name, appliesFrom: x.appliesFrom, blocking: x.blocking });
-  };
-  add('dpa', t('legal.dpaTitle'), legal.dpa);
-  add('privacyNotice', t('legal.privacyTitle'), legal.privacyNotice);
-  if (legal.platformTerms.currentVersion !== null) add('platformTerms', t('legal.platformTermsTitle'), legal.platformTerms);
-  if (items.length === 0) return null;
-
-  return <LegalAcceptanceBannerView shopId={shopId} countryCode={countryCode} items={items} />;
-}
-
-export function LegalAcceptanceBannerView({ shopId, countryCode, items }: { shopId: string; countryCode: string; items: LegalBannerItem[] }) {
+/**
+ * Tells every shop user that a legal document needs accepting: before the deadline the shop will be taken
+ * offline; after it, the shop is offline. Only the owner gets the accept link. A superadmin takedown wins
+ * and is shown elsewhere.
+ */
+export function LegalAcceptanceBanner({ shop }: { shop: GetShopResultDto }) {
   const { t, i18n } = useTranslation();
-  if (items.length === 0) return null;
-  const tone = items.some((i) => i.blocking) ? 'bg-red-50 border-red-200 text-red-800' : 'bg-amber-50 border-amber-200 text-amber-900';
+  const warning = shop.legalWarning;
+  if (shop.offlineBySuperadmin || !warning || warning.items.length === 0) return null;
+
+  const offline = warning.offlineReason === 'legal_overdue';
+  const isOwner = shop.callerRole === 'owner';
+  const tone = offline ? 'bg-red-50 border-red-200 text-red-800' : 'bg-amber-50 border-amber-200 text-amber-900';
+  const date = (iso: string) => formatShopCalendarDate(iso, i18n.language, shop.countryCode ?? '');
+
   return (
     <div role="status" className={`mb-4 px-4 py-3 rounded-xl border text-sm flex flex-wrap items-center justify-between gap-x-4 gap-y-2 ${tone}`}>
       <div className="min-w-0 flex-1 basis-60">
-        <p className="font-semibold">{t('legalBanner.title')}</p>
-        {items.map((item) => (
-          <p key={item.key}>
-            {item.blocking || !item.appliesFrom
-              ? t('legalBanner.itemBlocking', { name: item.name })
-              : t('legalBanner.itemGrace', {
-                  name: item.name,
-                  date: formatShopCalendarDate(item.appliesFrom, i18n.language, countryCode),
-                })}
+        <p className="font-semibold">{t(offline ? 'legalBanner.offlineTitle' : 'legalBanner.graceTitle')}</p>
+        {warning.items.map((item) => (
+          <p key={item.document}>
+            {offline
+              ? item.appliesFrom
+                ? t('legalBanner.offlineItem', { name: item.name, date: date(item.appliesFrom) })
+                : t('legalBanner.offlineItemNoDate', { name: item.name })
+              : t('legalBanner.graceItem', { name: item.name, date: item.appliesFrom ? date(item.appliesFrom) : '' })}
           </p>
         ))}
+        {isOwner && offline && <p>{t('legalBanner.offlineOwnerHint')}</p>}
+        {!isOwner && <p>{t(offline ? 'legalBanner.staffOfflineNotice' : 'legalBanner.staffGraceNotice')}</p>}
       </div>
-      <Link
-        to={`/shops/${shopId}/legal?section=${SECTION_OF[items[0].key]}`}
-        className="shrink-0 px-4 py-2 rounded-xl text-sm font-semibold bg-gray-900 hover:bg-gray-800 text-white transition-all duration-150"
-      >
-        {t('legalBanner.reviewButton')}
-      </Link>
+      {isOwner && (
+        <Link
+          to={`/shops/${shop.id}/legal?section=${SECTION_OF[warning.items[0].document]}`}
+          className="shrink-0 px-4 py-2 rounded-xl text-sm font-semibold bg-gray-900 hover:bg-gray-800 text-white transition-all duration-150"
+        >
+          {t('legalBanner.reviewButton')}
+        </Link>
+      )}
     </div>
   );
 }

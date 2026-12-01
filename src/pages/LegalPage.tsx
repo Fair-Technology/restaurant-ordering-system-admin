@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Download } from 'lucide-react';
@@ -850,6 +850,18 @@ export function LegalPage() {
   const { data: legal, isError } = useGetShopLegalQuery({ shopId: shopId! }, { skip: !canManage });
   const { data: platform } = useGetPlatformLegalQuery();
   const lang: LegalLanguage = i18n.language.startsWith('de') ? 'de' : 'en';
+  const pageToast = useToast();
+
+  // Once the last overdue document is accepted the shop refetches and the offline reason clears;
+  // tell the owner they can switch the shop back on.
+  const offlineReason = shop?.legalWarning?.offlineReason ?? null;
+  const prevOfflineReason = useRef(offlineReason);
+  useEffect(() => {
+    if (prevOfflineReason.current === 'legal_overdue' && offlineReason === null) {
+      pageToast.success(t('legal.canGoOnlineNow'));
+    }
+    prevOfflineReason.current = offlineReason;
+  }, [offlineReason, pageToast, t]);
 
   if (shop && !canManage) {
     return (
