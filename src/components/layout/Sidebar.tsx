@@ -86,6 +86,8 @@ function ShopStatusMenu({ shop, canManage }: { shop: GetShopResultDto; canManage
   const triggerRef = useRef<HTMLButtonElement>(null);
   const dismissTooltip = useCallback(() => setBlockedTooltipOpen(false), []);
   const openCount = goLive ? goLive.criteria.filter((c) => !c.met).length : 0;
+  // Only items that actually block switch-on gate it; ones still inside their grace period do not.
+  const blockingCount = goLive ? goLive.criteria.filter((c) => c.blocking).length : 0;
 
   // There is no narrower permission than manage_shop yet; split so one can slot in later.
   const canChangeOnlineOffline = canManage;
@@ -116,7 +118,7 @@ function ShopStatusMenu({ shop, canManage }: { shop: GetShopResultDto; canManage
   const fail = (err: unknown) =>
     toast.error(isOfflineBySuperadminError(err) ? t('nav.offlineBySuperadminToast') : apiErrorMessage(err, t('shops.statusFailedToSave')));
 
-  const blockedByChecklist = live === 'offline' && openCount > 0;
+  const blockedByChecklist = live === 'offline' && blockingCount > 0;
   const showBlockedTooltip = blockedTooltipOpen && interactive && blockedByChecklist;
   const allowedFrom = (from: ShopLiveState) => (from === 'offline' ? canChangeOnlineOffline : canPauseOrders);
 

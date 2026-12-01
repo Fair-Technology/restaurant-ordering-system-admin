@@ -10,6 +10,7 @@ vi.mock('react-i18next', () => ({
 
 const q = vi.hoisted(() => ({ state: {} as Record<string, unknown> }));
 vi.mock('../../services/api', () => ({ useGetShopByIdQuery: () => q.state }));
+vi.mock('./LegalAcceptanceBanner', () => ({ LegalAcceptanceBanner: () => <div data-testid="legal-banner" /> }));
 vi.mock('./OrderLimitBanner', () => ({ OrderLimitBanner: () => null }));
 vi.mock('./AutoPausedBanner', () => ({ AutoPausedBanner: () => null }));
 
@@ -26,6 +27,15 @@ const renderLayout = () =>
 const failWith = (error: unknown) => {
   q.state = { isLoading: false, isError: true, error, data: undefined };
 };
+
+describe('ShopLayout banners', () => {
+  afterEach(cleanup);
+  it('renders the legal acceptance banner', () => {
+    q.state = { isLoading: false, isError: false, data: { id: 's1', callerPermissions: ['manage_shop'], countryCode: 'DE' } };
+    renderLayout();
+    expect(screen.getByTestId('legal-banner')).toBeTruthy();
+  });
+});
 
 describe('ShopLayout load errors', () => {
   beforeEach(() => {

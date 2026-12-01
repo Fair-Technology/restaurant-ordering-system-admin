@@ -39,6 +39,7 @@ export function GoLiveChecklistPage() {
   if (!status) return <p className="text-[#b42318]">{t('shops.failedToLoadShop')}</p>;
 
   const open = status.criteria.filter((c) => !c.met).length;
+  const blockingCount = status.criteria.filter((c) => c.blocking).length;
   const live = shopLiveState(shop);
   const isOffline = live === 'offline';
   let description: string;
@@ -80,7 +81,7 @@ export function GoLiveChecklistPage() {
               variant="primary"
               size="sm"
               onClick={handleSwitchOnline}
-              disabled={!status.allMet || switching}
+              disabled={blockingCount > 0 || switching}
               isPending={switching}
             >
               {switching ? t('shops.goLive.switchingOnline') : t('shops.goLive.switchOnline')}

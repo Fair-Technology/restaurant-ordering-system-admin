@@ -3,6 +3,9 @@ import type { SectionNavItem } from '../../components/shop/SettingsSectionNav';
 import type { LegalLanguage, ShopLegalSettingsDto } from '../../services/legalApi';
 import { formatShopDate } from '../../utils/locale';
 
+/** The status-line helpers only need the version/acceptance facts, not the grace-period fields. */
+type LegalItemState<T> = Omit<T, 'needsAcceptance' | 'appliesFrom' | 'blocking'>;
+
 export const LEGAL_SECTION_KEYS = ['dpa', 'platformTerms', 'impressum', 'terms', 'withdrawal', 'privacy', 'invoiceExtras', 'data'] as const;
 export type LegalSectionKey = (typeof LEGAL_SECTION_KEYS)[number];
 export type LegalSectionItem = SectionNavItem<LegalSectionKey>;
@@ -14,7 +17,7 @@ export function parseLegalSection(raw: string | null): LegalSectionKey {
 
 /** The DPA state as a sentence (`long`, shown in the card) or a short nav line. One source of truth. */
 export function dpaStatusLine(
-  dpa: ShopLegalSettingsDto['dpa'],
+  dpa: LegalItemState<ShopLegalSettingsDto['dpa']>,
   t: TFunction,
   lang: string,
   countryCode: string,
@@ -34,7 +37,7 @@ export function dpaStatusLine(
 
 /** The platform-terms state as a sentence (`long`) or a short nav line. Nothing published → "nothing published". */
 export function platformTermsStatusLine(
-  pt: ShopLegalSettingsDto['platformTerms'],
+  pt: LegalItemState<ShopLegalSettingsDto['platformTerms']>,
   t: TFunction,
   lang: string,
   countryCode: string,
@@ -56,7 +59,7 @@ export function platformTermsStatusLine(
 
 /** The privacy-notice agreement state as a sentence (`long`) or a short nav line. */
 export function privacyNoticeStatusLine(
-  pn: ShopLegalSettingsDto['privacyNotice'],
+  pn: LegalItemState<ShopLegalSettingsDto['privacyNotice']>,
   t: TFunction,
   lang: string,
   countryCode: string,
