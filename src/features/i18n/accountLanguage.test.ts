@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { resolveLoginLanguage, supportedBrowserLanguage } from './accountLanguage';
+import { FALLBACK_ACCOUNT_LANGUAGE, resolveAccountLanguage, resolveLoginLanguage, supportedBrowserLanguage } from './accountLanguage';
 
 describe('supportedBrowserLanguage', () => {
   afterEach(() => vi.unstubAllGlobals());
@@ -34,5 +34,21 @@ describe('resolveLoginLanguage', () => {
     const fr = { language: 'fr-FR' };
     expect(resolveLoginLanguage(null, null, fr)).toEqual({ language: 'en', persist: false });
     expect(resolveLoginLanguage(null, 'de', fr)).toEqual({ language: 'de', persist: true });
+  });
+});
+
+describe('resolveAccountLanguage', () => {
+  it('keeps supported codes', () => {
+    expect(resolveAccountLanguage('de')).toBe('de');
+    expect(resolveAccountLanguage('en')).toBe('en');
+  });
+  it('reduces regional tags to the base code', () => {
+    expect(resolveAccountLanguage('de-DE')).toBe('de');
+    expect(resolveAccountLanguage('EN-us')).toBe('en');
+  });
+  it('falls back for unsupported tags', () => expect(resolveAccountLanguage('fr-FR')).toBe(FALLBACK_ACCOUNT_LANGUAGE));
+  it('falls back for undefined/null', () => {
+    expect(resolveAccountLanguage(undefined)).toBe(FALLBACK_ACCOUNT_LANGUAGE);
+    expect(resolveAccountLanguage(null)).toBe(FALLBACK_ACCOUNT_LANGUAGE);
   });
 });

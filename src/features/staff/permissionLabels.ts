@@ -1,4 +1,5 @@
 import type { ShopPermission } from '../../services/api';
+import { resolveAccountLanguage } from '../i18n/accountLanguage';
 
 /** Plain-language label per permission key, worded like rs-superadmin's PERMISSION_ROWS so both
  *  apps describe permissions the same way. Lower-case start: these are joined into a sentence.
@@ -21,7 +22,7 @@ export const PERMISSION_LABELS: Record<ShopPermission, { en: string; de: string 
 export function permissionLabel(key: ShopPermission, language: string): string {
   const entry = PERMISSION_LABELS[key];
   if (!entry) return key;
-  return language.startsWith('de') ? entry.de : entry.en;
+  return entry[resolveAccountLanguage(language)];
 }
 
 /** Comma-joined labels, or '' for an empty list. */

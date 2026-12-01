@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatShopCalendarDate, formatShopCents, formatShopDate, formatShopDateTime, shopLocale } from './locale';
+import { formatShopCalendarDate, formatShopCents, formatShopDate, formatShopDateTime, formatVatLine, shopLocale } from './locale';
 
 describe('shopLocale', () => {
   it('combines language and shop country', () => {
@@ -50,5 +50,16 @@ describe('formatShopDateTime / formatShopCents', () => {
   });
   it('formats currency by shop country', () => {
     expect(formatShopCents(1050, 'EUR', 'de', 'DE').replace(/\s/g, ' ')).toBe('10,50 €');
+  });
+});
+
+describe('formatVatLine', () => {
+  it('formats basis points per language', () => {
+    expect(formatVatLine(1900, 'en')).toBe('19% VAT');
+    expect(formatVatLine(1900, 'de')).toBe('19 % MwSt.');
+    expect(formatVatLine(700, 'en-GB')).toBe('7% VAT');
+    expect(formatVatLine(700, 'de-AT')).toBe('7 % MwSt.');
+    expect(formatVatLine(550, 'de')).toBe('5,5 % MwSt.');
+    expect(formatVatLine(550, 'en')).toBe('5.5% VAT');
   });
 });

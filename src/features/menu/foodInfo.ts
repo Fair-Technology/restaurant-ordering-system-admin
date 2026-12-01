@@ -1,4 +1,6 @@
 import type { FulfilmentMode, LocalizedLabel, GetReferenceListsApiResponse, SpiceLevel } from '../../services/api';
+import { resolveAccountLanguage } from '../i18n/accountLanguage';
+import { formatVatLine } from '../../utils/locale';
 
 export interface FoodInfo {
   allergenIds: string[] | null;
@@ -104,7 +106,7 @@ export function dishTaxClasses<T extends { id: string; isActive: boolean }>(clas
 }
 
 export function labelFor(labels: LocalizedLabel, language: string): string {
-  const primary = language.startsWith('de') ? labels.de : labels.en;
+  const primary = labels[resolveAccountLanguage(language)];
   return primary?.trim() || labels.en?.trim() || labels.de?.trim() || '';
 }
 
@@ -122,7 +124,5 @@ export function taxClassOptionLabel(
   if (!refs?.taxRatesUniformAcrossModes) return name;
   const rate = refs.currentTaxRates.find((r) => r.taxClassId === taxClassId)?.rates.collection;
   if (typeof rate !== 'number') return name;
-  const de = language.startsWith('de');
-  const percent = new Intl.NumberFormat(de ? 'de-DE' : 'en-GB', { maximumFractionDigits: 2 }).format(rate / 100);
-  return de ? `${name} (${percent} % MwSt.)` : `${name} (${percent}% VAT)`;
+  return `${name} (${formatVatLine(rate, language)})`;
 }
