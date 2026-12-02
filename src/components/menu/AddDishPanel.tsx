@@ -11,6 +11,7 @@ import {
 } from '../../services/api';
 import { useToast } from '../../contexts/ToastContext';
 import { DishForm } from './DishForm';
+import { UnsavedChangesDialog } from '../shop/UnsavedChangesDialog';
 import { useUploadProductImage } from '../../features/menu/useUploadProductImage';
 import { createDishWithPhoto, dishPhotoMissing, isPhotoRequiredError, isPhotoRequiredToEnableError, replaceDishPhoto } from '../../features/menu/productImage';
 import { failureMessage } from '../../features/api/errorMessage';
@@ -86,10 +87,53 @@ export function AddDishPanel({ shopId, currencySymbol, categoriesList, onClose, 
     setDraftSaved(false);
     setValueRaw(next);
   };
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  // Mirrors `uploadedPhoto` for rendering (refs can't be read during render)
+  const [uploadedFile, setUploadedFile] = useState<File | null>(null);
+  const [isEnabling, setIsEnabling] = useState(false);
+  const [confirmDiscardPhoto, setConfirmDiscardPhoto] = useState(false);
+
+  // After the first save the dish exists and there is no save button: a newly picked photo goes straight to the server.
+  const uploadAfterSave = async (file: File) => {
+    if (!added) return;
+    setUploadingPhoto(true);
+    try {
+      await uploadProductImage(shopId, added.id, file);
+      uploadedPhoto.current = file;
+      setUploadedFile(file);
+    } catch (err) {
+      toast.error(t(isWrongSizeError(err) ? 'products.productImageWrongSize' : 'products.failedToUploadImage'));
+    } finally {
+      setUploadingPhoto(false);
+    }
+  };
   const setImageFile = (f: File | null) => {
     setDraftSaved(false);
     setPhotoCopyFailed(false);
     setImageFileRaw(f);
+    if (added && f) void uploadAfterSave(f);
+  };
+
+  const photoUploaded = imageFile !== null && uploadedFile === imageFile;
+  const canEnableNow = !!added && !added.onMenu && photoUploaded && !uploadingPhoto;
+  const hasUnsavedPhoto = !!added && imageFile !== null && !photoUploaded;
+  const requestClose = () => {
+    if (hasUnsavedPhoto) setConfirmDiscardPhoto(true);
+    else onClose();
+  };
+
+  const enableNow = async () => {
+    if (!added) return;
+    setIsEnabling(true);
+    try {
+      await updateProductAvailability({ productId: added.id, body: { shopId, isAvailable: true } }).unwrap();
+      setAdded({ ...added, onMenu: true });
+    } catch (err) {
+      if (isPhotoRequiredToEnableError(err)) toast.error(t('products.enableNeedsPhoto', { name: added.name }));
+      else toast.error(failureMessage(t('dishForm.addFailed'), err));
+    } finally {
+      setIsEnabling(false);
+    }
   };
 
   // Duplicate: give the copy its own photo by downloading the source's and uploading it again on save through the normal
@@ -225,6 +269,7 @@ export function AddDishPanel({ shopId, currencySymbol, categoriesList, onClose, 
     setDuplicating(false);
     setProductId(null);
     uploadedPhoto.current = null;
+    setUploadedFile(null);
     setDraftSaved(false);
     setAdded(null);
     setSimilar(null);
@@ -239,6 +284,7 @@ export function AddDishPanel({ shopId, currencySymbol, categoriesList, onClose, 
       : { text: t('dishForm.addStatus.draft'), tone: 'muted' as const };
 
   return (
+    <>
     <DishForm
       mode="add"
       shopId={shopId}
@@ -254,11 +300,11 @@ export function AddDishPanel({ shopId, currencySymbol, categoriesList, onClose, 
       currencySymbol={currencySymbol}
       // Edit-only props: Add has its own footer
       dirty={false}
-      isSaving={saving !== null || isCreating || isUpdating || isTogglingAvailability}
+      isSaving={saving !== null || isCreating || isUpdating || isTogglingAvailability || uploadingPhoto}
       saveLabel=""
       onSave={() => {}}
       onDiscard={() => {}}
-      onClose={onClose}
+      onClose={requestClose}
       autoFocusName={!!duplicate}
       photoCopyError={photoCopyFailed ? t('dishForm.duplicate.photoCopyFailed') : undefined}
       startFromSimilarDish={
@@ -299,7 +345,20 @@ export function AddDishPanel({ shopId, currencySymbol, categoriesList, onClose, 
       }
       onViewInMenu={onClose}
       onAddAnother={addAnother}
+      canEnableNow={canEnableNow}
+      isEnabling={isEnabling}
+      onEnableNow={() => void enableNow()}
     />
+    {confirmDiscardPhoto && (
+      <UnsavedChangesDialog
+        onStay={() => setConfirmDiscardPhoto(false)}
+        onDiscard={() => {
+          setConfirmDiscardPhoto(false);
+          onClose();
+        }}
+      />
+    )}
+    </>
   );
 }
 

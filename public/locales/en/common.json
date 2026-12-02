@@ -2232,6 +2232,7 @@
     "requiredLeft_one": "{{count}} required left",
     "requiredLeft_other": "{{count}} required left",
     "viewInMenu": "View in menu",
+    "enableNow": "Put on the menu",
     "addAnother": "Add another dish",
     "added": "{{name}} was added to the menu.",
     "similar": {

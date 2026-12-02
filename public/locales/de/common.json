@@ -2232,6 +2232,7 @@
     "requiredLeft_one": "{{count}} Pflichtangabe offen",
     "requiredLeft_other": "{{count}} Pflichtangaben offen",
     "viewInMenu": "In der Karte ansehen",
+    "enableNow": "Auf die Karte setzen",
     "addAnother": "Weiteres Gericht hinzufügen",
     "added": "{{name}} wurde zur Karte hinzugefügt.",
     "similar": {
