@@ -3,7 +3,7 @@ import { useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useGetShopByIdQuery } from '../../services/api';
 
-const BRAND = 'Admin';
+const BRAND = 'Speiseland Admin';
 
 /**
  * Sets document.title to "<Page> · <Shop name> · Admin" when a shop is in context
