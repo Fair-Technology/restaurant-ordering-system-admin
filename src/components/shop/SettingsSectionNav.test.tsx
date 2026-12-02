@@ -9,6 +9,15 @@ const renderNav = (sections: SectionNavItem[]) =>
   render(<SettingsSectionNav label="nav" sections={sections} activeKey="a" onSelect={() => {}} />);
 const nav = () => screen.getByRole('navigation', { name: 'nav' });
 
+describe('SettingsSectionNav scroll strip', () => {
+  it('is a positioning context so sr-only status spans stay clipped and do not widen the page', () => {
+    renderNav([{ key: 'a', title: 'A', status: 'Done' }]);
+    const ul = nav().querySelector('ul')!;
+    expect(ul.className).toContain('overflow-x-auto');
+    expect(ul.className.split(/\s+/)).toContain('relative');
+  });
+});
+
 describe('SettingsSectionNav groups', () => {
   it('renders no headings or dividers when no item has a group', () => {
     renderNav([{ key: 'a', title: 'A' }, { key: 'b', title: 'B' }]);
