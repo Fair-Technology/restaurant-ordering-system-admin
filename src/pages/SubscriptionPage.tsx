@@ -28,6 +28,8 @@ import { currentPlanIdOf, isFreePlan } from '../features/subscription/planDispla
 import { baseApi } from '../services/baseApi';
 import { MySpinner } from '../components/ui/MySpinner';
 import { PendingButton } from '../components/ui/PendingButton';
+import { MyButton } from '../components/ui/MyButton';
+import { useModalA11y } from '../hooks/useModalA11y';
 import { PageHeader, Section } from '../components/layout/Page';
 import { badgeClass, chipClass } from '../components/layout/pageStyles';
 import { formatShopCents, formatShopDate } from '../utils/locale';
@@ -247,6 +249,54 @@ function UsageMeter({ label, used, limit, fill, unlimitedText }: { label: string
   );
 }
 
+/** Styled confirm shown before a downgrade / cancel-to-free, so a stray click never schedules it. */
+function DowngradeConfirmDialog({
+  title,
+  body,
+  pending,
+  onCancel,
+  onConfirm,
+}: {
+  title: string;
+  body: string;
+  pending: boolean;
+  onCancel: () => void;
+  onConfirm: () => void;
+}) {
+  const { t } = useTranslation();
+  const containerRef = useRef<HTMLDivElement>(null);
+  const onKeyDown = useModalA11y({ onClose: onCancel, containerRef, disabled: pending });
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+      <div className="absolute inset-0 bg-black/40" data-testid="downgrade-confirm-backdrop" onClick={() => { if (!pending) onCancel(); }} />
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="downgrade-confirm-title"
+        tabIndex={-1}
+        onKeyDown={onKeyDown}
+        ref={containerRef}
+        className="relative w-full max-w-sm rounded-2xl bg-white shadow-xl"
+      >
+        <div className="border-b border-gray-100 px-6 py-4">
+          <h2 id="downgrade-confirm-title" className="text-base font-semibold text-gray-900">{title}</h2>
+        </div>
+        <div className="px-6 py-4">
+          <p className="text-sm text-gray-600">{body}</p>
+        </div>
+        <div className="flex justify-end gap-2 border-t border-gray-100 px-6 py-4">
+          <MyButton type="button" variant="secondary" size="sm" disabled={pending} onClick={onCancel}>
+            {t('common.cancel')}
+          </MyButton>
+          <MyButton type="button" variant="danger" size="sm" isPending={pending} onClick={onConfirm}>
+            {t('subscription.confirmSwitchButton')}
+          </MyButton>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function SubscriptionPage() {
   usePageTitle('nav.subscription');
   const { shopId } = useParams<{ shopId: string }>();
@@ -255,6 +305,7 @@ export function SubscriptionPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [upgradeError, setUpgradeError] = useState<string | null>(null);
   const [busyPlanId, setBusyPlanId] = useState<string | null>(null);
+  const [pendingDowngrade, setPendingDowngrade] = useState<{ plan: Plan; action: PlanAction } | null>(null);
   const [isResuming, setIsResuming] = useState(false);
   const [intervalOverride, setIntervalOverride] = useState<BillingInterval | null>(null);
   const [paymentConfirmed, setPaymentConfirmed] = useState(false);
@@ -347,6 +398,28 @@ export function SubscriptionPage() {
     } finally {
       setBusyPlanId(null);
     }
+  }
+
+  function handleChooseClick(plan: Plan, action: PlanAction) {
+    if (action === 'downgrade' || action === 'cancel_to_free') {
+      setPendingDowngrade({ plan, action });
+      return;
+    }
+    handleChoose(plan, action);
+  }
+
+  function handleConfirmDowngrade() {
+    if (!pendingDowngrade) return;
+    void handleChoose(pendingDowngrade.plan, pendingDowngrade.action);
+    setPendingDowngrade(null);
+  }
+
+  function downgradeBody(plan: Plan): string {
+    const ordersLimit = plan.limits.find((l) => l.key === 'ORDERS_PER_MONTH');
+    const limitText = ordersLimit ? formatLimitText(ordersLimit.key, ordersLimit.value, t, i18n.language) : '';
+    if (!subscription?.currentPeriodEnd) return t('subscription.confirmSwitchBodyNoDate', { plan: plan.name, limit: limitText });
+    const date = formatShopDate(subscription.currentPeriodEnd, i18n.language, shop?.countryCode);
+    return t('subscription.confirmSwitchBody', { date, plan: plan.name, limit: limitText });
   }
 
   async function handleKeepCurrentPlan() {
@@ -563,6 +636,18 @@ export function SubscriptionPage() {
               )}
             </span>
           </div>
+          {isOwner && subscription?.billingCustomerId && (
+            <div className="border-b border-line-soft px-4 py-2">
+              <PendingButton
+                type="button"
+                isPending={isOpeningPortal}
+                onClick={handleUpdateCard}
+                className="text-[13px] font-semibold text-ink underline underline-offset-2 hover:text-black disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                {t('subscription.managePortal')}
+              </PendingButton>
+            </div>
+          )}
           {limit && (
             <>
               <UsageMeter
@@ -627,7 +712,7 @@ export function SubscriptionPage() {
                 targetInterval: interval,
                 activeStaff,
               })}
-              onChoose={handleChoose}
+              onChoose={handleChooseClick}
               isBusy={busyPlanId === plan.id}
               showStaffCap={sharedStaffCap === null}
             />
@@ -651,6 +736,16 @@ export function SubscriptionPage() {
             ))}
           </ul>
         </div>
+      )}
+
+      {pendingDowngrade && (
+        <DowngradeConfirmDialog
+          title={t('subscription.confirmSwitchTitle', { plan: pendingDowngrade.plan.name })}
+          body={downgradeBody(pendingDowngrade.plan)}
+          pending={busyPlanId === pendingDowngrade.plan.id}
+          onCancel={() => setPendingDowngrade(null)}
+          onConfirm={handleConfirmDowngrade}
+        />
       )}
 
       {upgradeError && <p role="alert" className="mt-3 text-sm text-[#b42318]">{upgradeError}</p>}
