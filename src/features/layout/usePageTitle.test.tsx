@@ -53,9 +53,9 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe('usePageTitle', () => {
-  it('uses "<Page> · Admin" without a shop in context', () => {
+  it('uses "<Page> · Speiseland Admin" without a shop in context', () => {
     renderAt('/shops', 'nav.myShops');
-    expect(document.title).toBe('My shops · Admin');
+    expect(document.title).toBe('My shops · Speiseland Admin');
   });
 
   it('includes the shop name for shop-scoped pages, differing per page', () => {
@@ -66,9 +66,9 @@ describe('usePageTitle', () => {
       return title;
     });
     expect(titles).toEqual([
-      'Orders · Golden Wok · Admin',
-      'Dishes · Golden Wok · Admin',
-      'Tables & QR codes · Golden Wok · Admin',
+      'Orders · Golden Wok · Speiseland Admin',
+      'Dishes · Golden Wok · Speiseland Admin',
+      'Tables & QR codes · Golden Wok · Speiseland Admin',
     ]);
     expect(new Set(titles).size).toBe(3);
   });
