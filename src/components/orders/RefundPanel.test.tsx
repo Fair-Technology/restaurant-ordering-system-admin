@@ -20,9 +20,23 @@ vi.mock('react-i18next', () => ({
     i18n: { language: 'en' },
   }),
 }));
-vi.mock('../../services/ordersApi', () => ({
-  useRefundOrderMutation: () => [vi.fn(), { isLoading: false }],
-}));
+const refundMock = vi.fn();
+vi.mock('../../services/ordersApi', async () => {
+  const { useState } = await import('react');
+  return {
+    // Mirrors RTK: the trigger flips isLoading to true while the request is in flight.
+    useRefundOrderMutation: () => {
+      const [isLoading, setLoading] = useState(false);
+      return [
+        (arg: unknown) => {
+          setLoading(true);
+          return refundMock(arg);
+        },
+        { isLoading },
+      ];
+    },
+  };
+});
 
 afterEach(cleanup);
 
@@ -89,5 +103,20 @@ describe('RefundPanel items exceeding the refundable max', () => {
     expect(message.className).toContain('text-red-600');
     const review = screen.getByRole('button', { name: /^Refund .*\.\.\.$/ }) as HTMLButtonElement;
     expect(review.disabled).toBe(true);
+  });
+});
+
+describe('RefundPanel double submit', () => {
+  it('calls the mutation once when the confirm button is clicked twice rapidly', () => {
+    refundMock.mockReset();
+    refundMock.mockReturnValue({ unwrap: () => new Promise(() => {}) });
+    const reason = openPanel();
+    fireEvent.click(screen.getByRole('button', { name: 'Enter an amount' }));
+    fireEvent.change(reason, { target: { value: 'Cold food' } });
+    fireEvent.click(screen.getByRole('button', { name: /^Refund .*\.\.\.$/ }));
+    const confirm = screen.getByRole('button', { name: 'Refund €10.00' });
+    fireEvent.click(confirm);
+    fireEvent.click(confirm);
+    expect(refundMock).toHaveBeenCalledTimes(1);
   });
 });

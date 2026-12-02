@@ -22,9 +22,22 @@ vi.mock('react-i18next', () => ({
     i18n: { language: 'en' },
   }),
 }));
-vi.mock('../../services/ordersApi', () => ({
-  useCancelOrderMutation: () => [cancelMock, { isLoading: false }],
-}));
+vi.mock('../../services/ordersApi', async () => {
+  const { useState } = await import('react');
+  return {
+    // Mirrors RTK: the trigger flips isLoading to true while the request is in flight.
+    useCancelOrderMutation: () => {
+      const [isLoading, setLoading] = useState(false);
+      return [
+        (arg: unknown) => {
+          setLoading(true);
+          return cancelMock(arg);
+        },
+        { isLoading },
+      ];
+    },
+  };
+});
 
 beforeEach(() => cancelMock.mockReset());
 afterEach(cleanup);
@@ -94,5 +107,16 @@ describe('CancelOrderPanel', () => {
     await waitFor(() => expect(screen.getByRole('alert').textContent).toMatch(/The cancellation didn't go through/));
     expect(screen.getByRole('button', { name: 'Cancel & refund €10.50' })).not.toBeNull();
     expect(toast.error).toHaveBeenCalled();
+  });
+
+  it('calls the mutation once when the confirm button is clicked twice rapidly', () => {
+    cancelMock.mockReturnValue({ unwrap: () => new Promise(() => {}) });
+    renderPanel();
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel order' }));
+    fireEvent.click(screen.getByRole('button', { name: lookup('orders.rejectReason.too_busy') }));
+    const confirm = screen.getByRole('button', { name: 'Cancel & refund €10.50' });
+    fireEvent.click(confirm);
+    fireEvent.click(confirm);
+    expect(cancelMock).toHaveBeenCalledTimes(1);
   });
 });
