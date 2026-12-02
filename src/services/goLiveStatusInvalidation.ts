@@ -47,6 +47,26 @@ api.enhanceEndpoints({
         }
       },
     },
+    deleteStaff: {
+      invalidatesTags: ['Staff'],
+      // Drop the removed login as soon as the DELETE resolves instead of waiting for the refetch.
+      // Nothing is removed optimistically, so a failure leaves the cache untouched.
+      onQueryStarted: async (queryArg, { dispatch, queryFulfilled }) => {
+        try {
+          await queryFulfilled;
+          dispatch(
+            api.util.updateQueryData('listStaff', { shopId: queryArg.shopId }, (draft) => {
+              const index = draft.staff.findIndex((s) => s.id === queryArg.staffId);
+              if (index === -1) return;
+              if (draft.staff[index].isActive) draft.activeCount = Math.max(0, draft.activeCount - 1);
+              draft.staff.splice(index, 1);
+            }),
+          );
+        } catch {
+          // The row shows the error
+        }
+      },
+    },
     deleteCategory: { invalidatesTags: ['Categories', 'Shops'] },
   },
 });
