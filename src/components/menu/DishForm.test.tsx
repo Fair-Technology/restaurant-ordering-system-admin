@@ -41,9 +41,12 @@ const library = [
   { id: 'g3', kind: 'addon', name: 'Sauces', minSelectable: 0, maxSelectable: 2, nameTranslations: {}, options: [] },
 ] as unknown as ShopOptionGroupDto[];
 
+const libraryQuery = vi.hoisted(() => ({ loading: false }));
+
 vi.mock('../../services/api', async (orig) => ({
   ...(await orig<typeof import('../../services/api')>()),
-  useGetOptionGroupsQuery: () => ({ data: library }),
+  useGetOptionGroupsQuery: () =>
+    libraryQuery.loading ? { data: undefined, isLoading: true } : { data: library, isLoading: false },
   useCreateCategoryMutation: () => [vi.fn(), { isLoading: false }],
   useCreateOptionGroupMutation: () => [vi.fn(), { isLoading: false }],
   useUpdateOptionGroupMutation: () => [vi.fn(), { isLoading: false }],
@@ -506,6 +509,36 @@ describe('DishForm plural forms', () => {
     language = lang;
     render(<Harness start={initial({ optionGroupRefs: [...refs] })} />);
     expect(navText()).toContain(text);
+  });
+
+  describe('while the option-group library is loading', () => {
+    afterEach(() => {
+      libraryQuery.loading = false;
+    });
+
+    it.each([
+      ['de', 'Wird geladen…'],
+      ['en', 'Loading…'],
+    ] as const)('%s edit nav shows "%s", not a confirmed zero', (lang, text) => {
+      language = lang;
+      libraryQuery.loading = true;
+      render(<Harness start={initial({ optionGroupRefs: [] })} />);
+      expect(navText()).toContain(text);
+      expect(navText()).not.toMatch(/0 (Varianten|variants)/);
+    });
+
+    const noRefs = () => ({ ...blank(), optionGroupRefs: [] as string[] });
+
+    it('add nav shows the placeholder while loading, then the real 0 counts once loaded', () => {
+      libraryQuery.loading = true;
+      const { unmount } = render(<Harness start={noRefs()} props={addProps(1)} />);
+      expect(navText()).toContain('Loading…');
+      expect(navText()).not.toContain('0 variants');
+      unmount();
+      libraryQuery.loading = false;
+      render(<Harness start={noRefs()} props={addProps(1)} />);
+      expect(navText()).toContain('0 variants · 0 extras');
+    });
   });
 
   it.each([

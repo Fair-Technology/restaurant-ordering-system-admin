@@ -163,7 +163,7 @@ export function DishForm({
   onAddAnother,
 }: DishFormProps) {
   const { t } = useTranslation();
-  const { data: libraryGroups } = useGetOptionGroupsQuery({ shopId });
+  const { data: libraryGroups, isLoading: libraryLoading } = useGetOptionGroupsQuery({ shopId });
   const library = libraryGroups ?? [];
 
   const [section, setSection] = useState<DishSection>('basics');
@@ -241,19 +241,21 @@ export function DishForm({
   const sections: EditorSection<DishSection>[] = DISH_SECTIONS.map((s) => {
     const st =
       mode === 'add'
-        ? addNavStatus(s, value, requiredChecklist ?? [], variantCount, extraCount, tried)
-        : navStatus(s, value, extraLanguage, variantCount, extraCount);
+        ? addNavStatus(s, value, requiredChecklist ?? [], variantCount, extraCount, tried, libraryLoading)
+        : navStatus(s, value, extraLanguage, variantCount, extraCount, libraryLoading);
     const text =
       st.key === 'translationMissing'
         ? t(`dishForm.descriptionMissing.${st.language}`)
-        : st.key === 'variantExtras'
-          ? [
-              t('dishForm.nav.variantCount', { count: st.variantCount }),
-              t('dishForm.nav.extraCount', { count: st.extraCount }),
-            ].join(' · ')
-          : st.key === 'requiredLeft'
-            ? t('dishForm.nav.requiredLeft', { count: st.count })
-            : t(`dishForm.nav.${st.key}`);
+        : st.key === 'variantExtras' && st.loading
+          ? t('dishForm.nav.optionsLoading')
+          : st.key === 'variantExtras'
+            ? [
+                t('dishForm.nav.variantCount', { count: st.variantCount }),
+                t('dishForm.nav.extraCount', { count: st.extraCount }),
+              ].join(' · ')
+            : st.key === 'requiredLeft'
+              ? t('dishForm.nav.requiredLeft', { count: st.count })
+              : t(`dishForm.nav.${st.key}`);
     return { key: s, label: t(`dishForm.sectionNames.${s}`), status: { text, tone: st.tone } };
   });
 
