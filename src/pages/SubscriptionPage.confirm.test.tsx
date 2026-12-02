@@ -134,7 +134,7 @@ describe('manage billing link', () => {
     const { openSpy } = stubOpen();
     const { portal } = setup('cus_1');
     fireEvent.click(screen.getByRole('button', { name: en.subscription.managePortal }));
-    expect(openSpy).toHaveBeenCalledWith('', '_blank', 'noopener');
+    expect(openSpy).toHaveBeenCalledWith('about:blank', '_blank');
     expect(portal).toHaveBeenCalledWith({ shopId: 's1' });
   });
 

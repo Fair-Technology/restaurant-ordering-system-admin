@@ -469,7 +469,15 @@ export function SubscriptionPage() {
     if (!shopId) return;
     setActionMessage(null);
     // Open synchronously on the click, before the await — browsers block window.open after an await.
-    const portalWindow = window.open('', '_blank', 'noopener');
+    // Not 'noopener': that makes window.open return null, leaving no reference to navigate. Sever opener manually.
+    const portalWindow = window.open('about:blank', '_blank');
+    if (portalWindow) {
+      try {
+        portalWindow.opener = null;
+      } catch {
+        // Some browsers make opener read-only; ignore — best effort against reverse-tabnabbing.
+      }
+    }
     try {
       const { url } = await createBillingPortalSession({ shopId }).unwrap();
       if (portalWindow) portalWindow.location.href = url;
