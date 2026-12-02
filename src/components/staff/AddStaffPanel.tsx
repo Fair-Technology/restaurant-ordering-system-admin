@@ -54,7 +54,7 @@ export function AddStaffPanel({ shopId, canGrantManager, rolePermissions, onClos
           displayName: form.displayName.trim() || null,
         },
       }).unwrap();
-      toast.success(t('staff.title'));
+      toast.success(t('staff.created'));
       onClose();
     } catch (err) {
       const message = staffServerErrorText(err, t);

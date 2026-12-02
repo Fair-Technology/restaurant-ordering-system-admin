@@ -28,6 +28,25 @@ api.enhanceEndpoints({
         }
       },
     },
+    createStaff: {
+      invalidatesTags: ['Staff'],
+      // Show the new login as soon as the POST resolves instead of waiting for the refetch.
+      onQueryStarted: async (queryArg, { dispatch, queryFulfilled }) => {
+        try {
+          const { data: created } = await queryFulfilled;
+          dispatch(
+            api.util.updateQueryData('listStaff', { shopId: queryArg.shopId }, (draft) => {
+              if (!draft.staff.some((s) => s.id === created.id)) {
+                draft.staff.push(created);
+                if (created.isActive) draft.activeCount += 1;
+              }
+            }),
+          );
+        } catch {
+          // The drawer shows the error
+        }
+      },
+    },
     deleteCategory: { invalidatesTags: ['Categories', 'Shops'] },
   },
 });

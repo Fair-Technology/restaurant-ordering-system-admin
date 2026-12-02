@@ -18,6 +18,7 @@ import { MySpinner } from '../components/ui/MySpinner';
 import { PendingButton } from '../components/ui/PendingButton';
 import { useToast } from '../contexts/ToastContext';
 import { usePageTitle } from '../features/layout/usePageTitle';
+import { DeleteStaffDialog } from '../components/staff/DeleteStaffDialog';
 import { AddStaffPanel } from '../components/staff/AddStaffPanel';
 import { staffServerErrorText as serverErrorText } from '../features/staff/staffServerError';
 import { STAFF_PASSWORD_MIN, staffLimitReached } from '../features/staff/staff';
@@ -41,6 +42,7 @@ function StaffRow({ acc, shopId }: { acc: StaffAccountDto; shopId: string }) {
         staffId: acc.id,
         body: { isActive: !acc.isActive },
       }).unwrap();
+      toast.success(t(acc.isActive ? 'staff.deactivated' : 'staff.activated'));
     } catch (err) {
       setError(t('staff.saveFailed', { error: serverErrorText(err, t) }));
     }
@@ -58,7 +60,7 @@ function StaffRow({ acc, shopId }: { acc: StaffAccountDto; shopId: string }) {
     setResetting(true);
     try {
       await resetStaffPassword({ shopId, staffId: acc.id, body: { password } }).unwrap();
-      toast.success(t('staff.resetPassword'));
+      toast.success(t('staff.passwordReset'));
       setNewPassword('');
       setResetOpen(false);
     } catch (err) {
@@ -68,13 +70,17 @@ function StaffRow({ acc, shopId }: { acc: StaffAccountDto; shopId: string }) {
     }
   };
 
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+
   const handleDelete = async () => {
-    if (!window.confirm(t('staff.confirmDelete'))) return;
     setError(null);
     try {
       await deleteStaff({ shopId, staffId: acc.id }).unwrap();
+      toast.success(t('staff.deleted'));
     } catch (err) {
       setError(t('staff.saveFailed', { error: serverErrorText(err, t) }));
+    } finally {
+      setConfirmingDelete(false);
     }
   };
 
@@ -126,7 +132,7 @@ function StaffRow({ acc, shopId }: { acc: StaffAccountDto; shopId: string }) {
             type="button"
             className="h-[34px] rounded-full border border-[#f5c2bd] bg-white px-3.5 text-[13px] font-bold whitespace-nowrap text-[#b42318] hover:bg-[#fdeceb]"
             isPending={deleting}
-            onClick={handleDelete}
+            onClick={() => setConfirmingDelete(true)}
           >
             {t('staff.delete')}
           </PendingButton>
@@ -153,6 +159,9 @@ function StaffRow({ acc, shopId }: { acc: StaffAccountDto; shopId: string }) {
             {t('common.cancel')}
           </button>
         </form>
+      )}
+      {confirmingDelete && (
+        <DeleteStaffDialog name={name} deleting={deleting} onCancel={() => setConfirmingDelete(false)} onConfirm={handleDelete} />
       )}
       {error && <p role="alert" className="px-4 pb-3 text-xs text-[#b42318]">{error}</p>}
     </div>
