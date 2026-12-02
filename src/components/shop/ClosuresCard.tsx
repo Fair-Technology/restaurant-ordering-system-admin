@@ -55,6 +55,7 @@ export function ClosuresCard({ shop, onRefetch, onDirtyChange }: Props) {
     : endBeforeStart
       ? t('shops.closuresEndBeforeStart')
       : null;
+  const addHint = !dateInput ? t('shops.closuresPickDate') : null;
 
   const handleAdd = () => {
     if (addDisabled) return;
@@ -147,6 +148,7 @@ export function ClosuresCard({ shop, onRefetch, onDirtyChange }: Props) {
           </MyButton>
         </div>
         {addProblem && <p className="text-sm text-[#b42318]">{addProblem}</p>}
+        {!addProblem && addHint && <p className="text-sm text-muted">{addHint}</p>}
         {message && (
           <p className={`text-sm ${message.kind === 'saved' ? 'text-[#1d5a32]' : 'text-[#b42318]'}`}>{message.text}</p>
         )}

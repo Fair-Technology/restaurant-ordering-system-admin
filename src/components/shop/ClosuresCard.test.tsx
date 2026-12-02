@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { ClosuresCard } from './ClosuresCard';
+import { todayInZone } from '../../features/shops/closures';
 import en from '../../../public/locales/en/common.json';
 
 vi.mock('react-i18next', () => ({
@@ -54,5 +55,27 @@ describe('ClosuresCard unsaved state', () => {
     expect(onDirtyChange).toHaveBeenLastCalledWith(true);
     fireEvent.click(screen.getByRole('button', { name: en.shops.closuresSave }));
     await waitFor(() => expect(onDirtyChange).toHaveBeenLastCalledWith(false));
+  });
+});
+
+describe('ClosuresCard single-day closure', () => {
+  it('adds a same-day closure with only the start date (end date is optional)', () => {
+    const onDirtyChange = renderCard();
+    const today = todayInZone(shop.timezone, new Date());
+    fireEvent.change(screen.getByLabelText(en.shops.closuresDateLabel), { target: { value: today } });
+    const add = screen.getByRole('button', { name: en.shops.closuresAdd }) as HTMLButtonElement;
+    expect(add.disabled).toBe(false);
+    fireEvent.click(add);
+    expect(onDirtyChange).toHaveBeenLastCalledWith(true);
+    expect(screen.getAllByRole('listitem')).toHaveLength(1);
+  });
+
+  it('shows a neutral hint and disables Add when no date is picked', () => {
+    renderCard();
+    const add = screen.getByRole('button', { name: en.shops.closuresAdd }) as HTMLButtonElement;
+    expect(add.disabled).toBe(true);
+    const hint = screen.getByText(en.shops.closuresPickDate);
+    expect(hint.className).toContain('text-muted');
+    expect(hint.className).not.toContain('b42318');
   });
 });
