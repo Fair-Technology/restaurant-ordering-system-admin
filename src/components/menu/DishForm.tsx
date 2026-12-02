@@ -202,7 +202,7 @@ export function DishForm({
 
   const save = () => {
     setTried(true);
-    if (nameMissing || categoryMissing) {
+    if (nameMissing) {
       setPickedLanguage(originalLanguage);
       setSection('basics');
       return;

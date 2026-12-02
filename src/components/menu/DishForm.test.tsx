@@ -229,6 +229,26 @@ describe('DishForm header and nav', () => {
     expect(onSave).toHaveBeenCalledTimes(1);
   });
 
+  it('saves an incomplete draft (no category, price 0) instead of silently refusing, and keeps the category hint', () => {
+    const onSave = vi.fn();
+    render(<Harness start={initial({ isAvailable: false, categoryIds: [], form: { name: 'Draft', description: '', price: 0 } })} onSave={onSave} />);
+    fireEvent.change(screen.getByLabelText(/^Description/), { target: { value: 'changed' } });
+    fireEvent.click(saveBtn());
+    expect(onSave).toHaveBeenCalledTimes(1);
+    expect(onSave.mock.calls[0][0].categoryIds).toEqual([]);
+    expect(onSave.mock.calls[0][0].form.price).toBe(0);
+    expect(screen.getByText(lookup('products.categoryRequired'))).toBeTruthy();
+  });
+
+  it('an empty name still blocks Save and shows the name error on Basics', () => {
+    const onSave = vi.fn();
+    render(<Harness start={initial({ isAvailable: false, categoryIds: [], form: { name: '', description: '', price: 0 } })} onSave={onSave} />);
+    fireEvent.change(screen.getByLabelText(/^Description/), { target: { value: 'changed' } });
+    fireEvent.click(saveBtn());
+    expect(onSave).not.toHaveBeenCalled();
+    expect(screen.getByText(lookup('dishes.editor.nameRequired'))).toBeTruthy();
+  });
+
   it('says "No category" with none selected', () => {
     render(<Harness start={initial({ categoryIds: [] })} />);
     expect(screen.getByText('Edit dish · No category')).toBeTruthy();
