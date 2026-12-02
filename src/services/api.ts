@@ -1372,6 +1372,16 @@ const injectedRtkApi = api
         }),
         invalidatesTags: ["Subscriptions"],
       }),
+      removeShopSubscriptionOverride: build.mutation<
+        RemoveShopSubscriptionOverrideApiResponse,
+        RemoveShopSubscriptionOverrideApiArg
+      >({
+        query: (queryArg) => ({
+          url: `/shops/${queryArg.shopId}/subscription/override`,
+          method: "DELETE",
+        }),
+        invalidatesTags: ["Subscriptions"],
+      }),
       createBillingPortalSession: build.mutation<
         CreateBillingPortalSessionApiResponse,
         CreateBillingPortalSessionApiArg
@@ -2549,6 +2559,11 @@ export type OverrideShopSubscriptionApiArg = {
   shopId: string;
   overrideShopSubscriptionRequestDto: OverrideShopSubscriptionRequestDto;
 };
+export type RemoveShopSubscriptionOverrideApiResponse =
+  /** status 200 Success */ OverrideShopSubscriptionResultDto;
+export type RemoveShopSubscriptionOverrideApiArg = {
+  shopId: string;
+};
 export type CreateBillingPortalSessionApiResponse = /** status 200 Success */ {
   url: string;
 };
@@ -3626,6 +3641,7 @@ export type ShopLegalSummaryDto = {
 };
 export type ShopSummaryDto = {
   id: string;
+  ownerId: string | null;
   slug: string;
   name: string;
   isDeleted: boolean;
@@ -3640,6 +3656,8 @@ export type ShopSummaryDto = {
   isOffline: boolean;
   offlineBySuperadmin: boolean;
   offlineBySuperadminReason?: string;
+  offlineLegalOverdue: boolean;
+  offlineLegalOverdueAt?: string;
   orderAcceptanceMode: string;
   currency: string;
   timezone: string;
@@ -3888,6 +3906,8 @@ export type GetShopResultDto = {
   orderSettings: OrderSettings;
   scheduleHorizonDays: number;
   legalSummary?: ShopLegalSummaryDto;
+  ownerName?: string | null;
+  ownerEmail?: string | null;
   legalWarning?: ShopLegalWarningDto | null;
   createdAt: string;
   updatedAt: string;
@@ -5129,6 +5149,7 @@ export type LimitOverride = {
   expiresAt: string | null;
   setBy: string;
   setAt: string;
+  setByLabel?: string | null;
 };
 export type ScheduledPlanChange = {
   planId: string;
@@ -5148,6 +5169,7 @@ export type ShopSubscription = {
   cancelAtPeriodEnd: boolean;
   planSource: PlanSource;
   overriddenBy: string | null;
+  overriddenByLabel?: string | null;
   overrideReason: string | null;
   overrideExpiresAt: string | null;
   limitOverride?: LimitOverride | null;
@@ -5201,10 +5223,11 @@ export type SetLimitOverrideRequestDto = {
 export type OverrideShopSubscriptionResultDto = {
   subscription: ShopSubscription;
 };
+export type OverrideDuration = "1_month" | "3_months" | "unlimited";
 export type OverrideShopSubscriptionRequestDto = {
   planId: string;
   overrideReason: string;
-  overrideExpiresAt?: string | null;
+  duration: OverrideDuration;
 };
 export type ResumeShopSubscriptionResultDto = {
   id: string;
@@ -5678,6 +5701,7 @@ export const {
   useClearLimitOverrideMutation,
   useSetLimitOverrideMutation,
   useOverrideShopSubscriptionMutation,
+  useRemoveShopSubscriptionOverrideMutation,
   useCreateBillingPortalSessionMutation,
   useResumeShopSubscriptionMutation,
   useRetrySubscriptionPaymentMutation,
