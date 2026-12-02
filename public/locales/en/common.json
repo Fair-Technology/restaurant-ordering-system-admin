@@ -79,6 +79,8 @@
     "yearly": "Yearly",
     "upgrade": "Upgrade",
     "currentPlanBadge": "Current Plan",
+    "scheduledTargetBadge": "Scheduled",
+    "scheduledTargetButton": "From {{date}}",
     "noPrice": "Contact us",
     "paymentSuccess": "Upgrade successful! Your plan is now active.",
     "paymentCancelled": "Payment was cancelled.",

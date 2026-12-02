@@ -84,6 +84,11 @@ interface PlanCardProps {
   countryCode: string;
   interval: BillingInterval;
   isCurrentPlan: boolean;
+  /**
+   * ISO date the scheduled change takes effect, set only on the one card that is the
+   * target of a scheduled downgrade / cancel-to-free; null on every other card.
+   */
+  scheduledTargetDate?: string | null;
   action: PlanAction;
   isCancelPending: boolean;
   isOwner: boolean;
@@ -100,6 +105,7 @@ export function PlanCard({
   countryCode,
   interval,
   isCurrentPlan,
+  scheduledTargetDate = null,
   action,
   isCancelPending,
   isOwner,
@@ -155,6 +161,11 @@ export function PlanCard({
               {t('subscription.currentPlanBadge')}
             </span>
           )}
+          {scheduledTargetDate && (
+            <span className="flex-shrink-0 rounded-full bg-ink px-2 py-0.5 text-[11px] font-bold text-white">
+              {t('subscription.scheduledTargetBadge')}
+            </span>
+          )}
         </div>
 
         {/* Price + orders per month */}
@@ -174,7 +185,13 @@ export function PlanCard({
         </div>
 
         {/* CTA button */}
-        {action === 'current' ? (
+        {scheduledTargetDate ? (
+          <div className="flex h-10 w-full cursor-default items-center justify-center rounded-full bg-sand text-sm font-semibold text-[#8a7f77] select-none">
+            {t('subscription.scheduledTargetButton', {
+              date: formatShopDate(scheduledTargetDate, i18n.language, countryCode),
+            })}
+          </div>
+        ) : action === 'current' ? (
           <div className="flex h-10 w-full cursor-default items-center justify-center rounded-full bg-sand text-sm font-semibold text-[#8a7f77] select-none">
             {t('subscription.currentPlanBadge')}
           </div>
@@ -504,6 +521,11 @@ export function SubscriptionPage() {
   const currentInterval = subscription?.billingInterval ?? null;
   const activeStaff = staffData?.activeCount ?? 0;
   const scheduled = subscription?.scheduledChange ?? null;
+  const scheduledTargetPlanId = scheduled
+    ? scheduled.planId
+    : isCancelPending
+      ? plans.find((p) => p.isDefault)?.id ?? null
+      : null;
   const scheduledPlan = scheduled ? plans.find((p) => p.id === scheduled.planId) : undefined;
   const paymentFailedAt = subscription?.status === 'past_due' ? subscription.paymentFailedAt : null;
   const graceEnd = subscriptionData?.entitlements?.graceEndsAt ?? null;
@@ -702,6 +724,9 @@ export function SubscriptionPage() {
               currency={currency}
               countryCode={shop?.countryCode ?? ''}
               isCurrentPlan={currentPlanId === plan.id}
+              scheduledTargetDate={
+                plan.id === scheduledTargetPlanId ? subscription?.currentPeriodEnd ?? null : null
+              }
               interval={interval}
               isCancelPending={isCancelPending}
               isOwner={isOwner}
