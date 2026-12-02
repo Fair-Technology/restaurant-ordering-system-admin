@@ -336,7 +336,7 @@ export function SubscriptionPage() {
   const canManageStaff = (shop?.callerPermissions ?? []).includes('manage_staff');
   const { data: subscriptionData, isLoading: subLoading } = useGetShopSubscriptionQuery(
     { shopId: shopId! },
-    { refetchOnMountOrArgChange: true, skip: !canManage },
+    { refetchOnMountOrArgChange: true },
   );
   const { data: plansData, isLoading: plansLoading } = useGetPlansQuery({});
   const [createSubscriptionCheckout] = useCreateSubscriptionCheckoutMutation();
