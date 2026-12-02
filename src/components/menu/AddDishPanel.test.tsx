@@ -511,3 +511,90 @@ describe('AddDishPanel duplicate mode', () => {
     expect(screen.queryByRole('alert')).toBeNull();
   });
 });
+
+describe('AddDishPanel photo after the first save', () => {
+  const saveWithoutPhoto = async () => {
+    renderPanel();
+    fillBasics(false);
+    confirmFoodInfo();
+    fireEvent.click(primary('Save dish'));
+    await waitFor(() => expect(screen.getByText(/was saved, but is not on the menu yet/)).toBeTruthy());
+    fireEvent.click(nav('Basics'));
+  };
+  const closeBtn = () => screen.getByRole('button', { name: 'Close dish editor' });
+
+  it('reaches the saved-off-menu state with only View in menu / Add another', async () => {
+    await saveWithoutPhoto();
+    expect(screen.getByRole('button', { name: 'View in menu' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Add another dish' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Put on the menu' })).toBeNull();
+    expect(uploadImage).not.toHaveBeenCalled();
+  });
+
+  it('picking a photo uploads it at once, then offers "Put on the menu", which enables the dish', async () => {
+    await saveWithoutPhoto();
+    fireEvent.click(screen.getByRole('button', { name: 'pick photo' }));
+    expect(uploadImage).toHaveBeenCalledWith('s1', 'new1', expect.any(File));
+    const btn = await screen.findByRole('button', { name: 'Put on the menu' });
+    expect(updateAvailability).not.toHaveBeenCalled();
+    fireEvent.click(btn);
+    await waitFor(() => expect(updateAvailability).toHaveBeenCalledWith({ productId: 'new1', body: { shopId: 's1', isAvailable: true } }));
+    await waitFor(() => expect(screen.getByText('Spaghetti was added to the menu.')).toBeTruthy());
+    expect(screen.queryByRole('button', { name: 'Put on the menu' })).toBeNull();
+  });
+
+  it('a failed upload toasts, hides the button, and a retry succeeds', async () => {
+    await saveWithoutPhoto();
+    uploadImage.mockRejectedValueOnce(new Error('boom'));
+    fireEvent.click(screen.getByRole('button', { name: 'pick photo' }));
+    await waitFor(() => expect(toastError).toHaveBeenCalledWith(lookup('products.failedToUploadImage')));
+    expect(screen.getByText('has photo')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Put on the menu' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'pick photo' }));
+    expect(await screen.findByRole('button', { name: 'Put on the menu' })).toBeTruthy();
+    expect(uploadImage).toHaveBeenCalledTimes(2);
+  });
+
+  it('closing after a failed upload asks first; Stay keeps the panel, Discard closes', async () => {
+    await saveWithoutPhoto();
+    uploadImage.mockRejectedValueOnce(new Error('boom'));
+    fireEvent.click(screen.getByRole('button', { name: 'pick photo' }));
+    await waitFor(() => expect(toastError).toHaveBeenCalled());
+    fireEvent.click(closeBtn());
+    expect(screen.getByText(lookup('shops.unsavedChangesText'))).toBeTruthy();
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: lookup('shops.unsavedChangesStay') }));
+    expect(screen.queryByText(lookup('shops.unsavedChangesText'))).toBeNull();
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.click(closeBtn());
+    fireEvent.click(screen.getByRole('button', { name: lookup('shops.unsavedChangesDiscard') }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('closing while the upload is in flight asks first', async () => {
+    await saveWithoutPhoto();
+    uploadImage.mockReturnValueOnce(new Promise(() => {}));
+    fireEvent.click(screen.getByRole('button', { name: 'pick photo' }));
+    fireEvent.click(closeBtn());
+    expect(screen.getByText(lookup('shops.unsavedChangesText'))).toBeTruthy();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('closes immediately without a pending photo (saved-off, uploaded, pre-save)', async () => {
+    renderPanel();
+    fireEvent.click(closeBtn());
+    expect(onClose).toHaveBeenCalledTimes(1);
+    cleanup();
+    onClose.mockClear();
+    await saveWithoutPhoto();
+    fireEvent.click(closeBtn());
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText(lookup('shops.unsavedChangesText'))).toBeNull();
+    onClose.mockClear();
+    fireEvent.click(screen.getByRole('button', { name: 'pick photo' }));
+    await screen.findByRole('button', { name: 'Put on the menu' });
+    fireEvent.click(closeBtn());
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText(lookup('shops.unsavedChangesText'))).toBeNull();
+  });
+});

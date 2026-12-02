@@ -117,6 +117,10 @@ export interface DishFormProps {
   isAddedOnMenu?: boolean;
   onViewInMenu?: () => void;
   onAddAnother?: () => void;
+  /** With `isAdded` and the dish off the menu: shows "Put on the menu" once its photo is stored. */
+  canEnableNow?: boolean;
+  isEnabling?: boolean;
+  onEnableNow?: () => void;
 }
 
 /**
@@ -159,6 +163,9 @@ export function DishForm({
   successBanner,
   isAdded = false,
   isAddedOnMenu = true,
+  canEnableNow = false,
+  isEnabling = false,
+  onEnableNow,
   onViewInMenu,
   onAddAnother,
 }: DishFormProps) {
@@ -340,6 +347,16 @@ export function DishForm({
               >
                 {t('dishForm.viewInMenu')}
               </button>
+              {canEnableNow && !isAddedOnMenu && (
+                <PendingButton
+                  type="button"
+                  isPending={isEnabling}
+                  onClick={onEnableNow}
+                  className={`h-12 rounded-full border-2 border-ink px-7 text-[15px] font-bold hover:bg-cream ${focusRing}`}
+                >
+                  {t('dishForm.enableNow')}
+                </PendingButton>
+              )}
               <button
                 type="button"
                 onClick={() => {
