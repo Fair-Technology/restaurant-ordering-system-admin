@@ -19,6 +19,8 @@ export function ToastContainer({ toasts, onDismiss }: ToastContainerProps) {
       {toasts.map((toast) => (
         <div
           key={toast.id}
+          role={toast.type === 'success' ? 'status' : 'alert'}
+          aria-live={toast.type === 'success' ? 'polite' : 'assertive'}
           className="max-w-sm bg-white border border-gray-200 rounded-xl px-4 py-3 shadow-lg flex items-center gap-2 animate-fade-in"
         >
           {toast.type === 'success' ? (
