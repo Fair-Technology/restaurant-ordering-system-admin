@@ -69,6 +69,11 @@ describe('navStatus', () => {
     expect(navStatus('options', state(), 'en', 1, 3)).toEqual({ key: 'variantExtras', tone: 'muted', variantCount: 1, extraCount: 3 });
   });
 
+  it('options: shows loading, not zero counts, while the option-group library loads', () => {
+    expect(navStatus('options', state(), 'en', 0, 0, true)).toEqual({ key: 'variantExtras', tone: 'muted', loading: true });
+    expect(navStatus('options', state(), 'en', 0, 0, false)).toEqual({ key: 'variantExtras', tone: 'muted', variantCount: 0, extraCount: 0 });
+  });
+
   it('availability mirrors the on-the-menu switch', () => {
     expect(navStatus('availability', state(), 'en', 0, 0)).toEqual({ key: 'onMenu', tone: 'muted' });
     expect(navStatus('availability', state({ isAvailable: false }), 'en', 0, 0)).toEqual({ key: 'hidden', tone: 'warn' });
@@ -203,6 +208,7 @@ describe('add required checklist', () => {
     expect(addNavStatus('basics', empty, items, 0, 0, true)).toEqual({ key: 'requiredLeft', tone: 'warn', count: 3 });
     expect(addNavStatus('food', empty, items, 0, 0, true)).toEqual({ key: 'confirmFood', tone: 'warn' });
     expect(addNavStatus('options', empty, items, 0, 0, false)).toEqual({ key: 'variantExtras', tone: 'muted', variantCount: 0, extraCount: 0 });
+    expect(addNavStatus('options', empty, items, 0, 0, false, true)).toEqual({ key: 'variantExtras', tone: 'muted', loading: true });
     expect(addNavStatus('options', empty, items, 1, 2, false)).toEqual({ key: 'variantExtras', tone: 'muted', variantCount: 1, extraCount: 2 });
     expect(addNavStatus('availability', empty, items, 0, 0, false).key).toBe('everywhere');
     const custom = { ...empty, foodInfo: { ...empty.foodInfo, unavailableModes: ['delivery' as const] } };

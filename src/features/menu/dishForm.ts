@@ -66,6 +66,8 @@ export interface NavStatus {
   /** For `variantExtras`: whether the Variant slot is filled (0 or 1), and how many extras are attached. */
   variantCount?: number;
   extraCount?: number;
+  /** For `variantExtras`: the option-group library is still loading, so the counts are unknown (not zero). */
+  loading?: boolean;
   language?: MenuLanguage;
 }
 
@@ -76,6 +78,8 @@ export function navStatus(
   extraLanguage: MenuLanguage | undefined,
   variantCount: number,
   extraCount: number,
+  /** True while the shop's option-group library is still being fetched; the counts are then unknown. */
+  libraryLoading = false,
 ): NavStatus {
   switch (section) {
     case 'basics': {
@@ -89,7 +93,9 @@ export function navStatus(
     case 'food':
       return foodInfoComplete(state.foodInfo) ? { key: 'complete', tone: 'ok' } : { key: 'confirmAllergens', tone: 'warn' };
     case 'options':
-      return { key: 'variantExtras', tone: 'muted', variantCount, extraCount };
+      return libraryLoading
+        ? { key: 'variantExtras', tone: 'muted', loading: true }
+        : { key: 'variantExtras', tone: 'muted', variantCount, extraCount };
     case 'availability':
       return state.isAvailable ? { key: 'onMenu', tone: 'muted' } : { key: 'hidden', tone: 'warn' };
   }
@@ -188,6 +194,8 @@ export function addNavStatus(
   variantCount: number,
   extraCount: number,
   tried: boolean,
+  /** True while the shop's option-group library is still being fetched; the counts are then unknown. */
+  libraryLoading = false,
 ): NavStatus {
   const warnOrMuted: NavTone = tried ? 'warn' : 'muted';
   switch (section) {
@@ -198,7 +206,9 @@ export function addNavStatus(
     case 'food':
       return foodInfoComplete(state.foodInfo) ? { key: 'complete', tone: 'ok' } : { key: 'confirmFood', tone: warnOrMuted };
     case 'options':
-      return { key: 'variantExtras', tone: 'muted', variantCount, extraCount };
+      return libraryLoading
+        ? { key: 'variantExtras', tone: 'muted', loading: true }
+        : { key: 'variantExtras', tone: 'muted', variantCount, extraCount };
     case 'availability': {
       const customised = state.foodInfo.unavailableModes.length > 0 || state.foodInfo.ageRestricted;
       return { key: customised ? 'customised' : 'everywhere', tone: 'muted' };

@@ -2104,7 +2104,8 @@
       "variantCount_other": "{{count}} Varianten",
       "extraCount_one": "{{count}} Extra",
       "extraCount_other": "{{count}} Extras",
-      "customised": "Angepasst"
+      "customised": "Angepasst",
+      "optionsLoading": "Wird geladen…"
     },
     "descriptionMissing": {
       "de": "Deutsche Beschreibung fehlt",
