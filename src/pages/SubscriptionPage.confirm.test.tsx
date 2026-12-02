@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { SubscriptionPage } from './SubscriptionPage';
 import en from '../../public/locales/en/common.json';
@@ -37,7 +37,10 @@ vi.mock('../services/subscriptionApi', () => ({
   useRetrySubscriptionPaymentMutation: vi.fn(),
 }));
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 beforeEach(() => vi.clearAllMocks());
 
 const mkPlan = (id: string, sortOrder: number, orders: number, isDefault = false): Plan =>
@@ -47,15 +50,21 @@ const mkPlan = (id: string, sortOrder: number, orders: number, isDefault = false
     createdAt: '', updatedAt: '',
   }) as Plan;
 
-function setup(billingCustomerId: string | null = 'cus_1') {
+type PortalUnwrap = () => Promise<{ url: string }>;
+
+function setup(
+  billingCustomerId: string | null = 'cus_1',
+  status = 'active',
+  portalUnwrap: PortalUnwrap = () => new Promise<{ url: string }>(() => {}),
+) {
   const plans = [mkPlan('free', 0, 30, true), mkPlan('pro', 1, 300)];
   const cancel = vi.fn(() => ({ unwrap: () => Promise.resolve({}) }));
-  const portal = vi.fn(() => ({ unwrap: () => new Promise<{ url: string }>(() => {}) }));
+  const portal = vi.fn(() => ({ unwrap: portalUnwrap }));
   const m = (fn: unknown, value: unknown) => vi.mocked(fn as () => unknown).mockReturnValue(value);
   m(api.useGetShopByIdQuery, { data: { currency: 'EUR', countryCode: 'DE', callerPermissions: ['manage_billing'] }, isLoading: false });
   m(api.useGetShopSubscriptionQuery, {
     data: {
-      subscription: { status: 'active', planId: 'pro', billingInterval: 'monthly', currentPeriodEnd: '2030-01-15T00:00:00Z', billingCustomerId },
+      subscription: { status, planId: 'pro', billingInterval: 'monthly', currentPeriodEnd: '2030-01-15T00:00:00Z', billingCustomerId },
       plan: plans[1],
       entitlements: {},
     },
@@ -114,14 +123,51 @@ describe('downgrade confirm dialog', () => {
 });
 
 describe('manage billing link', () => {
-  it('shows when a billing customer exists and opens the portal on click', () => {
+  const mkWindow = () => ({ location: { href: '' }, close: vi.fn() });
+  const stubOpen = (win = mkWindow()) => {
+    const openSpy = vi.fn(() => win);
+    vi.stubGlobal('open', openSpy);
+    return { openSpy, win };
+  };
+
+  it('shows when a billing customer exists and opens a blank tab synchronously on click', () => {
+    const { openSpy } = stubOpen();
     const { portal } = setup('cus_1');
     fireEvent.click(screen.getByRole('button', { name: en.subscription.managePortal }));
+    expect(openSpy).toHaveBeenCalledWith('', '_blank', 'noopener');
     expect(portal).toHaveBeenCalledWith({ shopId: 's1' });
+  });
+
+  it('points the opened tab at the portal url without navigating the admin page', async () => {
+    const { openSpy, win } = stubOpen();
+    const hrefBefore = window.location.href;
+    setup('cus_1', 'active', () => Promise.resolve({ url: 'https://portal.example/session' }));
+    fireEvent.click(screen.getByRole('button', { name: en.subscription.managePortal }));
+    expect(openSpy).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(win.location.href).toBe('https://portal.example/session'));
+    expect(window.location.href).toBe(hrefBefore);
+    expect(win.close).not.toHaveBeenCalled();
+  });
+
+  it('closes the blank tab and shows the error when the session request fails', async () => {
+    const { win } = stubOpen();
+    setup('cus_1', 'active', () => Promise.reject(new Error('x')));
+    fireEvent.click(screen.getByRole('button', { name: en.subscription.managePortal }));
+    await waitFor(() => expect(win.close).toHaveBeenCalledTimes(1));
+    expect(await screen.findByText(en.subscription.upgradeError)).toBeTruthy();
+    expect(win.location.href).toBe('');
   });
 
   it('is absent without a billing customer', () => {
     setup(null);
+    expect(screen.queryByRole('button', { name: en.subscription.managePortal })).toBeNull();
+  });
+
+  it.each(['active', 'past_due', 'canceled', 'expired'])('visibility for status %s', (status) => {
+    setup('cus_1', status);
+    expect(screen.getByRole('button', { name: en.subscription.managePortal })).toBeTruthy();
+    cleanup();
+    setup(null, status);
     expect(screen.queryByRole('button', { name: en.subscription.managePortal })).toBeNull();
   });
 });
