@@ -5,14 +5,16 @@ interface Props {
   onChange: (next: boolean) => void;
   disabled?: boolean;
   /** Id of the element that names the switch. */
-  labelledBy: string;
+  labelledBy?: string;
+  /** Accessible name as a string; used instead of labelledBy when given. */
+  ariaLabel?: string;
   describedBy?: string;
   /** A request for this switch is in flight: renders the shared PendingButton */
   isPending?: boolean;
 }
 
 /** An on/off switch. A button, so Space and Enter flip it from the keyboard. */
-export function MySwitch({ checked, onChange, disabled, labelledBy, describedBy, isPending }: Props) {
+export function MySwitch({ checked, onChange, disabled, labelledBy, ariaLabel, describedBy, isPending }: Props) {
   const className = `relative mt-0.5 inline-flex h-6 w-11 flex-shrink-0 items-center rounded-full transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 ${
     checked ? 'bg-[#2f8a4c]' : 'bg-[#d6cdc4]'
   } ${disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`;
@@ -33,7 +35,8 @@ export function MySwitch({ checked, onChange, disabled, labelledBy, describedBy,
         spinner={false}
         role="switch"
         aria-checked={checked}
-        aria-labelledby={labelledBy}
+        aria-label={ariaLabel}
+        aria-labelledby={ariaLabel ? undefined : labelledBy}
         aria-describedby={describedBy}
         disabled={disabled}
         onClick={() => onChange(!checked)}
@@ -59,7 +62,8 @@ export function MySwitch({ checked, onChange, disabled, labelledBy, describedBy,
       type="button"
       role="switch"
       aria-checked={checked}
-      aria-labelledby={labelledBy}
+      aria-label={ariaLabel}
+      aria-labelledby={ariaLabel ? undefined : labelledBy}
       aria-describedby={describedBy}
       disabled={disabled}
       onClick={() => onChange(!checked)}

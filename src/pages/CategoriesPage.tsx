@@ -368,7 +368,7 @@ function SortableCategoryItem({ cat, shopId, selected, onOpen, reordering }: Sor
           onChange={handleShownChange}
           isPending={switching}
           disabled={updating}
-          labelledBy={`category-name-${cat.id}`}
+          ariaLabel={t('categories.visibleFor', { name: cat.name })}
         />
       </span>
 
@@ -383,7 +383,7 @@ function SortableCategoryItem({ cat, shopId, selected, onOpen, reordering }: Sor
         }}
         onKeyDown={keepInside}
         className="flex-shrink-0 rounded-full p-1.5 text-[#8a7f77] transition-colors hover:bg-sand hover:text-ink"
-        aria-label={t('categories.edit')}
+        aria-label={t('categories.editNamed', { name: cat.name })}
       >
         <Pencil size={15} aria-hidden="true" />
       </Link>

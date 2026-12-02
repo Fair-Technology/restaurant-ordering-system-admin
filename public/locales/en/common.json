@@ -1672,6 +1672,8 @@
     "off": "Off",
     "shownOnMenuFor": "Show {{name}} on the menu",
     "toggleFailed": "The visibility couldn't be saved.",
+    "visibleFor": "Show {{name}} on the menu",
+    "editNamed": "Edit {{name}}",
     "shown": "Category shown",
     "hidden": "Category hidden",
     "visibility": "Visible",

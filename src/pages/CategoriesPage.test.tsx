@@ -113,7 +113,7 @@ describe('CategoriesPage drawer', () => {
 
   it('opens from the Edit pencil without following the link', () => {
     renderAt('/shops/s1/categories');
-    fireEvent.click(within(row('Drinks')).getByLabelText('categories.edit'));
+    fireEvent.click(within(row('Drinks')).getByLabelText('categories.editNamed:Drinks'));
     expect(screen.getByTestId('editor').getAttribute('data-category')).toBe('c2');
     expect(search()).toBe('?category=c2');
   });
@@ -166,6 +166,37 @@ describe('CategoriesPage drawer', () => {
     expect(screen.getByRole('dialog')).toBeTruthy();
     await act(async () => { await router.navigate(-1); });
     expect(screen.queryByRole('dialog')).toBeNull();
+  });
+});
+
+describe('CategoriesPage accessible names', () => {
+  it('names each visibility switch per row and exposes aria-checked', () => {
+    renderAt('/shops/s1/categories');
+    const pizza = screen.getByRole('switch', { name: 'categories.visibleFor:Pizza' });
+    const drinks = screen.getByRole('switch', { name: 'categories.visibleFor:Drinks' });
+    expect(pizza).not.toBe(drinks);
+    expect(pizza.tagName).toBe('BUTTON');
+    expect(pizza.getAttribute('aria-label')).toBe('categories.visibleFor:Pizza');
+    expect(pizza.hasAttribute('aria-labelledby')).toBe(false);
+    expect(pizza.getAttribute('aria-checked')).toBe('true');
+    expect(within(row('Pizza')).getAllByRole('switch')).toEqual([pizza]);
+    pizza.focus();
+    expect(document.activeElement).toBe(pizza);
+  });
+
+  it('toggles a switch via click and reports the new state', async () => {
+    updateCategoryMock.mockResolvedValue({});
+    renderAt('/shops/s1/categories');
+    fireEvent.click(screen.getByRole('switch', { name: 'categories.visibleFor:Pizza' }));
+    await waitFor(() => expect(updateCategoryMock).toHaveBeenCalled());
+  });
+
+  it('names each edit link per category, not generically', () => {
+    renderAt('/shops/s1/categories');
+    const pizza = screen.getByRole('link', { name: 'categories.editNamed:Pizza' });
+    const drinks = screen.getByRole('link', { name: 'categories.editNamed:Drinks' });
+    expect(pizza).not.toBe(drinks);
+    expect(screen.queryByRole('link', { name: 'categories.edit' })).toBeNull();
   });
 });
 

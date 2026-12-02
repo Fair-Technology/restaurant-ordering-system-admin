@@ -1672,6 +1672,8 @@
     "off": "Aus",
     "shownOnMenuFor": "{{name}} auf der Speisekarte zeigen",
     "toggleFailed": "Die Sichtbarkeit konnte nicht gespeichert werden.",
+    "visibleFor": "{{name}} auf der Speisekarte zeigen",
+    "editNamed": "{{name}} bearbeiten",
     "shown": "Kategorie wird angezeigt",
     "hidden": "Kategorie ausgeblendet",
     "visibility": "Sichtbar",
