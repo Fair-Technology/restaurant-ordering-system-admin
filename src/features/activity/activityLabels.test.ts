@@ -35,6 +35,11 @@ describe('resolveActionLabel', () => {
   it('humanises unknown keys instead of showing the raw key', () => {
     expect(resolveActionLabel('foo.bar', i18n.getFixedT('en'))).toBe('Foo bar');
   });
+  it('translates promotion.code_delete instead of humanising it', () => {
+    expect(resolveActionLabel('promotion.code_delete', i18n.getFixedT('en'))).toBe('Discount code deleted');
+    expect(resolveActionLabel('promotion.code_delete', i18n.getFixedT('de'))).toBe('Rabattcode gelöscht');
+  });
+
   it('translates order.charges_backfilled', () => {
     expect(resolveActionLabel('order.charges_backfilled', i18n.getFixedT('en'))).toBe('Order charges backfilled');
   });

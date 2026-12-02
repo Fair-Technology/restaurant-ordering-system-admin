@@ -113,6 +113,10 @@ describe('helpers', () => {
     expect(areaOfAction('shop.orders_auto_paused')).toBe('orders');
     expect(areaOfAction('shop.missed_orders_pause_limit')).toBe('orders');
     expect(areaOfAction('promotion.code_update')).toBe('discounts');
+    expect(areaOfAction('promotion.code_delete')).toBe('discounts');
+    expect(areaOfAction('order.cancel')).toBe('orders');
+    expect(areaOfAction('category.comboOrder.update')).toBe('menu');
+    expect(areaOfAction('subscription.override_removed')).toBe('subscription');
     expect(areaOfAction('promotion.loyalty_update')).toBe('discounts');
     for (const a of [
       'customer.erase',
