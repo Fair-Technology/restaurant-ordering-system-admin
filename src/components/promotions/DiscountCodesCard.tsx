@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { useModalA11y } from '../../hooks/useModalA11y';
 import { Search, Trash2, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { GetShopResultDto } from '../../services/api';
@@ -44,6 +45,43 @@ function showDate(date: string | null, language: string): string {
   return `${d}.${m}.${y}`;
 }
 
+function DeleteCodeDialog({ code, deleting, onCancel, onConfirm }: { code: string; deleting: boolean; onCancel: () => void; onConfirm: () => void }) {
+  const { t } = useTranslation();
+  const containerRef = useRef<HTMLDivElement>(null);
+  const onKeyDown = useModalA11y({ onClose: onCancel, containerRef, disabled: deleting });
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+      <div className="absolute inset-0 bg-black/40" data-testid="delete-code-backdrop" onClick={() => { if (!deleting) onCancel(); }} />
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="delete-code-title"
+        tabIndex={-1}
+        onKeyDown={onKeyDown}
+        ref={containerRef}
+        className="relative w-full max-w-sm rounded-2xl bg-white shadow-xl"
+      >
+        <div className="border-b border-gray-100 px-6 py-4">
+          <h2 id="delete-code-title" className="text-base font-semibold text-gray-900">
+            {t('promotions.deleteCodeTitle', { code })}
+          </h2>
+        </div>
+        <div className="px-6 py-4">
+          <p className="text-sm text-gray-600">{t('promotions.deleteCodeConfirm', { code })}</p>
+        </div>
+        <div className="flex justify-end gap-2 border-t border-gray-100 px-6 py-4">
+          <MyButton type="button" variant="secondary" size="sm" disabled={deleting} onClick={onCancel}>
+            {t('common.cancel')}
+          </MyButton>
+          <MyButton type="button" variant="danger" size="sm" isPending={deleting} onClick={onConfirm}>
+            {t('promotions.deleteCodeButton')}
+          </MyButton>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 interface DiscountCodesCardProps {
   shopId: string;
   shop: GetShopResultDto;
@@ -65,6 +103,7 @@ export function DiscountCodesCard({ shopId, shop, data, showForm, onOpenForm, on
   const [codeFieldError, setCodeFieldError] = useState<string | null>(null);
   const [filter, setFilter] = useState<CodeFilter>('all');
   const [query, setQuery] = useState('');
+  const [confirmDelete, setConfirmDelete] = useState<{ id: string; code: string } | null>(null);
 
   const currency = shop.currency ?? 'EUR';
   const [nowMs] = useState(() => Date.now());
@@ -86,8 +125,7 @@ export function DiscountCodesCard({ shopId, shop, data, showForm, onOpenForm, on
     }
   };
 
-  const remove = async (c: { id: string; code: string }) => {
-    if (!window.confirm(t('promotions.deleteCodeConfirm', { code: c.code }))) return;
+  const confirmedDelete = async (c: { id: string; code: string }) => {
     try {
       await deleteDiscountCode({ shopId, codeId: c.id }).unwrap();
       toast.success(t('promotions.codeDeleted'));
@@ -100,6 +138,8 @@ export function DiscountCodesCard({ shopId, shop, data, showForm, onOpenForm, on
         toast.error(serverMessage(err));
         if (code === 'NOT_FOUND') onRefetch();
       }
+    } finally {
+      setConfirmDelete(null);
     }
   };
 
@@ -109,7 +149,7 @@ export function DiscountCodesCard({ shopId, shop, data, showForm, onOpenForm, on
         type="button"
         aria-label={t('promotions.deleteCodeNamed', { code: c.code })}
         disabled={deleting || switching}
-        onClick={() => remove(c)}
+        onClick={() => setConfirmDelete({ id: c.id, code: c.code })}
         className="rounded-full p-1.5 text-[#b42318] hover:bg-[#fdeceb] disabled:opacity-50"
       >
         <Trash2 size={14} aria-hidden="true" />
@@ -459,6 +499,14 @@ export function DiscountCodesCard({ shopId, shop, data, showForm, onOpenForm, on
             </MyButton>
           </div>
         </Drawer>
+      )}
+      {confirmDelete && (
+        <DeleteCodeDialog
+          code={confirmDelete.code}
+          deleting={deleting}
+          onCancel={() => setConfirmDelete(null)}
+          onConfirm={() => confirmedDelete(confirmDelete)}
+        />
       )}
     </Section>
   );

@@ -818,6 +818,8 @@
     "switchOffNamed": "Switch off {{code}}",
     "deleteCodeNamed": "Delete {{code}}",
     "deleteCodeConfirm": "Delete code {{code}}? This can't be undone.",
+    "deleteCodeTitle": "Delete code {{code}}",
+    "deleteCodeButton": "Delete code",
     "deleteCodeUsed": "Used codes can't be deleted.",
     "codeDeleted": "Code deleted.",
     "deleteCodeUsedError": "That code was just used and can no longer be deleted.",

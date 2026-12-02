@@ -818,6 +818,8 @@
     "switchOffNamed": "{{code}} ausschalten",
     "deleteCodeNamed": "{{code}} löschen",
     "deleteCodeConfirm": "Code {{code}} löschen? Das kann nicht rückgängig gemacht werden.",
+    "deleteCodeTitle": "Code {{code}} löschen",
+    "deleteCodeButton": "Code löschen",
     "deleteCodeUsed": "Verwendete Codes können nicht gelöscht werden.",
     "codeDeleted": "Code gelöscht.",
     "deleteCodeUsedError": "Dieser Code wurde gerade verwendet und kann nicht mehr gelöscht werden.",
