@@ -67,3 +67,44 @@ describe('go-live status refetches after mutations', () => {
     expect(r.after).toBeGreaterThan(r.before);
   });
 });
+
+describe('createCategory list cache', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('puts the new category in the list as soon as the POST resolves, without another GET', async () => {
+    const existing = { id: 'c0', name: 'Starters' };
+    const created = { id: 'c1', name: 'Mains' };
+    let gets = 0;
+    const fetchMock = vi.fn(async (input: unknown) => {
+      const req = input as Request;
+      if (req.method === 'POST') return json(created);
+      // the invalidation refetch never lands, so only the in-place patch can add the category
+      if (++gets > 1) return new Promise<Response>(() => {});
+      return json([existing]);
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    const store = makeStore();
+    const sub = store.dispatch(api.endpoints.getCategoriesByShop.initiate({ shopId: 's1' }));
+    await sub;
+    await store.dispatch(api.endpoints.createCategory.initiate({ shopId: 's1', body: { name: 'Mains' } })).unwrap();
+    const list = api.endpoints.getCategoriesByShop.select({ shopId: 's1' })(store.getState() as never).data;
+    expect(list?.map((c) => c.id)).toEqual(['c0', 'c1']);
+    sub.unsubscribe();
+  });
+
+  it('leaves the list untouched when the POST fails', async () => {
+    const fetchMock = vi.fn(async (input: unknown) =>
+      (input as Request).method === 'POST'
+        ? new Response('{}', { status: 500, headers: { 'Content-Type': 'application/json' } })
+        : json([{ id: 'c0', name: 'Starters' }]),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    const store = makeStore();
+    const sub = store.dispatch(api.endpoints.getCategoriesByShop.initiate({ shopId: 's1' }));
+    await sub;
+    await store.dispatch(api.endpoints.createCategory.initiate({ shopId: 's1', body: { name: 'X' } })).unwrap().catch(() => {});
+    const list = api.endpoints.getCategoriesByShop.select({ shopId: 's1' })(store.getState() as never).data;
+    expect(list?.map((c) => c.id)).toEqual(['c0']);
+    sub.unsubscribe();
+  });
+});

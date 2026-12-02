@@ -11,7 +11,23 @@ api.enhanceEndpoints({
     deleteProduct: { invalidatesTags: ['Products', 'Shops'] },
     updateProductAvailability: { invalidatesTags: ['Products', 'Shops'] },
     addProductImage: { invalidatesTags: ['Product Images', 'Shops'] },
-    createCategory: { invalidatesTags: ['Categories', 'Shops'] },
+    createCategory: {
+      invalidatesTags: ['Categories', 'Shops'],
+      // Show the new category as soon as the POST resolves instead of waiting for the
+      // tag-invalidation refetch. Nothing is inserted optimistically, so a failure leaves the cache untouched.
+      onQueryStarted: async (queryArg, { dispatch, queryFulfilled }) => {
+        try {
+          const { data: created } = await queryFulfilled;
+          dispatch(
+            api.util.updateQueryData('getCategoriesByShop', { shopId: queryArg.shopId }, (draft) => {
+              if (!draft.some((c) => c.id === created.id)) draft.push(created);
+            }),
+          );
+        } catch {
+          // The modal shows the error
+        }
+      },
+    },
     deleteCategory: { invalidatesTags: ['Categories', 'Shops'] },
   },
 });

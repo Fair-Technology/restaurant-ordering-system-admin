@@ -336,7 +336,15 @@ const BOARD_STATES = ['PLACED', 'ACCEPTED', 'READY', 'OUT_FOR_DELIVERY'];
  */
 async function applyActionToQueue(
   { shopId, orderId }: OrderActionArg,
-  { dispatch, queryFulfilled }: { dispatch: (action: unknown) => unknown; queryFulfilled: Promise<{ data: IntakeOrder }> },
+  {
+    dispatch,
+    getState,
+    queryFulfilled,
+  }: {
+    dispatch: (action: unknown) => unknown;
+    getState: () => unknown;
+    queryFulfilled: Promise<{ data: IntakeOrder }>;
+  },
 ): Promise<void> {
   try {
     const { data: updated } = await queryFulfilled;
@@ -352,6 +360,20 @@ async function applyActionToQueue(
         else draft.orders.splice(i, 1);
       }),
     );
+    // Finished/history orders (refund, decline) are listed from getOrdersByShop, not the
+    // board queue, so patch every cached page that already holds this order too.
+    const entries = ordersApi.util.selectInvalidatedBy(getState() as never, [
+      { type: 'Orders' as const, id: `LIST-${shopId}` },
+    ]);
+    for (const entry of entries) {
+      if (entry.endpointName !== 'getOrdersByShop') continue;
+      dispatch(
+        ordersApi.util.updateQueryData('getOrdersByShop', entry.originalArgs as never, (draft) => {
+          const i = draft.orders.findIndex((o) => o.id === orderId);
+          if (i !== -1) draft.orders[i] = updated as never;
+        }),
+      );
+    }
   } catch {
     // The card's own error toast and refetch handle a failed action
   }
