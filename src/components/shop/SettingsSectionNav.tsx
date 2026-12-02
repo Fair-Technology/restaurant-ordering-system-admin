@@ -26,7 +26,7 @@ export function SettingsSectionNav<K extends string>({ label, sections, activeKe
   const { t } = useTranslation();
   return (
     <nav aria-label={label} className="mb-4 md:mb-0 md:w-[232px] md:flex-shrink-0">
-      <ul className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 md:mx-0 md:flex-col md:gap-0.5 md:overflow-visible md:rounded-2xl md:border md:border-line md:bg-white md:p-2 md:shadow-sm">
+      <ul className="-mx-1 flex gap-2 overflow-x-auto relative px-1 pb-1 md:mx-0 md:flex-col md:gap-0.5 md:overflow-visible md:rounded-2xl md:border md:border-line md:bg-white md:p-2 md:shadow-sm">
         {sections.map((s, i) => {
           const active = s.key === activeKey;
           const groupStart = s.group !== undefined && s.group !== sections[i - 1]?.group;
