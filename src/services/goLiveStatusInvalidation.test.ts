@@ -108,3 +108,43 @@ describe('createCategory list cache', () => {
     sub.unsubscribe();
   });
 });
+
+describe('createStaff list cache', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  const listBody = { staff: [{ id: 'u0', username: 'anna', isActive: true }], limit: 5, activeCount: 1, rolePermissions: {} };
+  const body = { username: 'bob', password: 'longenough1', role: 'staff' as const };
+
+  it('adds the new login and bumps activeCount as soon as the POST resolves, without another GET', async () => {
+    let gets = 0;
+    vi.stubGlobal('fetch', vi.fn(async (input: unknown) => {
+      if ((input as Request).method === 'POST') return json({ id: 'u1', username: 'bob', isActive: true });
+      if (++gets > 1) return new Promise<Response>(() => {});
+      return json(listBody);
+    }));
+    const store = makeStore();
+    const sub = store.dispatch(api.endpoints.listStaff.initiate({ shopId: 's1' }));
+    await sub;
+    await store.dispatch(api.endpoints.createStaff.initiate({ shopId: 's1', body })).unwrap();
+    const data = api.endpoints.listStaff.select({ shopId: 's1' })(store.getState() as never).data;
+    expect(data?.staff.map((s) => s.id)).toEqual(['u0', 'u1']);
+    expect(data?.activeCount).toBe(2);
+    sub.unsubscribe();
+  });
+
+  it('leaves the list untouched when the POST fails', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (input: unknown) =>
+      (input as Request).method === 'POST'
+        ? new Response('{}', { status: 500, headers: { 'Content-Type': 'application/json' } })
+        : json(listBody),
+    ));
+    const store = makeStore();
+    const sub = store.dispatch(api.endpoints.listStaff.initiate({ shopId: 's1' }));
+    await sub;
+    await store.dispatch(api.endpoints.createStaff.initiate({ shopId: 's1', body })).unwrap().catch(() => {});
+    const data = api.endpoints.listStaff.select({ shopId: 's1' })(store.getState() as never).data;
+    expect(data?.staff.map((s) => s.id)).toEqual(['u0']);
+    expect(data?.activeCount).toBe(1);
+    sub.unsubscribe();
+  });
+});
