@@ -62,7 +62,6 @@ beforeEach(() => {
   m.toast.error.mockReset();
   m.refetch.mockReset();
   m.del.mockReset().mockResolvedValue({});
-  vi.spyOn(window, 'confirm').mockReturnValue(true);
 });
 afterEach(() => {
   cleanup();
@@ -106,25 +105,64 @@ describe('DiscountCodesCard', () => {
     expect(used.title).toBe("Used codes can't be deleted.");
   });
 
-  it('does nothing when the confirmation is declined', () => {
-    vi.spyOn(window, 'confirm').mockReturnValue(false);
-    const { getByTestId } = renderCard();
-    fireEvent.click(within(getByTestId('discount-codes-table')).getByRole('button', { name: 'Delete FRESH' }));
+  const openDialog = (r: ReturnType<typeof renderCard>) => {
+    fireEvent.click(within(r.getByTestId('discount-codes-table')).getByRole('button', { name: 'Delete FRESH' }));
+    return r.getByRole('dialog');
+  };
+
+  it('opens a styled dialog instead of a native confirm', () => {
+    const confirmSpy = vi.spyOn(window, 'confirm');
+    const r = renderCard();
+    const dialog = openDialog(r);
+    expect(within(dialog).getByText('Delete code FRESH')).toBeTruthy();
+    expect(within(dialog).getByText("Delete code FRESH? This can't be undone.")).toBeTruthy();
+    expect(confirmSpy).not.toHaveBeenCalled();
     expect(m.del).not.toHaveBeenCalled();
   });
 
-  it('deletes after confirmation and toasts success', async () => {
-    const { getByTestId } = renderCard();
-    fireEvent.click(within(getByTestId('discount-codes-table')).getByRole('button', { name: 'Delete FRESH' }));
-    await waitFor(() => expect(m.toast.success).toHaveBeenCalledWith('Code deleted.'));
-    expect(m.del).toHaveBeenCalledWith({ shopId: 's1', codeId: 'c2' });
+  it('closes without deleting on Cancel', () => {
+    const r = renderCard();
+    fireEvent.click(within(openDialog(r)).getByRole('button', { name: 'Cancel' }));
+    expect(r.queryByRole('dialog')).toBeNull();
+    expect(m.del).not.toHaveBeenCalled();
   });
 
-  it('shows the specific error and refetches when the code was just used', async () => {
+  it('closes without deleting on Escape', () => {
+    const r = renderCard();
+    fireEvent.keyDown(openDialog(r), { key: 'Escape' });
+    expect(r.queryByRole('dialog')).toBeNull();
+    expect(m.del).not.toHaveBeenCalled();
+  });
+
+  it('closes without deleting when the backdrop is clicked', () => {
+    const r = renderCard();
+    openDialog(r);
+    fireEvent.click(r.getByTestId('delete-code-backdrop'));
+    expect(r.queryByRole('dialog')).toBeNull();
+    expect(m.del).not.toHaveBeenCalled();
+  });
+
+  it('deletes on confirm, toasts success and closes', async () => {
+    const r = renderCard();
+    fireEvent.click(within(openDialog(r)).getByRole('button', { name: 'Delete code' }));
+    await waitFor(() => expect(m.toast.success).toHaveBeenCalledWith('Code deleted.'));
+    expect(m.del).toHaveBeenCalledWith({ shopId: 's1', codeId: 'c2' });
+    await waitFor(() => expect(r.queryByRole('dialog')).toBeNull());
+  });
+
+  it('shows the specific error, refetches and closes when the code was just used', async () => {
     m.del.mockRejectedValue({ status: 409, data: { error: 'x', errorCode: 'DISCOUNT_CODE_USED' } });
-    const { getByTestId } = renderCard();
-    fireEvent.click(within(getByTestId('discount-codes-table')).getByRole('button', { name: 'Delete FRESH' }));
+    const r = renderCard();
+    fireEvent.click(within(openDialog(r)).getByRole('button', { name: 'Delete code' }));
     await waitFor(() => expect(m.toast.error).toHaveBeenCalledWith('That code was just used and can no longer be deleted.'));
     expect(m.refetch).toHaveBeenCalled();
+    await waitFor(() => expect(r.queryByRole('dialog')).toBeNull());
+  });
+
+  it('never opens the dialog for a used code', () => {
+    const r = renderCard();
+    const used = within(r.getByTestId('discount-codes-table')).getByRole('button', { name: "Used codes can't be deleted." });
+    fireEvent.click(used);
+    expect(r.queryByRole('dialog')).toBeNull();
   });
 });

@@ -223,11 +223,11 @@ describe('PromotionsPage', () => {
     expect(m.setActive.mock.calls[0][0]).toEqual({ shopId: 's1', codeId: 'k1', active: false });
   });
 
-  it('deletes an unused code after confirming', async () => {
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
+  it('deletes an unused code after confirming in the dialog', async () => {
     m.promotions.current = { data: { codes: [...codes(), code('k6', 'FRESH', { uses: 0 })], loyalty }, isLoading: false, isError: false };
     renderPage();
     fireEvent.click(within(screen.getByTestId('discount-codes-table')).getByRole('button', { name: 'Delete FRESH' }));
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Delete code FRESH' })).getByRole('button', { name: 'Delete code' }));
     await waitFor(() => expect(m.deleteCode).toHaveBeenCalledTimes(1));
     expect(m.deleteCode.mock.calls[0][0]).toEqual({ shopId: 's1', codeId: 'k6' });
   });
