@@ -8,6 +8,12 @@ type LegalDocument = ShopLegalWarningDto['items'][number]['document'];
 
 const SECTION_OF: Record<LegalDocument, LegalSectionKey> = { dpa: 'dpa', privacy_notice: 'privacy', platform_terms: 'platformTerms' };
 
+const DOCUMENT_TITLE_KEY: Record<LegalDocument, string> = {
+  dpa: 'legal.dpaTitle',
+  privacy_notice: 'legal.privacyTitle',
+  platform_terms: 'legal.platformTermsTitle',
+};
+
 /**
  * Tells every shop user that a legal document needs accepting: before the deadline the shop will be taken
  * offline; after it, the shop is offline. Only the owner gets the accept link. A superadmin takedown wins
@@ -31,9 +37,9 @@ export function LegalAcceptanceBanner({ shop }: { shop: GetShopResultDto }) {
           <p key={item.document}>
             {offline
               ? item.appliesFrom
-                ? t('legalBanner.offlineItem', { name: item.name, date: date(item.appliesFrom) })
-                : t('legalBanner.offlineItemNoDate', { name: item.name })
-              : t('legalBanner.graceItem', { name: item.name, date: item.appliesFrom ? date(item.appliesFrom) : '' })}
+                ? t('legalBanner.offlineItem', { name: t(DOCUMENT_TITLE_KEY[item.document]), date: date(item.appliesFrom) })
+                : t('legalBanner.offlineItemNoDate', { name: t(DOCUMENT_TITLE_KEY[item.document]) })
+              : t('legalBanner.graceItem', { name: t(DOCUMENT_TITLE_KEY[item.document]), date: item.appliesFrom ? date(item.appliesFrom) : '' })}
           </p>
         ))}
         {isOwner && offline && <p>{t('legalBanner.offlineOwnerHint')}</p>}

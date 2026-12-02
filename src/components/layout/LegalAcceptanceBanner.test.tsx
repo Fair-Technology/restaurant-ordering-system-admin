@@ -10,6 +10,7 @@ vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: tMock, i18n: { language: 'en', exists: () => false } }),
 }));
 
+// item.name from the DTO is English-only and deliberately ignored by the component.
 const grace: ShopLegalWarningDto = {
   offlineReason: null,
   items: [
@@ -55,7 +56,7 @@ describe('LegalAcceptanceBanner', () => {
     expect(screen.getByRole('link').getAttribute('href')).toBe('/shops/s1/legal?section=dpa');
     expect(screen.queryByText('legalBanner.staffGraceNotice')).toBeNull();
     const call = tMock.mock.calls.find(([k]) => k === 'legalBanner.graceItem');
-    expect(call?.[1]).toMatchObject({ name: 'Data processing agreement' });
+    expect(call?.[1]).toMatchObject({ name: 'legal.dpaTitle' });
     expect(typeof (call?.[1] as { date: string }).date).toBe('string');
   });
 
@@ -87,6 +88,16 @@ describe('LegalAcceptanceBanner', () => {
     expect(screen.getByText('legalBanner.staffOfflineNotice')).toBeTruthy();
     expect(screen.queryByText('legalBanner.offlineOwnerHint')).toBeNull();
     expect(screen.queryByRole('link')).toBeNull();
+  });
+
+  it.each([
+    ['dpa', 'legal.dpaTitle'],
+    ['privacy_notice', 'legal.privacyTitle'],
+    ['platform_terms', 'legal.platformTermsTitle'],
+  ] as const)('uses the translated title key for %s', (document, key) => {
+    renderBanner(shopOf({ legalWarning: { offlineReason: null, items: [{ document, name: 'English name', appliesFrom: '2027-01-01', blocking: false }] } }));
+    const call = tMock.mock.calls.find(([k]) => k === 'legalBanner.graceItem');
+    expect(call?.[1]).toMatchObject({ name: key });
   });
 
   it('superadmin takedown wins: renders nothing', () => {
