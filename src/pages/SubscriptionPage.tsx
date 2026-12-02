@@ -465,6 +465,20 @@ export function SubscriptionPage() {
     }
   }
 
+  async function handleOpenPortal() {
+    if (!shopId) return;
+    setActionMessage(null);
+    // Open synchronously on the click, before the await — browsers block window.open after an await.
+    const portalWindow = window.open('', '_blank', 'noopener');
+    try {
+      const { url } = await createBillingPortalSession({ shopId }).unwrap();
+      if (portalWindow) portalWindow.location.href = url;
+    } catch {
+      portalWindow?.close();
+      setActionMessage({ type: 'error', text: t('subscription.upgradeError') });
+    }
+  }
+
   async function handlePayNow() {
     if (!shopId) return;
     setIsPayingNow(true);
@@ -663,7 +677,7 @@ export function SubscriptionPage() {
               <PendingButton
                 type="button"
                 isPending={isOpeningPortal}
-                onClick={handleUpdateCard}
+                onClick={handleOpenPortal}
                 className="text-[13px] font-semibold text-ink underline underline-offset-2 hover:text-black disabled:cursor-not-allowed disabled:opacity-40"
               >
                 {t('subscription.managePortal')}
