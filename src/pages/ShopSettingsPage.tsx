@@ -40,9 +40,7 @@ import { MyInput } from '../components/ui/MyInput';
 import { MySelect } from '../components/ui/MySelect';
 import { stateFieldFor } from '../features/shops/addressState';
 import { countryDisplayName } from '../features/shops/openedCountries';
-// Byte-identical copy of rs-storefront's src/assets/default-cover.jpg, kept in sync manually
-// because the two apps share no package; if it drifts, update both together.
-import BUNDLED_DEFAULT_COVER_URL from '../assets/default-cover.jpg';
+import { buildDefaultCoverDataUrl } from '../utils/defaultCoverImage';
 import { useToast } from '../contexts/ToastContext';
 import { PaymentsCard } from '../components/shop/PaymentsCard';
 import { OrderAlertsCard } from '../components/shop/OrderAlertsCard';
@@ -666,7 +664,7 @@ export function ShopSettingsPage() {
   const currentCoverUrl = shop.branding?.heroImageUrl || null;
   const defaultCoverUrl = currentCoverUrl
     ? null
-    : shop.branding?.defaultHeroImageUrl || BUNDLED_DEFAULT_COVER_URL;
+    : shop.branding?.defaultHeroImageUrl || buildDefaultCoverDataUrl(shop.name ?? '', currentAccent);
   const bannerShown = bannerShownOf(shop.branding);
 
   const openDays = ALL_DAYS.filter((d) => currentHours[d].length > 0).length;
