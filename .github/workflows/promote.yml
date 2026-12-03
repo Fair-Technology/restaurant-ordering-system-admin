@@ -115,6 +115,9 @@ jobs:
             https://*) ;;
             *) echo "::error title=Bad production variable::VITE_SHOP_BASE_URL must be an https:// URL."; exit 1 ;;
           esac
+          case "$VITE_SHOP_BASE_URL" in
+            *-dev*) echo "::error title=Dev value on production::VITE_SHOP_BASE_URL still points at the dev host."; exit 1 ;;
+          esac
           case "$VITE_STRIPE_PUBLISHABLE_KEY" in
             pk_live_*) ;;
             *) echo "::error title=Test Stripe key on production::VITE_STRIPE_PUBLISHABLE_KEY must be the live publishable key (pk_live_...)."; exit 1 ;;
