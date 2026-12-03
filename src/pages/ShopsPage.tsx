@@ -34,6 +34,7 @@ import { defaultNewShopForm, newShopFormError, withCountry } from '../features/s
 import { SLUG_PATTERN, slugFromName } from '../features/shops/slugFromName';
 import { usePageTitle } from '../features/layout/usePageTitle';
 import { translateServerError } from '../features/api/serverErrorMessage';
+import { getShopBaseUrl } from '../config/runtimeConfig';
 
 export function CreateShopModal({ onClose }: { onClose: () => void }) {
   const { t, i18n } = useTranslation();
@@ -93,7 +94,7 @@ export function CreateShopModal({ onClose }: { onClose: () => void }) {
     setForm((f) => ({ ...f, slug: value.trim().toLowerCase() }));
   };
 
-  const shopUrl = `${import.meta.env.VITE_SHOP_BASE_URL ?? 'https://www.example.com'}/shops/${slug}`;
+  const shopUrl = `${getShopBaseUrl()}/shops/${slug}`;
 
   const handleCountryChange = (code: string) => {
     const country = openedCountry(code);

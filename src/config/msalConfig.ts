@@ -1,10 +1,17 @@
 import { PublicClientApplication } from '@azure/msal-browser';
 import type { Configuration, RedirectRequest } from '@azure/msal-browser';
+import { getMsalApiScope, getMsalClientId, getMsalTenantId, getMsalTenantName } from './runtimeConfig';
+
+// ORDERING REQUIREMENT: `msalInstance`, `msalConfig` and `apiRequest` below are built at module
+// evaluation, from runtime config. This module must therefore be imported for the first time
+// only AFTER `loadRuntimeConfig()` has resolved: main.tsx does so with a dynamic `import()`.
+// Never add a static top-level import of this module (or of ./store, ./router, services/baseApi,
+// which pull it in) to main.tsx or to anything main.tsx imports statically.
 
 const msalConfig: Configuration = {
   auth: {
-    clientId: import.meta.env.VITE_MSAL_CLIENT_ID,
-    authority: `https://${import.meta.env.VITE_MSAL_TENANT_NAME}.ciamlogin.com/${import.meta.env.VITE_MSAL_TENANT_ID}`,
+    clientId: getMsalClientId(),
+    authority: `https://${getMsalTenantName()}.ciamlogin.com/${getMsalTenantId()}`,
     redirectUri: window.location.origin,
     postLogoutRedirectUri: window.location.origin,
   },
@@ -22,5 +29,5 @@ export const loginRequest: RedirectRequest = {
 };
 
 export const apiRequest = {
-  scopes: [import.meta.env.VITE_MSAL_API_SCOPE as string],
+  scopes: [getMsalApiScope()],
 };

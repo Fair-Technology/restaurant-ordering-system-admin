@@ -16,6 +16,7 @@ import { PNG_DATA_URL_PREFIX, parseTableNumbers, qrPngDataUrl, tableUrl } from '
 import { buildTableCardsPdf } from '../features/tables/tableCards';
 import { menuLanguagesOf } from '../features/menu/translations';
 import { usePageTitle } from '../features/layout/usePageTitle';
+import { getShopBaseUrl } from '../config/runtimeConfig';
 
 export function TablesPage() {
   usePageTitle('nav.tables');
@@ -43,7 +44,7 @@ export function TablesPage() {
   }
 
   const parsed = parseTableNumbers(input);
-  const base = import.meta.env.VITE_SHOP_BASE_URL ?? 'https://www.example.com';
+  const base = getShopBaseUrl();
   const cardLang: 'de' | 'en' = menuLanguagesOf(shop)[0];
   const slug = shop.slug ?? '';
   const shopName = shop.name ?? '';

@@ -52,6 +52,7 @@ import {
 } from '../features/legal/legalSections';
 import { buildCustomersCsv, buildOrdersCsv } from '../features/legal/exportCsv';
 import { usePageTitle } from '../features/layout/usePageTitle';
+import { getShopBaseUrl } from '../config/runtimeConfig';
 
 const IMPRESSUM_TEXT_FIELDS: ImpressumFieldKey[] = [
   'legalName', 'representatives', 'street', 'postcode', 'city', 'country', 'phone', 'email',
@@ -619,7 +620,7 @@ function PrivacyCard({ shopId, slug, legal, lang, countryCode }: { shopId: strin
   const { t, i18n } = useTranslation();
   const toast = useToast();
   const save = useSaveLegal(shopId);
-  const base = import.meta.env.VITE_SHOP_BASE_URL ?? 'https://www.example.com';
+  const base = getShopBaseUrl();
   const [confirmed, setConfirmed] = useState(false);
   const canGenerate = legal.completeness.impressum && legal.platformIdentityComplete;
   const { data: doc } = useGetShopPrivacyNoticePreviewQuery({ shopId }, { skip: !canGenerate });

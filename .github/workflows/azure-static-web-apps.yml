@@ -2,7 +2,8 @@
 #   push to main -> lint, typecheck, test, build, deploy to the dev Static Web App
 #   pull request -> the same, into a temporary preview environment
 #   workflow_dispatch (ref: main) -> the same, for a commit whose main deploy run was cancelled
-# Production is never built here: see promote.yml.
+# The build is environment-agnostic (config comes from /config.json, written at deploy time) and
+# production deploys this same artifact: see promote.yml.
 
 name: Azure Static Web Apps CI/CD
 
@@ -66,14 +67,7 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Build
-        env:
-          VITE_MSAL_CLIENT_ID: ${{ vars.VITE_MSAL_CLIENT_ID }}
-          VITE_MSAL_TENANT_ID: ${{ vars.VITE_MSAL_TENANT_ID }}
-          VITE_MSAL_TENANT_NAME: ${{ vars.VITE_MSAL_TENANT_NAME }}
-          VITE_MSAL_API_SCOPE: ${{ vars.VITE_MSAL_API_SCOPE }}
-          VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL }}
-          VITE_SHOP_BASE_URL: ${{ vars.VITE_SHOP_BASE_URL }}
-          VITE_STRIPE_PUBLISHABLE_KEY: ${{ vars.VITE_STRIPE_PUBLISHABLE_KEY }}
+        # No environment values here: the bundle reads /config.json at runtime, written at deploy time.
         run: npm run build
       - name: Copy staticwebapp.config.json into the build output
         run: cp staticwebapp.config.json dist/staticwebapp.config.json
@@ -96,10 +90,29 @@ jobs:
         with:
           name: ${{ env.ARTIFACT_NAME }}
           path: dist
+      # The artifact is environment-agnostic. config.json belongs to the environment being deployed to.
+      - name: Write dist/config.json from the dev environment variables
+        env:
+          MSAL_CLIENT_ID: ${{ vars.VITE_MSAL_CLIENT_ID }}
+          MSAL_TENANT_ID: ${{ vars.VITE_MSAL_TENANT_ID }}
+          MSAL_TENANT_NAME: ${{ vars.VITE_MSAL_TENANT_NAME }}
+          MSAL_API_SCOPE: ${{ vars.VITE_MSAL_API_SCOPE }}
+          API_BASE_URL: ${{ vars.VITE_API_BASE_URL }}
+          SHOP_BASE_URL: ${{ vars.VITE_SHOP_BASE_URL }}
+          STRIPE_PUBLISHABLE_KEY: ${{ vars.VITE_STRIPE_PUBLISHABLE_KEY }}
+        run: |
+          jq -n \
+            --arg msalClient "$MSAL_CLIENT_ID" --arg msalTenant "$MSAL_TENANT_ID" \
+            --arg msalName "$MSAL_TENANT_NAME" --arg msalScope "$MSAL_API_SCOPE" \
+            --arg api "$API_BASE_URL" --arg shop "$SHOP_BASE_URL" --arg stripe "$STRIPE_PUBLISHABLE_KEY" \
+            '{MSAL_CLIENT_ID: $msalClient, MSAL_TENANT_ID: $msalTenant, MSAL_TENANT_NAME: $msalName,
+              MSAL_API_SCOPE: $msalScope, API_BASE_URL: $api, SHOP_BASE_URL: $shop,
+              STRIPE_PUBLISHABLE_KEY: $stripe}' > dist/config.json
       - name: Sanity check the downloaded artifact
         run: |
           test -f dist/index.html
           test -f dist/staticwebapp.config.json
+          test -f dist/config.json
       - name: Deploy the prebuilt output to the dev environment
         env:
           # swa deploy reads the token from this variable when --deployment-token is absent
@@ -111,6 +124,7 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     name: Deploy preview environment
+    environment: dev # previews reuse the dev variables for config.json
     permissions:
       contents: read
       pull-requests: write
@@ -119,6 +133,24 @@ jobs:
         with:
           name: ${{ env.ARTIFACT_NAME }}
           path: dist
+      # The artifact is environment-agnostic. config.json belongs to the environment being deployed to.
+      - name: Write dist/config.json from the dev environment variables (previews reuse them)
+        env:
+          MSAL_CLIENT_ID: ${{ vars.VITE_MSAL_CLIENT_ID }}
+          MSAL_TENANT_ID: ${{ vars.VITE_MSAL_TENANT_ID }}
+          MSAL_TENANT_NAME: ${{ vars.VITE_MSAL_TENANT_NAME }}
+          MSAL_API_SCOPE: ${{ vars.VITE_MSAL_API_SCOPE }}
+          API_BASE_URL: ${{ vars.VITE_API_BASE_URL }}
+          SHOP_BASE_URL: ${{ vars.VITE_SHOP_BASE_URL }}
+          STRIPE_PUBLISHABLE_KEY: ${{ vars.VITE_STRIPE_PUBLISHABLE_KEY }}
+        run: |
+          jq -n \
+            --arg msalClient "$MSAL_CLIENT_ID" --arg msalTenant "$MSAL_TENANT_ID" \
+            --arg msalName "$MSAL_TENANT_NAME" --arg msalScope "$MSAL_API_SCOPE" \
+            --arg api "$API_BASE_URL" --arg shop "$SHOP_BASE_URL" --arg stripe "$STRIPE_PUBLISHABLE_KEY" \
+            '{MSAL_CLIENT_ID: $msalClient, MSAL_TENANT_ID: $msalTenant, MSAL_TENANT_NAME: $msalName,
+              MSAL_API_SCOPE: $msalScope, API_BASE_URL: $api, SHOP_BASE_URL: $shop,
+              STRIPE_PUBLISHABLE_KEY: $stripe}' > dist/config.json
       - name: Deploy the prebuilt output
         uses: Azure/static-web-apps-deploy@v1
         with:
