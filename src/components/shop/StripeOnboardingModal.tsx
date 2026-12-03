@@ -10,6 +10,7 @@ import {
   ConnectComponentsProvider,
 } from '@stripe/react-connect-js';
 import { stripeLocaleForUiLanguage } from './stripeLocale';
+import { getStripePublishableKey } from '../../config/runtimeConfig';
 import { useCreateStripeAccountSessionMutation } from '../../services/api';
 
 interface Props {
@@ -26,7 +27,7 @@ export function StripeOnboardingModal({ shopId, purpose = 'onboarding', onClose 
 
   const stripeConnectInstance = useMemo<StripeConnectInstance>(() => {
     return loadConnectAndInitialize({
-      publishableKey: import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY as string,
+      publishableKey: getStripePublishableKey(),
       locale: stripeLocaleForUiLanguage(i18n.language),
       fetchClientSecret: async () => {
         const result = await createSession({ shopId, body: { purpose } }).unwrap();

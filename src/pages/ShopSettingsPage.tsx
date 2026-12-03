@@ -61,6 +61,7 @@ import { menuLanguagesOf } from '../features/menu/translations';
 import { nameChangeValidationError, SHOP_NAME_MAX_LENGTH } from '../features/shops/nameChange';
 import { usePageTitle } from '../features/layout/usePageTitle';
 import { serverErrorInfo, translateServerError } from '../features/api/serverErrorMessage';
+import { getShopBaseUrl } from '../config/runtimeConfig';
 
 const MENU_LANGUAGES: MenuLanguage[] = ['de', 'en'];
 
@@ -644,7 +645,7 @@ export function ShopSettingsPage() {
 
   const previewSlug = shop.slug;
 
-  const shopUrl = `${import.meta.env.VITE_SHOP_BASE_URL ?? 'https://www.example.com'}/shops/${previewSlug}`;
+  const shopUrl = `${getShopBaseUrl()}/shops/${previewSlug}`;
 
   const handleDownloadQr = () => {
     const canvas = qrRef.current;

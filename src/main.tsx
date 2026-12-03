@@ -7,10 +7,7 @@ import './config/i18n'
 // Self-hosted Roboto (latin + latin-ext, 400/500/600/700) with proper unicode-range, see fonts.css
 import './fonts.css'
 import './index.css'
-import { store } from './store'
-import { router } from './router'
-import { msalInstance } from './config/msalConfig'
-import { ToastProvider } from './contexts/ToastProvider'
+import { getApiBaseUrl, getConfigError, loadRuntimeConfig } from './config/runtimeConfig'
 
 // MSAL silently renews tokens by loading `redirectUri` (this app's own origin) into a
 // hidden iframe. If this app's bootstrap runs inside that iframe, MSAL's own
@@ -20,18 +17,36 @@ import { ToastProvider } from './contexts/ToastProvider'
 // and postMessage the result back to the parent window.
 const isHiddenIframe = window !== window.parent && !window.opener
 
-if (!isHiddenIframe) {
-;(async () => {
-  console.log('[env]', {
-    VITE_MSAL_CLIENT_ID: import.meta.env.VITE_MSAL_CLIENT_ID,
-    VITE_MSAL_TENANT_ID: import.meta.env.VITE_MSAL_TENANT_ID,
-    VITE_MSAL_TENANT_NAME: import.meta.env.VITE_MSAL_TENANT_NAME,
-    VITE_API_BASE_URL: import.meta.env.VITE_API_BASE_URL,
-  });
+async function bootstrap() {
+  const rootEl = document.getElementById('root')
+  if (!rootEl) return
 
-  await msalInstance.initialize();
+  // Environment values come from /config.json, loaded before anything that reads them
+  // (msalConfig builds the MSAL instance, store -> baseApi runs createApi, router -> pages)
+  // is imported. Those modules read runtime config at module evaluation.
+  await loadRuntimeConfig()
 
-  createRoot(document.getElementById('root')!).render(
+  const configError = getConfigError()
+  if (configError) {
+    const p = document.createElement('p')
+    p.setAttribute('role', 'alert')
+    p.style.cssText = 'font-family:system-ui,sans-serif;padding:2rem;text-align:center'
+    p.textContent = configError
+    rootEl.replaceChildren(p)
+    return
+  }
+  console.info('[config] API base URL:', getApiBaseUrl())
+
+  const [{ msalInstance }, { store }, { router }, { ToastProvider }] = await Promise.all([
+    import('./config/msalConfig'),
+    import('./store'),
+    import('./router'),
+    import('./contexts/ToastProvider'),
+  ])
+
+  await msalInstance.initialize()
+
+  createRoot(rootEl).render(
     <StrictMode>
       <Suspense fallback={null}>
         <MsalProvider instance={msalInstance}>
@@ -44,5 +59,8 @@ if (!isHiddenIframe) {
       </Suspense>
     </StrictMode>,
   )
-})();
+}
+
+if (!isHiddenIframe) {
+  void bootstrap()
 }

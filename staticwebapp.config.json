@@ -13,7 +13,8 @@
       "/*.txt",
       "/*.woff",
       "/*.woff2",
-      "/*.webmanifest"
+      "/*.webmanifest",
+      "/config.json"
     ]
   },
   "globalHeaders": {
@@ -23,6 +24,12 @@
     "Referrer-Policy": "same-origin"
   },
   "routes": [
+    {
+      "route": "/config.json",
+      "headers": {
+        "Cache-Control": "no-store"
+      }
+    },
     {
       "route": "/assets/*",
       "headers": {

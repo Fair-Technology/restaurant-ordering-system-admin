@@ -1,12 +1,13 @@
 import type { BaseQueryFn, FetchArgs, FetchBaseQueryError } from '@reduxjs/toolkit/query/react';
 import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react';
 import { msalInstance, apiRequest } from '../config/msalConfig';
+import { getApiBaseUrl } from '../config/runtimeConfig';
 import { clearStaffSession, readStaffSession } from '../features/staff/staffSession';
 
 let loggingOut = false;
 
 const rawBaseQuery = fetchBaseQuery({
-  baseUrl: import.meta.env.VITE_API_BASE_URL,
+  baseUrl: getApiBaseUrl(),
   prepareHeaders: async (headers) => {
     const staff = readStaffSession();
     if (staff) {
