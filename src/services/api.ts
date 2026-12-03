@@ -1210,15 +1210,6 @@ const injectedRtkApi = api
         }),
         invalidatesTags: ["Orders"],
       }),
-      negotiateRealtime: build.query<
-        NegotiateRealtimeApiResponse,
-        NegotiateRealtimeApiArg
-      >({
-        query: (queryArg) => ({
-          url: `/shops/${queryArg.shopId}/realtime/negotiate`,
-        }),
-        providesTags: ["Orders"],
-      }),
       getSalesReport: build.query<
         GetSalesReportApiResponse,
         GetSalesReportApiArg
@@ -2445,11 +2436,6 @@ export type UnsubscribePushApiResponse =
 export type UnsubscribePushApiArg = {
   shopId: string;
 };
-export type NegotiateRealtimeApiResponse =
-  /** status 200 Success */ RealtimeConnectionDto;
-export type NegotiateRealtimeApiArg = {
-  shopId: string;
-};
 export type GetSalesReportApiResponse = /** status 200 Success */ SalesReport;
 export type GetSalesReportApiArg = {
   shopId: string;
@@ -3149,6 +3135,7 @@ export type ContentReport = {
   contentUrl?: string;
   reporterName?: string;
   reporterEmail?: string;
+  reasonHash?: string;
   ipHash?: string;
   status: ContentReportStatus;
   receivedAt: string;
@@ -4214,6 +4201,8 @@ export type SubmitContentReportBody = {
   contentUrl?: string;
   reporterName?: string;
   reporterEmail?: string;
+  website?: string;
+  formRenderedAt?: string;
 };
 export type ShopCoverImageResultDto = {
   id: string;
@@ -5049,10 +5038,6 @@ export type SubscribePushResultDto = {
 export type UnsubscribePushResultDto = {
   ok: true;
 };
-export type RealtimeConnectionDto = {
-  url: string | null;
-  accessToken: string | null;
-};
 export type RateTotals = {
   rateBasisPoints: number;
   grossCents: number;
@@ -5323,6 +5308,7 @@ export type PublicShopSummaryDto = {
   }[];
   timezone: string;
   ordersPaused: boolean;
+  lastOrdersMinutes: number;
 };
 export type GetPublicShopsResultDto = {
   shops: PublicShopSummaryDto[];
@@ -5403,6 +5389,7 @@ export type GetShopBySlugResultDto = {
       delivery: number;
       dine_in: number;
     };
+    lastOrdersMinutes: number;
     delivery: {
       zones: DeliveryZone[];
       hours: WeeklyHours | null;
@@ -5513,6 +5500,10 @@ export type HandleCheckoutSessionCompletedInput = {
   billingInterval: "monthly" | "yearly";
   billingSubscriptionId: string;
   billingCustomerId: string;
+  actor?: {
+    actorType: "owner" | "staff" | "superadmin" | "system";
+    actorId: string;
+  };
 };
 export const {
   useCancelCustomerOrderMutation,
@@ -5680,8 +5671,6 @@ export const {
   useLazyGetPushPublicKeyQuery,
   useSubscribePushMutation,
   useUnsubscribePushMutation,
-  useNegotiateRealtimeQuery,
-  useLazyNegotiateRealtimeQuery,
   useGetSalesReportQuery,
   useLazyGetSalesReportQuery,
   useRestoreShopMutation,
