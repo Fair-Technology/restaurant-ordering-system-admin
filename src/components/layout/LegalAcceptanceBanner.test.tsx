@@ -24,7 +24,7 @@ const overdue: ShopLegalWarningDto = {
 };
 
 const shopOf = (over: Partial<GetShopResultDto>) =>
-  ({ id: 's1', countryCode: 'DE', callerRole: 'owner', offlineBySuperadmin: false, legalWarning: null, ...over }) as GetShopResultDto;
+  ({ id: 's1', countryCode: 'DE', callerRole: 'owner', offlineBySuperadmin: false, isPaused: false, legalWarning: null, ...over }) as GetShopResultDto;
 const renderBanner = (shop: GetShopResultDto) =>
   render(
     <MemoryRouter>
@@ -58,6 +58,30 @@ describe('LegalAcceptanceBanner', () => {
     const call = tMock.mock.calls.find(([k]) => k === 'legalBanner.graceItem');
     expect(call?.[1]).toMatchObject({ name: 'legal.dpaTitle' });
     expect(typeof (call?.[1] as { date: string }).date).toBe('string');
+  });
+
+  const graceNoDate: ShopLegalWarningDto = { offlineReason: null, items: grace.items.map((i) => ({ ...i, appliesFrom: null })) };
+
+  it('grace: running shop, deadline missing uses the no-date line and never an empty date', () => {
+    renderBanner(shopOf({ legalWarning: graceNoDate, isPaused: false }));
+    expect(screen.getByText('legalBanner.graceTitle')).toBeTruthy();
+    expect(screen.getAllByText('legalBanner.graceItemNoDate')).toHaveLength(2);
+    expect(screen.queryByText('legalBanner.graceItem')).toBeNull();
+    expect(tMock.mock.calls.some(([k, o]) => k === 'legalBanner.graceItem' && (o as { date?: string })?.date === '')).toBe(false);
+  });
+
+  it('grace: non-running shop, deadline missing says what is needed to go online', () => {
+    renderBanner(shopOf({ legalWarning: graceNoDate, isPaused: true }));
+    expect(screen.getByText('legalBanner.needsAcceptanceTitle')).toBeTruthy();
+    expect(screen.queryByText('legalBanner.graceTitle')).toBeNull();
+    expect(screen.getAllByText('legalBanner.graceItemNoDate')).toHaveLength(2);
+  });
+
+  it('grace: non-running shop, deadline present keeps the dated line', () => {
+    renderBanner(shopOf({ legalWarning: grace, isPaused: true }));
+    expect(screen.getByText('legalBanner.needsAcceptanceTitle')).toBeTruthy();
+    expect(screen.queryByText('legalBanner.graceTitle')).toBeNull();
+    expect(screen.getAllByText('legalBanner.graceItem')).toHaveLength(2);
   });
 
   it.each(['manager', 'staff'] as const)('grace: %s sees the ask-the-owner text and no link', (callerRole) => {

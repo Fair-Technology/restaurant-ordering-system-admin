@@ -1719,6 +1719,8 @@
   "legalBanner": {
     "graceTitle": "Ihr Shop wird offline genommen, wenn Sie ein rechtliches Dokument nicht akzeptieren",
     "graceItem": "{{name}}: bitte bis {{date}} akzeptieren.",
+    "graceItemNoDate": "{{name}}: bitte akzeptieren.",
+    "needsAcceptanceTitle": "Akzeptieren Sie diese Dokumente, bevor Sie Ihren Shop einschalten",
     "staffGraceNotice": "Bitte bitten Sie den Inhaber des Shops, dies bis dahin zu akzeptieren.",
     "offlineTitle": "Ihr Shop ist offline, weil rechtliche Dokumente überfällig sind",
     "offlineItem": "{{name}}: überfällig seit {{date}}.",
