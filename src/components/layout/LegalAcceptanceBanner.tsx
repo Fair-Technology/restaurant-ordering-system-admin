@@ -25,6 +25,8 @@ export function LegalAcceptanceBanner({ shop }: { shop: GetShopResultDto }) {
   if (shop.offlineBySuperadmin || !warning || warning.items.length === 0) return null;
 
   const offline = warning.offlineReason === 'legal_overdue';
+  const running = !offline && shop.isPaused === false;
+  const titleKey = offline ? 'legalBanner.offlineTitle' : running ? 'legalBanner.graceTitle' : 'legalBanner.needsAcceptanceTitle';
   const isOwner = shop.callerRole === 'owner';
   const tone = offline ? 'bg-red-50 border-red-200 text-red-800' : 'bg-amber-50 border-amber-200 text-amber-900';
   const date = (iso: string) => formatShopCalendarDate(iso, i18n.language, shop.countryCode ?? '');
@@ -32,14 +34,16 @@ export function LegalAcceptanceBanner({ shop }: { shop: GetShopResultDto }) {
   return (
     <div role="status" className={`mb-4 px-4 py-3 rounded-xl border text-sm flex flex-wrap items-center justify-between gap-x-4 gap-y-2 ${tone}`}>
       <div className="min-w-0 flex-1 basis-60">
-        <p className="font-semibold">{t(offline ? 'legalBanner.offlineTitle' : 'legalBanner.graceTitle')}</p>
+        <p className="font-semibold">{t(titleKey)}</p>
         {warning.items.map((item) => (
           <p key={item.document}>
             {offline
               ? item.appliesFrom
                 ? t('legalBanner.offlineItem', { name: t(DOCUMENT_TITLE_KEY[item.document]), date: date(item.appliesFrom) })
                 : t('legalBanner.offlineItemNoDate', { name: t(DOCUMENT_TITLE_KEY[item.document]) })
-              : t('legalBanner.graceItem', { name: t(DOCUMENT_TITLE_KEY[item.document]), date: item.appliesFrom ? date(item.appliesFrom) : '' })}
+              : item.appliesFrom
+                ? t('legalBanner.graceItem', { name: t(DOCUMENT_TITLE_KEY[item.document]), date: date(item.appliesFrom) })
+                : t('legalBanner.graceItemNoDate', { name: t(DOCUMENT_TITLE_KEY[item.document]) })}
           </p>
         ))}
         {isOwner && offline && <p>{t('legalBanner.offlineOwnerHint')}</p>}

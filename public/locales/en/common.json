@@ -1719,6 +1719,8 @@
   "legalBanner": {
     "graceTitle": "Your shop will be taken offline unless you accept a legal document",
     "graceItem": "{{name}}: must be accepted by {{date}}.",
+    "graceItemNoDate": "{{name}}: must be accepted.",
+    "needsAcceptanceTitle": "Accept these documents before you switch your shop on",
     "staffGraceNotice": "Please ask the shop owner to accept this before then.",
     "offlineTitle": "Your shop is offline because legal documents are overdue",
     "offlineItem": "{{name}}: overdue since {{date}}.",
